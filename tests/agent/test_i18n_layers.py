@@ -205,3 +205,25 @@ def test_register_locale_accepts_dicts_and_rejects_bad_ids(home):
         ctx.register_locale("pl", {"a": "b"}, surface="web")
     with pytest.raises(FileNotFoundError):
         ctx.register_locale("pl", home / "missing.yaml")
+
+
+# ── bootstrap 顺序:catalog 加载失败不得毒缓存 ─────────────────────────────────────────────────
+
+
+def test_module_not_found_leaves_catalog_uncached_until_parse_succeeds(home, monkeypatch):
+    """bootstrap 的 pm-repair 探针构建 CLI parser、flag help 调 t(),早于 activate_dependencies
+    把 ruamel 接入 sys.path:首次 catalog 加载必 ModuleNotFoundError。该失败不得入缓存——否则
+    毒缓存让整个进程终身裸 key(2026-11-29 WSL 真机);激活后的下一次 t() 重试并缓存成功结果。"""
+    calls = {"n": 0}
+
+    def flaky_parse(path):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise ModuleNotFoundError("No module named 'ruamel'")
+        return {"approval.denied": "重试后加载"}
+
+    monkeypatch.setattr(i18n_layers, "parse_locale_file", flaky_parse)
+    assert i18n.t(_KEY, lang="en") == _KEY   # 失败轮:裸 key 兜底,失败结果不入缓存
+    assert calls["n"] == 1
+    assert i18n.t(_KEY, lang="en") == "重试后加载"   # 激活后:重试成功并缓存
+    assert calls["n"] == 2

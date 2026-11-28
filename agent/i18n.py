@@ -150,14 +150,22 @@ def _normalize_lang(value: Any, home: str | None = None) -> str:
     return resolve_language_id(value, home) or DEFAULT_LANGUAGE
 
 
-def _load_bundled(lang: str) -> dict[str, str]:
-    """One bundled locale YAML flattened to dotted keys (empty dict on any failure — never crashes)."""
+def _load_bundled(lang: str) -> dict[str, str] | None:
+    """One bundled locale YAML flattened to dotted keys.
+
+    ``None`` only for ``ModuleNotFoundError`` — the bootstrap's ``pm repair`` probe builds
+    the CLI parser (whose flag help strings call ``t()``) before ``activate_dependencies``
+    puts ``ruamel`` on ``sys.path``; the callers must NOT cache that failure, because it
+    self-heals once activation lands. Any other parse failure still returns ``{}``.
+    """
     path = _locales_dir() / f"{lang}.yaml"
     if not path.is_file():
         logger.debug("i18n catalog missing for %s at %s", lang, path)
         return {}
     try:
         return i18n_layers.parse_locale_file(path)
+    except ModuleNotFoundError:
+        return None
     except Exception as exc:
         logger.warning("Failed to load i18n catalog %s: %s", path, exc)
         return {}
@@ -177,6 +185,11 @@ def _load_catalog(lang: str, home: str | None = None) -> dict[str, str]:
         if cached is not None:
             return cached
     merged = _load_bundled(lang)
+    if merged is None:
+        # Uncached miss: the bootstrap's pm-repair probe builds the CLI parser (whose flag
+        # help strings call t()) before the dependency environment activates. The next t()
+        # after activation re-reads and caches the real catalog.
+        return {}
     merged.update(i18n_layers.overlay_layer(home, lang))
     merged.update(i18n_layers.pack_layer(lang))
     with _catalog_lock:
@@ -193,7 +206,7 @@ def surface_catalog(lang: str, surface: str = i18n_layers.CORE_SURFACE) -> dict[
     lang = _normalize_lang(lang)
     merged: dict[str, str] = {}
     if surface != i18n_layers.CORE_SURFACE:
-        merged.update(_load_bundled(f"{lang}.{surface}"))
+        merged.update(_load_bundled(f"{lang}.{surface}") or {})
     merged.update(i18n_layers.surface_catalog(_current_home(), lang, surface))
     return merged
 
