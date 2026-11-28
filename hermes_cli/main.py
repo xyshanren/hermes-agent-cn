@@ -793,15 +793,22 @@ def _initialize_aimc_client_or_fail() -> None:
         return
 
     # Iron law 1+4: synchronous refresh; raise on any HTTP error.
+    # One asyncio.run() for the client's whole lifecycle: the httpx pool
+    # binds to the loop it dialed on — closing it on a second loop raises
+    # "Event loop is closed" and fails the gate even after a good refresh.
     try:
         import asyncio
 
         from aimc_client import AIMCClient
         client = AIMCClient(base_url=base_url, api_key=api_key, timeout=30.0)
-        try:
-            asyncio.run(client.refresh())
-        finally:
-            asyncio.run(client.aclose())
+
+        async def _refresh_and_close() -> None:
+            try:
+                await client.refresh()
+            finally:
+                await client.aclose()
+
+        asyncio.run(_refresh_and_close())
     except Exception as exc:
         raise RuntimeError(
             f"CAND-085: AIMC refresh failed at startup ({type(exc).__name__}: {exc}). "
