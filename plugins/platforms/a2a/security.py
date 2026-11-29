@@ -46,7 +46,7 @@ def _configured_trusted_peers() -> frozenset[str]:
         peers = ((load_config() or {}).get("a2a") or {}).get("trusted_peers", [])
         if isinstance(peers, list):
             return frozenset(str(peer).strip() for peer in peers if str(peer).strip())
-    except Exception:
+    except Exception:  # health: allow BLE001, S110 -- best-effort trusted-peers read: on failure the server stays localhost-only (fail closed)
         pass
     return frozenset()
 
@@ -187,7 +187,7 @@ def is_safe_callback_url(url: str, *, localhost_mode: Optional[bool] = None) -> 
         localhost_mode = localhost_only()
     try:
         parsed = urllib.parse.urlparse(url) if url and isinstance(url, str) else None
-    except Exception:
+    except Exception:  # health: allow BLE001 -- URL-safety validation fails closed on any parse error; never trust attacker input
         return False
     hostname = (parsed.hostname or "") if parsed and parsed.scheme in ("http", "https") else ""
     if not hostname:

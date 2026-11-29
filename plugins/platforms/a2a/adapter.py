@@ -83,7 +83,7 @@ def _default_agent_name() -> str:
     try:
         import socket
         return f"hermes-{socket.gethostname()}"
-    except Exception:
+    except Exception:  # health: allow BLE001 -- hostname derivation is best-effort; a literal fallback keeps the inbound server up
         return "hermes-agent"
 
 
@@ -104,8 +104,8 @@ def _active_profile_name() -> str:
     try:
         from hermes_cli.profiles import get_active_profile_name
         return get_active_profile_name() or "default"
-    except Exception:
-        return os.getenv("HERMES_PROFILE", "default") or "default"
+    except Exception:  # health: allow BLE001 -- profile API failure degrades to env/default instead of failing the adapter
+        return os.getenv("HERMES_PROFILE", "default") or "default"  # health: allow HX002 -- reads the standard HERMES_PROFILE only after get_active_profile_name() fails; the fallback name is advisory, never authoritative for dispatch
 
 
 def _profile_home(profile: str) -> Optional[str]:
@@ -203,7 +203,7 @@ class A2ARequestHandler(BaseHTTPRequestHandler):
             if length > _MAX_BODY:
                 return self._error(413, None, protocol.ERR_PARSE, "payload too large")
             req = json.loads((self.rfile.read(length) if length else b"{}").decode("utf-8"))
-        except Exception:
+        except Exception:  # health: allow BLE001 -- HTTP boundary: a handler parse failure becomes an error reply, never kills the daemon
             return self._error(400, None, protocol.ERR_PARSE, "parse error")
         if not isinstance(req, dict):
             return self._error(400, None, protocol.ERR_INVALID_PARAMS, "JSON-RPC request must be an object")
@@ -359,7 +359,7 @@ class A2AAdapter(BasePlatformAdapter):
             try:
                 from hermes_cli.config import load_config
                 cfg = load_config() or {}
-            except Exception:
+            except Exception:  # health: allow BLE001 -- one unreadable served-agents config degrades to empty, never fails the adapter
                 cfg = {}
             cfg = cfg if isinstance(cfg, dict) else {}
             raw = cfg.get("a2a_served_agents") or (cfg.get("a2a") or {}).get("served_agents")
@@ -576,7 +576,7 @@ class A2AAdapter(BasePlatformAdapter):
                              source=self.build_source(chat_id=context_id, chat_name=f"a2a:{peer}", chat_type="dm", user_id=peer, user_name=peer))
         try:
             asyncio.run_coroutine_threadsafe(self.handle_message(event), self._loop)
-        except Exception as e:
+        except Exception as e:  # health: allow BLE001 -- network-peer boundary: the full error stays in the local log, the reply is redacted
             msg = security.redact_outbound(f"Dispatch failed: {e}")
             try:
                 return self._end_task(rec, protocol.STATE_FAILED, msg, stored_reply=msg)
@@ -652,9 +652,9 @@ class A2AAdapter(BasePlatformAdapter):
                 if keepalive:
                     try:
                         keepalive()
-                    except Exception:
+                    except Exception:  # health: allow BLE001 -- keepalive boundary: a failed ping maps to failure state, never leaves the peer hanging
                         return (protocol.STATE_FAILED, "[client disconnected]")
-            except Exception:
+            except Exception:  # health: allow BLE001 -- future-wait boundary: any poll error maps to the timeout outcome, never re-raises
                 return on_timeout
 
     def _await_reply(self, pending: dict, keepalive=None) -> tuple[str, str]:
@@ -819,7 +819,7 @@ class A2AAdapter(BasePlatformAdapter):
             req = urllib.request.Request(callback_url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
             with urllib.request.urlopen(req, timeout=10) as resp:
                 status = resp.status
-        except Exception as e:
+        except Exception as e:  # health: allow BLE001 -- a push failure never fails the already-recorded task outcome
             return fail("failed: %s", e)
         if not 200 <= status < 300:
             return fail("got HTTP %d", status)

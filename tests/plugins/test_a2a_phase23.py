@@ -402,7 +402,7 @@ class TestMetrics:
         monkeypatch.delenv("A2A_PEER_TOKENS", raising=False)
 
         def slow_reply(event):
-            time.sleep(0.05)
+            time.sleep(0.05)  # health: allow HX013 -- the 50 ms sleep is this live latency sample's own timing window, not loop polling
             return "done"
 
         adapter, base = _make_live_adapter(monkeypatch, reply_fn=slow_reply)

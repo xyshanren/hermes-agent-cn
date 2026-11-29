@@ -100,7 +100,7 @@ def _send_task(agent_label: str, peer: dict, message: str, context_id: str) -> t
     timeout = int(peer.get("timeout", _DEFAULT_TIMEOUT))
     try:
         card = _fetch_card(base_url, headers, min(timeout, 30))  # best-effort, to learn the rpc URL
-    except Exception:
+    except Exception:  # health: allow BLE001 -- best-effort card fetch: a failed discovery just skips the rpc-URL learn step
         card = None
     ctx = context_id or protocol.new_context_id()
     safe_message = security.redact_outbound(message)
@@ -152,7 +152,7 @@ def a2a_discover(args: dict, **_: Any) -> str:
         card = _fetch_card(url, {}, _DEFAULT_TIMEOUT)
     except urllib.error.HTTPError as e:
         return f"Error: discovery failed — HTTP {e.code} from {url}."
-    except Exception as e:
+    except Exception as e:  # health: allow BLE001 -- outbound HTTP boundary: reach failures become readable errors for the model, never raise
         return f"Error: could not reach {url} — {e}."
     caps = card.get("capabilities", {}) or {}
     skills = card.get("skills", []) or []
@@ -186,7 +186,7 @@ def a2a_call(args: dict, **_: Any) -> str:
         return _HTTP_CALL_ERRORS.get(e.code, "Error: call to '{agent}' failed — HTTP {code}.").format(agent=agent, code=e.code)
     except ValueError as e:
         return str(e)
-    except Exception as e:
+    except Exception as e:  # health: allow BLE001 -- peer call boundary: failures become readable errors for the model, never raise
         return f"Error: call to '{agent}' failed — {e}."
     short_state = state.replace("TASK_STATE_", "").replace("_", "-").lower()  # v0.3 states pass through
     header = f"[{agent} · context {reply_ctx}" + (f" · {short_state}" if state else "") + "]"
@@ -247,7 +247,7 @@ def _call_peer_sync(agent_name: str, peer_entry: dict, message: str, context_id:
     try:
         reply, _ctx, _state = _send_task(agent_name, _peer_from_entry(peer_entry), message, context_id)
         return (agent_name, reply or "(no reply)")
-    except Exception as e:
+    except Exception as e:  # health: allow BLE001 -- sync peer poll boundary: failures become readable errors, never raise
         return (agent_name, f"Error: {e}")
 
 
@@ -276,7 +276,7 @@ def a2a_orchestrate(args: dict, **_: Any) -> str:
                     for f in futures:  # good reply; cancel peers that haven't started
                         f.cancel()
                     break
-            except Exception as e:
+            except Exception as e:  # health: allow BLE001 -- fan-out result boundary: one failed peer becomes an entry, never breaks the batch
                 results.append((name, f"Error: {e}"))
     results.sort(key=lambda r: r[0])  # deterministic output
     successes = [(name, reply) for name, reply in results if not reply.startswith("Error:")]
@@ -346,7 +346,7 @@ def _a2a_tools_available() -> bool:
             return True
         a2a_cfg = (cfg.get("platforms") or {}).get("a2a") or {}
         return bool(isinstance(a2a_cfg, dict) and a2a_cfg.get("enabled"))
-    except Exception:
+    except Exception:  # health: allow BLE001 -- availability probe returns False on any failure, never raises
         return False
 
 

@@ -458,7 +458,7 @@ def persist_message(context_id: str, role: str, text: str, task_id: str = "", in
         entry = {"ts": time.time(), "role": role, "text": text, "task_id": task_id, **({"input_id": input_id} if input_id else {})}
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except Exception:
+    except Exception:  # health: allow BLE001, S110 -- best-effort conversation log: a store failure is already surfaced by the caller's outcome, one lost row is acceptable
         pass
 
 
@@ -472,7 +472,7 @@ def load_conversation(context_id: str, limit: int = 50) -> list[dict]:
     """Last *limit* messages for a context (empty list if none / unreadable)."""
     try:
         lines = _conv_path(context_id).read_text(encoding="utf-8-sig").splitlines()
-    except Exception:
+    except Exception:  # health: allow BLE001 -- an unreadable/corrupt conversation falls back to empty, never raises
         return []
     out: list[dict] = []
     for line in lines:
