@@ -220,12 +220,6 @@ from hermes_cli.memory_oauth import router as _memory_oauth_router
 
 app.include_router(_memory_oauth_router)
 
-# CN-only dashboard routes (ElevenLabs voice list for the TTS picker) live in
-# their own module so the upstream file stays untouched across base bumps.
-from hermes_cli.web_server_cn import router as _web_server_cn_router
-
-app.include_router(_web_server_cn_router)
-
 # Session token for sensitive endpoints. Resolution lives in the
 # web_server_session_token sibling; it dies with the process and is injected
 # into the SPA HTML so only the web UI can use it.
@@ -799,7 +793,6 @@ from hermes_cli.web_routers import (
     config_env as _config_env_routes,
     models as _models_routes,
     messaging as _messaging_routes,
-    messaging_relay as _messaging_relay_routes,
     oauth as _oauth_routes,
     cron as _cron_routes,
     mcp as _mcp_routes,
@@ -844,7 +837,6 @@ app.include_router(_config_env_routes.config_router)
 app.include_router(_models_routes.router)
 app.include_router(_config_env_routes.router)
 app.include_router(_messaging_routes.router)
-app.include_router(_messaging_relay_routes.router)
 app.include_router(_oauth_routes.router)
 app.include_router(_sessions_routes.manage_router)
 app.include_router(_status_routes.logs_router)

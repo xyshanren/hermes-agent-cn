@@ -594,10 +594,15 @@ def _request_turn_author(body: dict[str, Any]) -> Optional[dict[str, Any]]:
 _USAGE_TOKEN_KEYS = ("input_tokens", "output_tokens", "total_tokens")
 
 
-def _chat_usage_payload(usage: dict[str, Any]) -> dict[str, int]:
-    """OpenAI Chat Completions ``usage`` block (prompt/completion/total) from the agent's usage."""
-    values = (usage.get(key, 0) for key in _USAGE_TOKEN_KEYS)
-    return dict(zip(("prompt_tokens", "completion_tokens", "total_tokens"), values))
+def _chat_usage_payload(usage: dict[str, Any]) -> dict[str, Any]:
+    """OpenAI Chat Completions ``usage`` block (prompt/completion/total) from the agent's usage,
+    plus the CN S12 extras the caller stamped (``routing_decision`` / ``elapsed_ms``; hermes-tray
+    reads them off this block — see ``agent.turn_usage.s12_usage_extras``)."""
+    payload = dict(zip(("prompt_tokens", "completion_tokens", "total_tokens"),
+                       (usage.get(key, 0) for key in _USAGE_TOKEN_KEYS)))
+    payload.update({key: usage[key] for key in ("routing_decision", "elapsed_ms")
+                    if usage.get(key) is not None})
+    return payload
 
 
 def _responses_usage_payload(usage: dict[str, Any]) -> dict[str, int]:
@@ -3651,6 +3656,9 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
             if isinstance(result, dict):
                 result["runtime"] = runtime
             usage["runtime"] = runtime
+        # CN (S12, hermes-tray): carry the routing decision + wall-clock on the OpenAI usage block.
+        from agent.turn_usage import s12_usage_extras
+        usage.update(s12_usage_extras(agent))
         return result, usage
 
     async def _run_agent(

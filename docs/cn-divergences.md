@@ -42,7 +42,7 @@
 - 外国 skills：`skills/computer-use/` `social-media/` 移除
 - CI/tests：`scripts/ci/` `.github/pr-screenshots/` `tests/ci/` `tests/computer_use/` `tests/fixtures/` 移除
 - 文档/资源：`docs/design/` `docs/observability/` `docs/security/` `infographic/` 移除
-- 网关中继：`gateway/relay/` 移除
+- 网关中继：`gateway/relay/` 移除（残留清理 2026-11-29：`60b2e2c890` 清 run_bootstrap 硬 import；再删 `hermes_cli/web_routers/messaging_relay.py`（4 个全依赖 relay-link verb 的路由，访问即 500）+ `gateway/run_startup.py` 两个 relay 重试死方法（每次 boot 一条 Traceback 噪音）；`Platform.RELAY` 枚举按下文"降级而非删除"政策保留）
 
 **v0.15.0+cn.8 减法收尾**（详见 `~/projects/hermes-agent-cn-notes/merge-plan-v6-D-jianfa.md`）：
 - A. **T1b 减法** — 8 文件 import 站点改写后整文件删：`gateway/platforms/homeassistant.py` / `gateway/platforms/msgraph_webhook.py` / `gateway/whatsapp_identity.py` / `tools/binary_extensions.py` / `tools/browser_camofox.py` / `tools/browser_camofox_state.py` / `tools/microsoft_graph_auth.py` / `tools/microsoft_graph_client.py`
@@ -140,6 +140,7 @@
 - **hermes-tray 替代 Electron** — Tauri 2（系统 WebView）+ Vue/TS。150MB×3 平台（macOS/Windows/Linux）→ 单文件 <10MB。启动 2-5s → ~50ms。常驻 200-500MB → ~30MB
 - **跟随系统 WebView** — 不做三平台构建 matrix；Tauri 跟随系统 WebView，OS 解决差异
 - **不引入 Docker Hub** — 客户端依赖不引入不稳定源；CN 走"云服务器拉镜像 → 导出 → 下载"绕路
+- **`/v1/chat/completions` usage 带 S12 扩展**（2026-11-29）— `agent/turn_usage.py::s12_usage_extras()` 把 per-turn `routing_decision` + `elapsed_ms` 盖到 usage dict；`_finish_turn_result`（线程执行器路径）与 `run_turn_runner` 的 `captured['usage']`（session_authority 路径，随 admission result 落 state.db）各盖一次，`_chat_usage_payload` 透传到 OpenAI usage 块。hermes-tray 读 `usage.routing_decision` / `usage.elapsed_ms`；上游无此概念。**When to delete**：上游原生暴露 routing 元数据，或 tray 改走统一 SSE 事件协议（K-5）后改发具名事件。
 
 ---
 

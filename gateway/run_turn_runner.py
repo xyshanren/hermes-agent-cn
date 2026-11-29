@@ -1069,6 +1069,11 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
                 outgoing = max(0, (getattr(agent, 'session_completion_tokens', 0) or 0) - before[1])
                 captured['usage'] = {'input_tokens': incoming, 'output_tokens': outgoing,
                                      'total_tokens': incoming + outgoing}
+                # CN (S12, hermes-tray): the session-authority API path persists this usage on the
+                # admission row and hands it back to /v1, so the routing decision + wall-clock ride
+                # along here too (the OpenAI-edge rebuild would otherwise drop them).
+                from agent.turn_usage import s12_usage_extras
+                captured['usage'].update(s12_usage_extras(agent))
                 _settle_api_runtime_lock(agent, result, captured)
             return result
         finally:

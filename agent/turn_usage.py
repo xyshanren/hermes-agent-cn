@@ -346,3 +346,22 @@ def record_response_usage(
             f"({hit_pct:.0f}% hit, {written:,} written)"
         )
     return ResponseUsageOutcome(compression_attempts=compression_attempts, rearmed=rearmed)
+
+
+def s12_usage_extras(agent: Any) -> dict[str, Any]:
+    """CN (S12): the per-turn routing decision and wall-clock for the API ``usage`` block.
+
+    hermes-tray reads ``usage.routing_decision`` / ``usage.elapsed_ms`` on the final chunk, but
+    neither value leaves the process on its own: ``_last_turn_usage`` is only the context-engine
+    hook's copy, and every HTTP surface rebuilds ``usage`` from session counters. Callers stamp
+    this dict onto their usage payload. ``_inflight_turn_started`` is ``note_turn_start``'s
+    wall-clock stamp and survives the turn. Empty on turns that never reached a provider response.
+    """
+    out: dict[str, Any] = {}
+    routing = (getattr(agent, "_last_turn_usage", None) or {}).get("routing_decision")
+    if routing:
+        out["routing_decision"] = routing
+    started = getattr(agent, "_inflight_turn_started", 0.0)
+    if started:
+        out["elapsed_ms"] = int((time.time() - started) * 1000)
+    return out

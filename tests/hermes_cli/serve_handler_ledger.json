@@ -2,7 +2,7 @@
  "counts": {
   "http": {
    "keep-host-wide": 1,
-   "undecided": 343
+   "undecided": 331
   },
   "rpc": {
    "authority": 108,
@@ -34,9 +34,6 @@
   {"current_path": "hermes_cli.web_routers.local_models:local_models_delete", "decision": "undecided", "handler": "DELETE /api/local-models/models/{model_id}", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.mcp:cancel_mcp_oauth_flow", "decision": "undecided", "handler": "DELETE /api/mcp/oauth/flows/{flow_id}", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.mcp:remove_mcp_server", "decision": "undecided", "handler": "DELETE /api/mcp/servers/{name}", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging_relay:unlink_relay_account", "decision": "undecided", "handler": "DELETE /api/messaging/relay/{platform}/accounts/{platform_user_id}", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging:cancel_telegram_onboarding", "decision": "undecided", "handler": "DELETE /api/messaging/telegram/onboarding/{pairing_id}", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging:cancel_whatsapp_onboarding", "decision": "undecided", "handler": "DELETE /api/messaging/whatsapp/onboarding/{pairing_id}", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.ops:delete_hook", "decision": "undecided", "handler": "DELETE /api/ops/hooks", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.profiles:delete_profile_endpoint", "decision": "undecided", "handler": "DELETE /api/profiles/{name}", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.config_env:delete_custom_endpoint", "decision": "undecided", "handler": "DELETE /api/providers/custom-endpoints/{endpoint_id}", "kind": "http", "ref": ""},
@@ -130,10 +127,6 @@
   {"current_path": "hermes_cli.web_routers.memory_providers:get_memory_provider_config", "decision": "undecided", "handler": "GET /api/memory/providers/{name}/config", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.memory_oauth:memory_oauth_status", "decision": "undecided", "handler": "GET /api/memory/providers/{provider}/oauth/status", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.messaging:get_messaging_platforms", "decision": "undecided", "handler": "GET /api/messaging/platforms", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging_relay:get_relay_links", "decision": "undecided", "handler": "GET /api/messaging/relay", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging_relay:get_relay_link_state", "decision": "undecided", "handler": "GET /api/messaging/relay/link/{code}", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging:get_telegram_onboarding_status", "decision": "undecided", "handler": "GET /api/messaging/telegram/onboarding/{pairing_id}", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging:get_whatsapp_onboarding_status", "decision": "undecided", "handler": "GET /api/messaging/whatsapp/onboarding/{pairing_id}", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.models:get_auxiliary_models", "decision": "undecided", "handler": "GET /api/model/auxiliary", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.models:get_model_info", "decision": "undecided", "handler": "GET /api/model/info", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.models:get_moa_models", "decision": "undecided", "handler": "GET /api/model/moa", "kind": "http", "ref": ""},
@@ -279,11 +272,6 @@
   {"current_path": "hermes_cli.memory_oauth:start_memory_oauth", "decision": "undecided", "handler": "POST /api/memory/providers/{provider}/oauth/start", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.ops:reset_memory", "decision": "undecided", "handler": "POST /api/memory/reset", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.messaging:test_messaging_platform", "decision": "undecided", "handler": "POST /api/messaging/platforms/{platform_id}/test", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging_relay:request_relay_link", "decision": "undecided", "handler": "POST /api/messaging/relay/{platform}/link", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging:start_telegram_onboarding", "decision": "undecided", "handler": "POST /api/messaging/telegram/onboarding/start", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging:apply_telegram_onboarding", "decision": "undecided", "handler": "POST /api/messaging/telegram/onboarding/{pairing_id}/apply", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging:start_whatsapp_onboarding", "decision": "undecided", "handler": "POST /api/messaging/whatsapp/onboarding/start", "kind": "http", "ref": ""},
-  {"current_path": "hermes_cli.web_routers.messaging:apply_whatsapp_onboarding", "decision": "undecided", "handler": "POST /api/messaging/whatsapp/onboarding/{pairing_id}/apply", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.models:set_model_assignment", "decision": "undecided", "handler": "POST /api/model/set", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.ops:run_backup", "decision": "undecided", "handler": "POST /api/ops/backup", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.ops:prune_checkpoints", "decision": "undecided", "handler": "POST /api/ops/checkpoints/prune", "kind": "http", "ref": ""},
