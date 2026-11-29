@@ -573,7 +573,7 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 
 **实施**：13 文件（8 插件 + 5 测试，含任务描述未列的被删测试 `test_a2a_plugin.py` / `test_a2a_phase23.py` / `test_a2a_rejected_resend.py` / `test_a2a_tools_gate.py`）从 9ad817e7a6^（与 a2a 最后修复 9b681c38c3 逐字节一致）`git checkout` 原样取回，0 新写。验证：a2a 5 测试文件 + test_peer.py + session_a2a 关联 8 文件 + 护栏共 **186 测试全绿**（仅 2 ERROR 为既有 `hosted_owner` fixture 破损，stash 前后一致与恢复无关）；全量测试树 collection 无新增归零破缺（见执行记录）。恢复后 `agent/peer.py` 的 `register_peer_tools` import 探测走插件在 path 分支（5 工具可注册、3 条 lazy-import 路径复活）；`gateway/session_a2a.py` 存活面（forward_to_owner 签名 / a2a_identity 4 元组）与插件完全对齐，ImportError 兜底 dormant。
 
-**恢复 commit**：`1a8059f444`（待填写；push 由 user 批量决定，不打 tag）
+**恢复 commit**：`1a8059f444`（恢复）+ `cb698c408d`（文档）+ `86c254eab0`（health ratchet 豁免——恢复时代码作为新增单元触发全审，21 处 BLE001/S110/HX002/HX013 按仓库钦定 `# health: allow <RULE> -- <why>` 通道逐处带因豁免，0 逻辑改动）（待填写；push 由 user 批量决定，不打 tag）
 
 **when-to-delete / 防再裁**：a2a 保持 CN 豁免格（cn-divergences.md 平台清单段豁免注记）；护栏 `tests/plugins/test_a2a_cn_guardrail.py` 断言目录存在——下次 bump 再丢 → 测试红 → 显式决策恢复或正式裁掉，不许静默丢失。
 
