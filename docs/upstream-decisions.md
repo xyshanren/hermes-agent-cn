@@ -558,3 +558,23 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 - **quickstart 死代码清除（P3a 挂账关闭）**：清 20 个 Ollama / LM Studio / vLLM / embedded 探测链函数 + `agent.model_detection` 共享 import + 两段过时注释，主命令 1909 → **1269 行**；`_parse_default_gateway` 及其测试（A1）随删。
 - **P3c SmartRouter Tier 3 改指 local_runtime**：`check_embedded`/`_select_embedded_model` 从 embedded 资产层改查 `bootstrap.staged_model_ids()`，输出 provider 归一 `llamacpp`；`ModelTier.EMBEDDED` 枚举与 `force_tier`/`embedded-only` 模式保留兼容；status/reason/head 文案同步；删未使用的 `EMBEDDED_MODEL_ORDER`。
 - 验证：quickstart + SmartRouter + 下载链路 **8 文件 101/101**；`code_health --base HEAD` 改动文件 **0 findings**；全仓库无体系 B 残留 import。
+
+---
+
+### 2026-11-29 — cut-correction：A2A 平台插件连带误裁修正（K-72）
+
+**定性（cut-correction，非新功能）**：9ad817e7a6（2026-10-21 "v0.22 bump 后重新落实减法"）把 `plugins/platforms/a2a/` 整目录 `git rm -r`——与 discord/telegram 等 22 个海外载具同一批，但 a2a 是 **agent-to-agent 本地 JSON-RPC 协议**（HTTP，纯 stdlib，`requires_env: []`，零海外 SaaS 依赖、零写死外部端点），**非消息载具**，不在"只留 CN 六个载具"规则对象内。删除是 v0.22 bump merge 取上游侧导致目录级裁剪失效、重跑减法整目录操作时的**连带误裁**，不是对 a2a 的独立决策。
+
+**恢复依据（减法 4 元原则逐条核对，无冲突）**：
+- 用户群：a2a 服务本用户 hermes-tray peer DM / Bot Chat（tray peer-bridge.ts 的 A2A v1.0 client 对照本插件 tools.py 1:1 写成）与跨 profile 私聊，非海外用户群
+- 基础设施：本地 HTTP，入站默认绑 `127.0.0.1`（无 token 强制 localhost），物理可达
+- 可维护性：连带裁掉留下破碎缝（agent/peer.py 3 条 "A2A plugin 不在 CN 分支" fail-fast 路径 + register silent-skip + session_a2a ImportError 兜底），恢复已验代码反而降维护负担
+- 收敛边界：a2a 非消息载具，恢复不扩载具边界；0 改 upstream 面、0 新依赖
+
+**实施**：13 文件（8 插件 + 5 测试，含任务描述未列的被删测试 `test_a2a_plugin.py` / `test_a2a_phase23.py` / `test_a2a_rejected_resend.py` / `test_a2a_tools_gate.py`）从 9ad817e7a6^（与 a2a 最后修复 9b681c38c3 逐字节一致）`git checkout` 原样取回，0 新写。验证：a2a 5 测试文件 + test_peer.py + session_a2a 关联 8 文件 + 护栏共 **186 测试全绿**（仅 2 ERROR 为既有 `hosted_owner` fixture 破损，stash 前后一致与恢复无关）；全量测试树 collection 无新增归零破缺（见执行记录）。恢复后 `agent/peer.py` 的 `register_peer_tools` import 探测走插件在 path 分支（5 工具可注册、3 条 lazy-import 路径复活）；`gateway/session_a2a.py` 存活面（forward_to_owner 签名 / a2a_identity 4 元组）与插件完全对齐，ImportError 兜底 dormant。
+
+**恢复 commit**：`1a8059f444`（待填写；push 由 user 批量决定，不打 tag）
+
+**when-to-delete / 防再裁**：a2a 保持 CN 豁免格（cn-divergences.md 平台清单段豁免注记）；护栏 `tests/plugins/test_a2a_cn_guardrail.py` 断言目录存在——下次 bump 再丢 → 测试红 → 显式决策恢复或正式裁掉，不许静默丢失。
+
+**挂账（留档非本任务范围）**：`agent/peer.py::register_peer_tools` 生产侧无调用方（引入 commit 70c887c38c 自述 "0 现有代码引用 (除 self + test)"，协议层先行接线后置）——恢复使 5 工具"可注册、调用路径复活"，但**不自动进模型工具表**；是否接线进工具注册链是独立决策，待 A2A 消费场景（tray peer 真联通）确认时再做。
