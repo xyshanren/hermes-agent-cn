@@ -8,16 +8,13 @@ docs/upstream-decisions.md 2026-11-30 拍板段；执行计划 archive/2026-11-3
 
 规则：下次 base bump 若目录 / 枚举 / extras 再丢 → 本测试红 → 显式决策
 （恢复 or 正式裁掉），不许静默丢失。
-
-traits 护栏（thread_reply_anchor / opus_voice / binds_port_fn / listen_port）依赖上游
-platform_registry traits 机制先行移植（共享面适配，阶段 0.5；CN 当前 base.py 尚无该
-机制），随适配一并补入本文件的 register 断言。
 """
 
 from __future__ import annotations
 
 import tomllib
 from pathlib import Path
+from typing import Any
 
 _CN_PLATFORM_DIRS = ("weixin", "wecom", "feishu", "dingtalk", "qqbot")
 _CN_ENUM_MEMBERS = ("DINGTALK", "FEISHU", "WECOM", "WECOM_CALLBACK", "WEIXIN", "QQBOT")
@@ -69,3 +66,56 @@ def test_platform_extras_retained():
         "pyproject optional-dependencies 缺失 extras：{}。上游已删 wecom/dingtalk extra"
         "（feishu 同风险），CN 续命——merge 后必须仍在（清华重锁时一并核销）。"
     ).format(", ".join(missing))
+
+
+class _RecordingCtx:
+    """Captures ``ctx.register_platform(**kwargs)`` so registrations are asserted behaviorally."""
+
+    def __init__(self) -> None:
+        self.platforms: dict[str, dict[str, Any]] = {}
+
+    def register_platform(self, **kwargs: Any) -> None:
+        self.platforms[kwargs["name"]] = kwargs
+
+
+def test_cn_platform_transport_traits_declared():
+    """五平台注册声明 transport traits（K-74 共享面适配，阶段 0.5）.
+
+    上游 v0.23.2+ 把 reply-anchor / opus-voice / port-binding 改为读
+    ``platform_registry.registered_trait``，并把 feishu 从 OPUS_VOICE_PLATFORMS /
+    PORT_BINDING_PLATFORM_VALUES 核心集剔除（wecom_callback 同）——插件不声明即
+    静默失效（回复锚点丢失 / 语音气泡变 MP3 / 端口绑定不被识别）。CN 声明值来自
+    CN 当前实现事实（base.py 锚点硬编码、tts OPUS 集、config 端口表）：
+    feishu 锚定回复 + Ogg/Opus + 仅 webhook 模式绑端口；wecom_callback 恒绑
+    8645（WECOM_CALLBACK_PORT）；weixin/dingtalk/qqbot 用默认（不锚、MP3、
+    不绑端口）。每份 kwargs 再过一遍 ``PlatformEntry`` 构造，trait 名拼错即
+    TypeError（注册链会以同样方式拒绝）。
+    """
+    import importlib
+
+    from gateway.platform_registry import PlatformEntry
+
+    ctx = _RecordingCtx()
+    for name in _CN_PLATFORM_DIRS:
+        importlib.import_module(f"plugins.platforms.{name}").register(ctx)
+
+    for name in _CN_PLATFORM_DIRS:
+        PlatformEntry(**ctx.platforms[name])  # unknown trait key would raise TypeError
+
+    feishu = ctx.platforms["feishu"]
+    assert feishu["thread_reply_anchor"] is True, "feishu 锚定回复（base.py 硬编码事实）"
+    assert feishu["opus_voice"] is True, "feishu 语音气泡需 Ogg/Opus（上游已剔核心集）"
+    binds = feishu["binds_port_fn"]
+    assert callable(binds) and binds({}) is False and binds({"connection_mode": "webhook"}) is True, (
+        "feishu 仅 webhook 模式绑端口（PORT_BINDING_CONDITIONAL_MODES 事实）"
+    )
+
+    assert ctx.platforms["wecom_callback"]["listen_port"] == ("port", 8645), (
+        "wecom_callback 恒绑端口（WECOM_CALLBACK_PORT 默认 8645）"
+    )
+
+    for name in ("weixin", "dingtalk", "qqbot"):
+        entry = ctx.platforms[name]
+        # Defaults（未声明的键不在 kwargs 里）：不锚、MP3、不绑端口。
+        assert entry.get("thread_reply_anchor", False) is False and entry.get("opus_voice", False) is False, name
+        assert entry.get("binds_port_fn") is None and not entry.get("listen_port", ()), name

@@ -4515,6 +4515,11 @@ def _is_connected(config) -> bool:
     return bool(extra.get("app_id"))
 
 
+def _binds_port(extra: dict) -> bool:
+    """Feishu binds a local webhook listener only in webhook connection mode (websocket is outbound)."""
+    return str((extra or {}).get("connection_mode", "websocket")).strip().lower() == "webhook"
+
+
 def register(ctx) -> None:
     """Plugin entry point — called by the Hermes plugin system."""
     from .adapter_hint import PLATFORM_HINT
@@ -4532,6 +4537,9 @@ def register(ctx) -> None:
         apply_yaml_config_fn=_apply_yaml_config, cron_deliver_env_var="FEISHU_HOME_CHANNEL",
         standalone_sender_fn=_standalone_send, max_message_length=8000, emoji="🪽",
         allow_update_command=True,
+        thread_reply_anchor=True,  # reply-in-thread API anchors interim/status sends on the trigger
+        opus_voice=True,  # native voice bubbles need Ogg/Opus (upstream dropped feishu from the core set)
+        binds_port_fn=_binds_port,  # port only in webhook mode (multiplex shared listener, migration blockers)
         platform_hint=PLATFORM_HINT,
         display_tier="medium",
         env_overrides=gateway_env.ENV_OVERRIDES,

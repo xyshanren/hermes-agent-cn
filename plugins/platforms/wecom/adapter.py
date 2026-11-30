@@ -881,6 +881,7 @@ def register(ctx) -> None:
         check_fn=check_wecom_callback_requirements, ensure_deps_fn=ensure_wecom_callback_requirements,
         is_connected=_callback_is_connected, validate_config=_callback_is_connected,
         required_env=["WECOM_CALLBACK_CORP_ID", "WECOM_CALLBACK_CORP_SECRET"], **common,
+        listen_port=("port", 8645),  # callback server binds a host port (WECOM_CALLBACK_PORT)
         display_tier="low",
         env_overrides=gateway_env.CALLBACK_ENV_OVERRIDES,
         env_enable_credentials=gateway_env.CALLBACK_ENV_ENABLE_CREDENTIALS, **gateway_env.CALLBACK_AUTHZ,
