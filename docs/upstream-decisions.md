@@ -578,3 +578,27 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 **when-to-delete / 防再裁**：a2a 保持 CN 豁免格（cn-divergences.md 平台清单段豁免注记）；护栏 `tests/plugins/test_a2a_cn_guardrail.py` 断言目录存在——下次 bump 再丢 → 测试红 → 显式决策恢复或正式裁掉，不许静默丢失。
 
 **挂账（留档非本任务范围）**：`agent/peer.py::register_peer_tools` 生产侧无调用方（引入 commit 70c887c38c 自述 "0 现有代码引用 (除 self + test)"，协议层先行接线后置）——恢复使 5 工具"可注册、调用路径复活"，但**不自动进模型工具表**；是否接线进工具注册链是独立决策，待 A2A 消费场景（tray peer 真联通）确认时再做。
+
+---
+
+### 2026-11-30 — 11 月末上游检查（缺口摸底，v0.23.1→v0.23.5/main）
+
+> 节奏约定（K-11-14 拍板）三周一次，本次为约定的 2026-11 月末检查。上游 **v0.24.0 未出**；curated notes 承诺随 v0.24.0 发（本窗口只有 patch release 的 "undocumented highlights"）。
+
+**上游状态**：v0.23.2（11-16）/ v0.23.3（11-19）/ v0.23.4（11-23）/ v0.23.5（11-27）四个 patch release；main tip 距 v0.23.5 又 614 commits（canary 为主）。含安全修复 CVE-2026-130164（docker/ssh backend screen env allowlist，v0.23.2）。
+
+**量化**：v0.23.1→upstream/main 非 merge **12,573** commits（→v0.23.5 为 11,959）；10,637 文件 churn（+681k/−204k）；CN 已裁面的 upstream churn 仅 **256 文件**；CN 侧自 bump 后 30 commit / 1,894 文件（主要=减法第三次 −143k / K-71 / K-70 / 托盘 / A2A）；两边交集（**真实冲突面 457**）= plugin-catalog 272 / desktop 61 / tests 53 / telegram(已裁) 18 / locales 17 / **core 仅 ~30**（hermes_cli 12、gateway 7、agent 3、tools 2、persistence 等）。
+
+**四路深扫结论**：
+1. **结构断裂面（最大事件）**：① `persistence/` 存储层拆分（v0.23.3 起 ~121 commits，破坏性收口 `be3d6affc8` "remove the old session store"）——CN 66 个根级 `hermes_state_*.py` 整体位移到 `persistence/sqlite/_state/`，根级只剩 3 个 shim（`hermes_state.py` 标注 v0.27.0 移除）；CN 历史存储补丁需在接口层重放。② 模块移动 shim 批（`hermes_agent/compat/moves.py` MOVES dict）。③ plugin API 新增面（fork_session/redact_text/register_idle_task/turn origin/session_source/cron scheduling/gateway silence/OAuth redirect pin），发布面 `hermes_cli/data/plugin_api.json` 可 diff。④ CLI 增 `hermes fallback check` / `update --force` / `plugins config` / `gateway migrate --backends` / `dashboard password`（dashboard_auth 族）；退役 `qwen auth`、slash `/sessions→/resume`、`/heartbeat→/loop`。⑤ pyproject：base 新增 `aiohttp==3.14.5`+`qrcode==7.4.2`（3.14 marker，给 weixin/qqbot 默认插件）、`pywinpty>=3.1.2`、删 extras wecom/dingtalk/google-meet（CN 需手动续命）。
+2. **CN 裁面与共享面（重大）**：① 上游 11-24~26 **把 CN 五平台（feishu/qqbot/weixin/wecom/dingtalk）整目录移出 core 到 Hermes Labs 插件**，并**删除 `gateway/config.py` 的 DINGTALK/FEISHU/WECOM/WECOM_CALLBACK/WEIXIN/QQBOT 枚举成员**——与 a2a 连带误裁同机制，merge 默认执行上游删除，**CN 主载具必须显式保护面**（K-40 yuanbao 先例）。② `gateway/platforms/` 179 commits 全追加式零删函数，但 base.py 回复锚点/自动 TTS/端口绑定改读 `platform_registry` **traits**（thread_reply_anchor/opus_voice/binds_port_fn/listen_port）——CN 插件注册不传 traits 会静默失效。③ `_shared.py` 新增 webhook **replay 窗口**（secrets_match/timestamp_fresh，bc7ff51ace 为 WeCom/Feishu 写）+ YAML env bridge 事务 + DeliveryOutcome；webhook.py 旧 V1 HMAC 默认拒绝、timing-safe、每路由签名 pin。④ `register_platform` 签名逐字未变；plugin.yaml 仅加 `optional_env`；catalog 条目加 `default: ">=X"`。⑤ CN 13 个保留 provider **0 commits**（上游只碰 gemini/solstice/google/nous）；a2a 上游保留并维护（20 commits，Agent Card 签名校验 `20b7a62844`/`de7ff40ee5`——与 CN K-72 恢复面同向）。
+3. **core 修复面**（fix/perf/hotfix 3,066 条筛后）：prompt-cache/压缩 **~30 条整体"冲突需重放"**（CN `agent/prompt_caching.py` + `turn_context_compaction.py` 相对上游已漂移 +256 行——CN 自有压缩管线实锤；含 11-18 "先落盘归档再 prune" 架构串联 `ebbaa5288e`→…→`6f4aa5e1f5`、11-26 tier 快照族 `6a73bd9390`、idle 测距 `5b1e7de42c`、keep-alive 竞态族 `112ec9176b` 等）；工具面用户可见（`5acb2859ae` read_file 负 offset tail+目录列举、search_files 诚实化族 `6079024d6b` 等）；session/审批必跟（`49a2af2742` fork 工具授权绑 live 插件 load+profile、`17ce5d9af2` detached fork 审批先拒、profile 改名/移动/删除系列）；gateway 交付（`899dd45829`+`4f15cf431e` 剥 TOOLCALL 标记/final 不重发）；provider 路由（`319938fa5a` overrides 改路由清 primary 失败——CN smartrouter 叠加点）；state.db（`b32b91631e`+`dd1034d7c1` 锁住的 db 不回滚、`aee57c0538` lineage 免 temp b-tree）。
+4. **新功能/供给侧**：A 档（立即想要）= prompt-cache 生命周期控制器（`16099a4dbb` `100dd2b3ff` `8ef538374a` + clock `4a89bc6c02` + cache_ttl auto）、压缩归档 tool results + proactive prune 默认开（`ae77ded2f9` `31c8fe2040` + 11-18 防线族）、durable subagents（`f21b52fc68` `51c4e54ff4`）、`hermes fallback check`（`10533b43c8`）、OSC 7577（`2053d341e2`）、`update --force`（`e038cce570`）、`skills.index_desc_limit`（`1bcad483e1`）；B 档 = cron per-job、`plugins config`、`gateway migrate`、gateway client identity（`dcc20cede9`）、dashboard password 无 TTY、deeprelay-provider（`9d1a5ae369`，海外聚合器）；C 档 = dashboard moving / teammates strip / AppImage / 海外模型条目。**窗口内无新增国产直连 provider**；qwen OAuth 有 5 连修。
+
+**定性**：这批 patch release **实质是结构级 bump**（persistence 拆分 + left-core 平台外移 + Platform 枚举删除 + prompt-cache 契约化），不是小补丁。K-44 政策（全量 bump 优先于 cherry-pick，漂移成本持续涨价）成立。
+
+**建议（待拍板）**：
+- **bump 目标 v0.23.5**（stable tag；main 领先 614 为 canary，不跟）；等 v0.24.0 只会再加 ~6k commit 漂移，不减少结构工作量。
+- 阶段 0（先行，照 v0.23.1 bump 验证过的"断裂面先行"路径）：① **保护面提名单 + 测试核销**——weixin/wecom/feishu/dingtalk/qqbot 五目录（merge 必删）+ Platform 枚举补回 + platform_registry traits 适配 + pyproject extras 续命；② persistence 装配与 CN 存储补丁接口层重放清单（S12/压缩/审批/`f7ed1995c7` prompt-cache clock）；③ prompt-cache/压缩 ~30 条重放清单（按 CN 管线语义逐条）。
+- 主体 merge 分区：catalog/桌面/tests/locales 平台化处理（DU 批量化），core ~30 文件逐个。
+- 重裁：256 文件（telegram 196 为主）+ upstream 新增 foreign catalog 条目按条目裁。
