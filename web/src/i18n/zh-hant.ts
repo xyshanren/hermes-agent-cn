@@ -110,7 +110,6 @@ export const zhHant: Translations = {
     sharedMetricsBody: "共享指標是有界計數器，絕不包含提示詞、檔案、路徑或錯誤文字。採集只留在本機；是否傳送給 Nous 是另一個獨立選擇。",
     sharedMetricsReaskBody: "再次詢問：舊版本可能在你看到這個問題之前就儲存了「不用了」。",
     sharedMetricsShare: "傳送給 Nous",
-    sharedMetricsLocal: "僅本機",
     sharedMetricsOff: "不用了",
     sharedMetricsDetails: "詳情",
     sharedMetricsSaveFailed: "儲存選擇失敗",
