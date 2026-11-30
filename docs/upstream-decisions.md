@@ -602,3 +602,17 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 - 阶段 0（先行，照 v0.23.1 bump 验证过的"断裂面先行"路径）：① **保护面提名单 + 测试核销**——weixin/wecom/feishu/dingtalk/qqbot 五目录（merge 必删）+ Platform 枚举补回 + platform_registry traits 适配 + pyproject extras 续命；② persistence 装配与 CN 存储补丁接口层重放清单（S12/压缩/审批/`f7ed1995c7` prompt-cache clock）；③ prompt-cache/压缩 ~30 条重放清单（按 CN 管线语义逐条）。
 - 主体 merge 分区：catalog/桌面/tests/locales 平台化处理（DU 批量化），core ~30 文件逐个。
 - 重裁：256 文件（telegram 196 为主）+ upstream 新增 foreign catalog 条目按条目裁。
+
+### 2026-11-30 拍板（承接 11-30 检查）— bump v0.23.5 + 五平台保 CN 版（K-73 / K-74）
+
+| ID | 拍板 | what / why | when-to-delete |
+|---|---|---|---|
+| K-73 | **bump 全量到 v0.23.5** | 结构级 patch 系列（persistence 拆分/left-core/枚举删除/prompt-cache 契约化）不等 v0.24.0（只加 ~6k commit 漂移、不省结构工作量）；K-44 "全量 bump 优先"延续。执行计划见下 | bump 完成后本条即历史 |
+| K-74 | **五平台保 CN 版 + cherry-pick 上游删除前改进** | left-core 移出的 feishu/qqbot/weixin/wecom/dingtalk：保 CN 自有实现（已验证+汉化），把上游删除前对 `plugins/platforms/<五平台>/` 的改进手工 cherry-pick 进 CN 版（webhook replay 窗口 `bc7ff51ace`、feishu 30 commits 中的相关 fix，逐个核对）；merge 前把五目录列入保护面清单 + 测试核销（a2a 教训） | 若上游 Hermes Labs 插件成 CN 需要的官方面再议 |
+
+**阶段 0（bump 执行首步，先行做在 cn 分支；照 v0.23.1 bump 验证的"断裂面先行"路径）**：
+1. **保护面清单 + 测试核销夹具**：plugins/platforms/{weixin,wecom,feishu,dingtalk,qqbot} 目录存在测试（仿 `test_a2a_cn_guardrail.py`）+ `Platform` 枚举 6 成员（DINGTALK/FEISHU/WECOM/WECOM_CALLBACK/WEIXIN/QQBOT）存在测试 + 五平台注册 traits（thread_reply_anchor/opus_voice/binds_port_fn/listen_port）+ pyproject wecom/dingtalk extras 续命
+2. **persistence 装配预案**：CN 66 个根级 hermes_state*.py 位移映射表 + CN 存储补丁（S12 usage/压缩管线/审批粒度/`f7ed1995c7` prompt-cache clock）接口层重放清单
+3. **缓存/压缩重放清单**：~30 条（11-18 归档-prune 架构族 + 11-26 tier/idle/keep-alive 竞态族 + `6a73bd9390`/`5b1e7de42c` 等，逐条按 CN 管线语义 cherry-pick，保 CN UNVERIFIED 标记与本地兜底）
+4. **主体 merge 分区**：catalog/desktop/tests/locales 平台化（DU 批量化）；core ~30 文件逐个；重裁 256 文件（telegram 196 为主）+ catalog 新条目裁减
+5. **共享面适配**：traits 注册、webhook replay 窗口（`secrets_match`/`timestamp_fresh`）、SendResult.link_fallback、plugin_api.json 新增面核对（fork_session 等为增量能力，CN 平台按需启用）
