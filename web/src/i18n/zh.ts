@@ -109,7 +109,6 @@ export const zh: Translations = {
     sharedMetricsBody: "共享指标是有界计数器，绝不包含提示词、文件、路径或错误文本。采集只留在本机；是否发送给 Nous 是另一个独立选择。",
     sharedMetricsReaskBody: "再次询问：旧版本可能在你看到这个问题之前就保存了「不用了」。",
     sharedMetricsShare: "发送给 Nous",
-    sharedMetricsLocal: "仅本机",
     sharedMetricsOff: "不用了",
     sharedMetricsDetails: "详情",
     sharedMetricsSaveFailed: "保存选择失败",
