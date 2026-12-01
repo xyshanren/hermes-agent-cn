@@ -73,7 +73,7 @@ async def test_chat_completions_stream_finish_chunk_carries_s12_extras(adapter, 
             return {"final_response": "answer", "completed": True}
 
     _stub_create_agent_runtime(monkeypatch, FakeAgent)
-    monkeypatch.setattr(adapter, "_ensure_session_db", lambda: None)
+    monkeypatch.setattr(adapter, "_ensure_store", lambda: None)
     request, written, fake_response = _fake_writer_env()
     from gateway.platforms.api_server import ThreadSafeAsyncQueue
     stream_q = ThreadSafeAsyncQueue()
