@@ -616,3 +616,21 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 3. **缓存/压缩重放清单**：~30 条（11-18 归档-prune 架构族 + 11-26 tier/idle/keep-alive 竞态族 + `6a73bd9390`/`5b1e7de42c` 等，逐条按 CN 管线语义 cherry-pick，保 CN UNVERIFIED 标记与本地兜底）
 4. **主体 merge 分区**：catalog/desktop/tests/locales 平台化（DU 批量化）；core ~30 文件逐个；重裁 256 文件（telegram 196 为主）+ catalog 新条目裁减
 5. **共享面适配**：traits 注册、webhook replay 窗口（`secrets_match`/`timestamp_fresh`）、SendResult.link_fallback、plugin_api.json 新增面核对（fork_session 等为增量能力，CN 平台按需启用）
+
+### 2026-12-01 阶段 2 落地 — 重裁（减法第四次）执行结果
+
+> 执行分支 `sync/upstream-v0.23.5-2026-11-30`｜merge commit `d0bbf458b3`｜裁剪 commit 见本节后
+
+**merge 静默带回的实测面**（对照 merge base `3b42157858`）：CN 删除的目录里上游**新增**的文件会被 merge 静默加回（存量文件的删除胜出，新增文件无冲突）。telegram/discord/slack/matrix 四目录 base 有 39/20/12/10 个文件，merge 后残留 21/5/4/2 = 32 个，全部是上游窗口内新增——这正是"自动合并静默吞保留面"的反向形态。
+
+| ID | 裁面 | what / why | when-to-delete |
+|---|---|---|---|
+| K-75 | 海外 platform 插件目录 `plugins/platforms/{telegram,discord,slack,matrix}` 全裁（32 文件） | CN 用户群无这些平台（减法第四次）；上游把 telegram/discord/slack/matrix 从 core 移成插件后，CN 保留 core 期遗留（Platform 枚举成员、pyproject extras、e2e driver）但不装插件 | 若 CN 用户群出现 telegram/Discord/Slack 需求 |
+| K-76 | plugin-catalog 回基线：裁掉上游新条目 1,321 个，剩 697 | 沿用减法第三次"catalog 回基线（706）"规则——冻结已审基线，不整体吸收上游新增条目；上游下架的 8 条（kiwi→kiwi-shopping、gemini-live-bridge→livetalk 等改名或 delist）沿用其删除 | 若 CN 改为逐条审核上游新增条目 |
+| K-77 | `scripts/ci/catalog_core_imports/` index 按 CN catalog 剪裁（2,514→694 行） | index 是上游全 catalog 的 CI 数据，CN 只保留自己 697 条对应的行；`catalog_core_imports.py check` 机制保留（只告警不失败） | 同 K-76 |
+| K-78 | `.github/workflows/` 回裁 `canary-e2e.yml` / `catalog-core-imports.yml` / `catalog-dead-repos.yml` | CN 减法第三次已裁过的上游生态监控与发布通道 workflow，merge 带回；裁后 workflow 集合与 CN 基线完全一致（42 个） | 若 CN 恢复 daily catalog 刷新 |
+| K-79 | 依赖被裁平台的 72 个上游新增测试全裁（44 平台专属 + 28 共享行为） | 平台专属测试随平台走；28 个"共享行为"测试在 CN 里因平台不存在**也只会 skip**（`importorskip`），保留=零测试价值 + 每次 bump 的冲突面 | 若 CN 重新引入任一海外平台 |
+
+**保护面核销（阶段 0.1 / K-74）**：五平台目录完整（feishu 12→15 含上游新文件、qqbot 12、weixin 4、wecom 9、dingtalk 5）；traits 声明在位（feishu `thread_reply_anchor`/`opus_voice`/`binds_port_fn`、wecom `listen_port`）；护栏测试 `tests/plugins/test_platform_cn_guardrail.py` + `test_a2a_cn_guardrail.py` 全绿（7 tests）；`Platform` 枚举 6 成员在位；serve handler ledger 重生成后 CN 已删的 `/api/messaging/relay` 未回流（649 行，relay test 绿）。
+
+**挂账**：上游新增的用户可见英文文案（`hermes_cli/gateway.py` 的 "It was stopped…" 提示、`sessions_cmd.py` 的 "needs a file-backed session store"、"gateway_setup_service.py` 整族）尚未入 i18n 键表——CN 长期口径是"用户可见硬编码英文清零"，下一轮汉化批次处理（需 17 语言逐键镜像 en 契约）。
