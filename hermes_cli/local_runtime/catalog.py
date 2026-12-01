@@ -128,6 +128,10 @@ class CatalogEntry:
     # False lists the entry for explicit choice only: it is never the automatic recommendation or
     # quickstart's pick on any machine, so it needs no quality ordering.
     recommend: bool = True
+    # Reasoning-effort levels this model's chat template accepts; empty when it accepts every
+    # level. Qwen3.8's template raises on any other level and llama-server answers HTTP 500, so
+    # Hermes sends the nearest listed level in its place.
+    reasoning_efforts: tuple = ()
     # ModelScope mirror. CN-hosted repos usually share the HF id but not
     # always; empty ``modelscope_repo`` falls back to ``repo``. The mirror's
     # default branch differs from HF's pinned commit (``modelscope_revision``,
@@ -336,7 +340,8 @@ _SCALAR_FIELDS = {
     "n_vocab": (int, 0), "sampling": (dict, {}), "min_engine": (str, ""),
     "quality": (int, 0), "decode_fraction": (float, 1.0), "architecture": (str, ""),
     "recommend": (bool, True), "draft_spec_type": (str, "draft-dspark"), "draft_depth": (int, 3),
-    "draft_min_engine": (str, ""), "modelscope_repo": (str, ""), "modelscope_revision": (str, ""),
+    "draft_min_engine": (str, ""), "reasoning_efforts": (tuple, ()),
+    "modelscope_repo": (str, ""), "modelscope_revision": (str, ""),
 }
 
 
@@ -370,43 +375,7 @@ def _packaged_catalog() -> tuple[CatalogEntry, ...]:
     return _load_catalog(json.loads(raw))
 
 
-def _cn_catalog() -> tuple[CatalogEntry, ...]:
-    """CN's own model entries (Chinese models, ModelScope-hosted).
-
-    Upstream's catalog lists mostly international models hosted on Hugging
-    Face, which is not reliably reachable from China. CN ships a second
-    catalog file whose estimator inputs were MEASURED from each model's
-    GGUF header (see ``scripts/build_local_catalog.py``), so the picker can
-    price them exactly like upstream's entries.
-    """
-    from importlib.resources import files
-
-    try:
-        raw = files("hermes_cli.local_runtime").joinpath("catalog_cn.json").read_text(
-            encoding="utf-8-sig")
-    except (FileNotFoundError, OSError):
-        return ()
-    try:
-        return _load_catalog(json.loads(raw))
-    except Exception as exc:  # noqa: BLE001 - a broken overlay must not break the catalog
-        logger.warning("CN catalog overlay ignored: %s", exc)
-        return ()
-
-
-def _merge_catalogs(*catalogs: tuple[CatalogEntry, ...]) -> tuple[CatalogEntry, ...]:
-    """Concatenate catalogs, keeping the FIRST entry for a given model id."""
-    seen: set[str] = set()
-    merged: list[CatalogEntry] = []
-    for catalog in catalogs:
-        for entry in catalog:
-            if entry.id in seen:
-                continue
-            seen.add(entry.id)
-            merged.append(entry)
-    return tuple(merged)
-
-
-CATALOG: tuple[CatalogEntry, ...] = _merge_catalogs(_packaged_catalog(), _cn_catalog())
+CATALOG: tuple[CatalogEntry, ...] = _packaged_catalog()
 
 
 def refresh_catalog(force: bool = False) -> bool:

@@ -59,9 +59,8 @@ async def _busy_owner(monkeypatch, turns):
 
 
 def _statuses(authority):
-    from hermes_state_runtime import list_session_admissions
-    return {row['payload']['text']: row['status'] for session_id in authority.sessions
-            for row in list_session_admissions(authority.db, session_id=session_id, pending_only=False)}
+    return {row.payload['text']: row.status for session_id in authority.sessions
+            for row in authority.persistence.admissions.list(session_id=session_id, pending_only=False)}
 
 
 async def _wait_for(predicate, timeout=5):
@@ -71,3 +70,65 @@ async def _wait_for(predicate, timeout=5):
         await asyncio.sleep(0.01)
 
 
+@pytest.mark.asyncio
+async def test_busy_follow_up_returns_after_commit_and_is_answered_once(monkeypatch):
+    first_gate, second_gate = asyncio.Event(), asyncio.Event()
+
+    async def first():
+        await first_gate.wait()
+        return 'FIRST_REPLY'
+
+    async def second():
+        await second_gate.wait()
+        return 'SECOND_REPLY'
+    authority, adapter, source = await _busy_owner(monkeypatch, {'one': first, 'two': second})
+    await adapter.handle_message(MessageEvent(text='one', source=source, message_id='m1'))
+    await _wait_for(lambda: _statuses(authority).get('one') == 'started')
+    # The receive loop hands over the follow-up while the first turn is still running.
+    receive = asyncio.create_task(adapter.handle_message(MessageEvent(text='two', source=source, message_id='m2')))
+    done, _ = await asyncio.wait({receive}, timeout=3)
+    assert receive in done, 'receive loop parked until the queued turn completes'
+    receive.result()
+    assert _statuses(authority) == {'one': 'started', 'two': 'queued'}
+    assert adapter.sent == []
+    first_gate.set()
+    await _wait_for(lambda: _statuses(authority).get('two') == 'started')
+    second_gate.set()
+    await _wait_for(lambda: 'SECOND_REPLY' in adapter.sent and not adapter._background_tasks)
+    assert adapter.sent == ['FIRST_REPLY', 'SECOND_REPLY']
+    assert _statuses(authority) == {'one': 'terminal', 'two': 'terminal'}
+
+
+@pytest.mark.asyncio
+async def test_detached_busy_completion_failure_still_tells_the_user(monkeypatch):
+    first_gate = asyncio.Event()
+    unhandled = []
+    asyncio.get_running_loop().set_exception_handler(lambda loop, ctx: unhandled.append(ctx))
+
+    async def first():
+        await first_gate.wait()
+        return 'FIRST_REPLY'
+
+    async def second():
+        return 'SECOND_REPLY'
+    authority, adapter, source = await _busy_owner(monkeypatch, {'one': first, 'two': second})
+    extract = adapter._extract_response_content
+
+    async def broken_extract(text, *args, **kwargs):
+        if text == 'SECOND_REPLY':
+            raise RuntimeError('render exploded')
+        return await extract(text, *args, **kwargs)
+    monkeypatch.setattr(adapter, '_extract_response_content', broken_extract)
+    await adapter.handle_message(MessageEvent(text='one', source=source, message_id='m1'))
+    await _wait_for(lambda: _statuses(authority).get('one') == 'started')
+    # The receive loop must neither park nor see the later delivery failure.
+    await asyncio.wait_for(adapter.handle_message(MessageEvent(text='two', source=source, message_id='m2')), 3)
+    first_gate.set()
+    await _wait_for(lambda: len(adapter.sent) == 2 and not adapter._background_tasks)
+    # Exactly one reply per input; the error notice may race the first turn's own delivery.
+    assert 'FIRST_REPLY' in adapter.sent
+    # One generic failure notice for the second input; the exception text stays in the log (#38012).
+    assert sum(text != 'FIRST_REPLY' for text in adapter.sent) == 1, adapter.sent
+    assert not any('render exploded' in text for text in adapter.sent), adapter.sent
+    assert _statuses(authority) == {'one': 'terminal', 'two': 'terminal'}
+    assert unhandled == []

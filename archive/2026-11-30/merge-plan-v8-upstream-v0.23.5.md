@@ -5,6 +5,29 @@
 > 范围：v0.23.1→v0.23.5 11,959 非 merge commits；冲突面 457（catalog 272/desktop 61/tests 53/telegram 18/locales 17/core ~30）；CN 裁面重裁 256 文件
 > 配套：docs/upstream-decisions.md「2026-11-30」段（检查记录）与「2026-11-30 拍板」段（决策与阶段 0 清单）
 
+## 2026-12-01 修正（阶段 1 实做中核出，影响 0.1/0.4/0.5 的语义）
+
+**上游 left-core 外移（五平台整目录移出 core + `Platform` 枚举清零）不在 v0.23.5 内**——
+五个删除 commit（feishu `cad3ea20c7` / weixin `880c95e7fa` / wecom `1cf261a8cd` /
+dingtalk `69330b0988` / qqbot `449a353522`）全部 ∉ v0.23.5，只在 main 的 canary 窗口
+（v0.23.5 release cut 之后）。v0.23.5 实测仍带五平台（feishu 15 / weixin 4 / wecom 9 /
+dingtalk 5 / qqbot 12 文件）且 `gateway/config.py` 六成员齐全。
+→ **0.1 保护面本次 merge 不会被触发**（护栏仍是未来跟 main / v0.24 的防线，价值不减、
+触发时机后移）；**K-74「merge 必删」的表述应改为「v0.23.5 不含删除，跟 main 时才会删」**。
+
+同批核实（v0.23.5 实测）:
+- **traits 机制（`registered_trait`/`loaded_entry_any_scope`/四字段）在 v0.23.5 不存在** →
+  0.5 的移植是面向 main/v0.24 的**前瞻适配**（本次 merge 中 inert，但因上游无同名符号，
+  合并后共存无冲突；声明值仍按 CN 实现事实，可直接用于将来跟 main）。
+- **`_shared.secrets_match`/`timestamp_fresh` 在 v0.23.5 存在**（bc7ff51ace ∈ v0.23.5）→
+  0.4 清单的 webhook replay 窗口**平台侧**仍需手动补（gateway 侧随 merge 进）。
+- **`wants_opus_voice` / `platform_binds_port` 插件读法在 v0.23.5 不存在** → opus_voice 与
+  插件端口声明机制同样属前瞻面；v0.23.5 的 core 端口表仍含 feishu/wecom_callback。
+- **pyproject marker 实况**：上游 `>= '3.14'` marker 在 merge base（= v0.23.1 tag）里已有，
+  CN 的 K-28 剥离是其上的本地改动 → 合并结果天然是「上游版本号 + CN 无 marker 形态」，
+  本次只需解开 truststore 冲突块；`uv.lock` 取 CN 侧为基底后按合并后 pyproject 清华重锁。
+
+
 ## 阶段 0 — 断裂面先行（全部做在 cn 分支，照 v0.23.1 bump 验证路径）
 
 ### 0.1 保护面 + 测试核销（首做，防自动合并静默吞保留面）

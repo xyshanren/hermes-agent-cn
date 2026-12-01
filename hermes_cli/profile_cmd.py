@@ -111,6 +111,7 @@ def _profile_status(args):
 
 def _profile_list(args):
     from hermes_cli.profiles import format_profile_label, get_active_profile_name, list_profiles
+    from hermes_cli.profiles_remove import delete_incomplete_message
     profiles = list_profiles()
     active = get_active_profile_name()
     if not profiles:
@@ -128,9 +129,23 @@ def _profile_list(args):
         alias = (p.alias_name or p.name) if p.alias_path and not p.is_default else "—"
         dist = f"{p.distribution_name}@{p.distribution_version or '?'}"[:30] if p.distribution_name else "—"
         print(f"{marker}{name:<15} {model:<28} {gw:<12} {alias:<12} {dist}")
+    unfinished = _unfinished_deletes()
+    for canon, _ in unfinished:
+        print(f"  {canon:<15} {'—':<28} {'delete incomplete':<12}")
     print()
+    for canon, profile_dir in unfinished:
+        print(delete_incomplete_message(canon, profile_dir))
+    if unfinished:
+        print()
     for line in _shared_credential_warnings(profiles):
         print(line)
+
+
+def _unfinished_deletes() -> list:
+    """``(name, dir)`` per profile whose delete did not finish: hidden from ``list_profiles`` (it
+    is tombstoned), but its files are still there, so ``profile list`` must not hide it."""
+    from hermes_cli.profiles import _iter_named_profile_dirs
+    return [(d.name, d) for d in _iter_named_profile_dirs(incomplete_only=True)]
 
 
 def _shared_credential_warnings(profiles) -> list:
@@ -165,128 +180,122 @@ def _profile_use(args):
         _die(t("profile.error", error=e))
 
 
-def _source_profile_dir(source_label: str) -> Path:
-    from hermes_cli.profiles import get_profile_dir
-    source_dir = get_profile_dir(source_label)
-    if not source_dir.is_dir():
-        raise FileNotFoundError(source_dir)
-    return source_dir
-
-
-def _print_channel_clone_notice(name: str, source_label: str, clone_channels: bool, clone_flag: str) -> None:
-    from hermes_cli.profile_channels import (
-        channel_platforms_configured, format_stripped_notice, shared_channel_credentials,
-        shared_credential_warning,
-    )
-    from hermes_cli.profiles import get_profile_dir
-    try:
-        source_dir = _source_profile_dir(source_label)
-    except FileNotFoundError:
-        return
+def _print_channel_clone_notice(name: str, made, clone_channels: bool, clone_flag: str) -> None:
+    from hermes_cli.profile_channels import format_stripped_notice, shared_credential_warning
     if not clone_channels:
-        for line in format_stripped_notice(name, channel_platforms_configured(source_dir), clone_flag):
+        for line in format_stripped_notice(name, made.channels_left_behind, clone_flag):
             print(line)
         return
-    shared = shared_channel_credentials(get_profile_dir(name), source_dir)
-    if shared:
-        print(shared_credential_warning(name, shared, source_label))
+    if made.shared_channels:
+        print(shared_credential_warning(name, made.shared_channels, made.source_label))
+
+
+def _print_mirrored(mirrored: dict, launch: str, auth_label: str, *, isolate_hint: bool) -> None:
+    """What the new profile took (the bot page's "Share keys & accounts"): keys and model from the launch
+    profile, logins from *auth_label* (a clone's source, else the launch profile)."""
+    if mirrored.get("env"):
+        print(f"Copied API keys from '{launch}' (bot tokens and allowlists left out).")
+    if mirrored.get("auth") == "shared":
+        hint = " (--isolated-auth copies them)" if isolate_hint else ""
+        print(f"Logins and subscriptions are shared with the default profile{hint}.")
+    elif mirrored.get("auth"):
+        print(f"Copied logins from '{auth_label}' (single-use OAuth logins are still read from the default profile).")
+    if mirrored.get("model_inherited"):
+        print(f"Model inherited from '{launch}'.")
+
+
+def _refuse_create_args(args, clone_from: Optional[str], cloned: bool) -> None:
+    """Flag combinations refused before any create, local or through a gateway."""
+    if clone_from is not None and not clone_from.strip():
+        # Locally that is the empty-name error; on the wire it would read as "clone the caller".
+        _die("Error: profile name cannot be empty")
+    if cloned and getattr(args, "no_credentials", False):
+        # A clone copies the source's .env/config (and --clone-all its auth.json) by request.
+        _die("Error: --no-credentials cannot be combined with --clone / --clone-from / --clone-all "
+             "(a clone copies the source's keys); create without cloning instead.", err=True)
 
 
 def _profile_create(args):
-    from hermes_cli.profiles import (
-        _get_wrapper_dir, _is_wrapper_dir_in_path, check_alias_collision, create_profile,
-        create_wrapper_script, get_active_profile_name, seed_profile_skills,
-    )
+    from agent.i18n import t
+    from hermes_cli.profile_provision import CREATE_REFUSALS, ProfileCreateReceipt, ProfileCreateRequest, provision_profile
+    from hermes_cli.profile_provision_gateway import GatewayCreateError, create_through_gateway
+    from hermes_cli.profiles import _get_wrapper_dir, _is_wrapper_dir_in_path
     name = args.profile_name
     clone = getattr(args, "clone", False)
     clone_all = getattr(args, "clone_all", False)
     no_alias = getattr(args, "no_alias", False)
-    no_skills = getattr(args, "no_skills", False)
     clone_from = getattr(args, "clone_from", None)
     clone_channels = getattr(args, "clone_channels", False)
     sync_imports = getattr(args, "sync_imports", False)
     clone_config = clone or clone_from is not None
     cloned = clone_config or clone_all
-    source_label = clone_from or get_active_profile_name()
+    _refuse_create_args(args, clone_from, cloned)
+    request = ProfileCreateRequest(
+        name=name, clone_from=clone_from, clone_all=clone_all, clone_config=clone_config,
+        no_skills=getattr(args, "no_skills", False), description=getattr(args, "description", None),
+        clone_channels=clone_channels, sync_imports=sync_imports,
+        alias=not no_alias, quiet=False,
+        mirror_credentials=not getattr(args, "no_credentials", False),
+        share_auth=not getattr(args, "isolated_auth", False))
     try:
-        profile_dir = create_profile(
-            name=name, clone_from=clone_from, clone_all=clone_all, clone_config=clone_config,
-            no_alias=no_alias, no_skills=no_skills, description=getattr(args, "description", None),
-            clone_channels=clone_channels, sync_imports=sync_imports,
-        )
-    except (ValueError, FileExistsError, FileNotFoundError) as e:
+        # A gateway serving this terminal makes the profile (one HERMES_TUI_GATEWAY_URL names always
+        # does); with none it is made here. Either way the receipt below is read where it was made.
+        made = create_through_gateway(request) or ProfileCreateReceipt.of(request, provision_profile(request))
+    except (*CREATE_REFUSALS, GatewayCreateError) as e:
         _die(f"Error: {e}")
-    print(f"\nProfile '{name}' created at {profile_dir}")
+    print(f"\nProfile '{name}' created at {made.path}")
+    source_label = made.source_label
     if cloned:
-        from agent.i18n import t
-
         if clone_all:
             print(t("profile.clone_all_done", source=source_label))
         else:
             print(t("profile.clone_config_done", source=source_label))
-            from hermes_cli.profiles import cloned_plugin_names
-            plugin_names = cloned_plugin_names(profile_dir)
-            if plugin_names:
-                print(t("profile.clone_plugins", names=', '.join(plugin_names)))
-            from hermes_cli.profile_memory_config import cloned_memory_provider
-            memory_provider = cloned_memory_provider(profile_dir)
-            if memory_provider:
-                print(t("profile.clone_memory_provider", provider=memory_provider))
+            if made.cloned_plugins:
+                print(t("profile.clone_plugins", names=', '.join(made.cloned_plugins)))
+            if made.memory_provider:
+                print(t("profile.clone_memory_provider", provider=made.memory_provider))
         if sync_imports:
             print(t("profile.clone_imports", name=name))
-        _print_channel_clone_notice(name, source_label, clone_channels, "--clone-all" if clone_all else "--clone")
+        _print_channel_clone_notice(name, made, clone_channels, "--clone-all" if clone_all else "--clone")
     else:
         # Fresh profiles only: clones already carry the source's (user-curated) skills.
-        from agent.i18n import t
-
-        result = seed_profile_skills(profile_dir)
-        if result and result.get("skipped_opt_out"):
+        if made.skills_opted_out:
             print(t("profile.no_skills_seeded"))
-        elif result:
-            print(t("profile.skills_synced", count=len(result.get('copied', []))))
+        elif made.skills_synced is not None:
+            print(t("profile.skills_synced", count=made.skills_synced))
         else:
             print(t("profile.skills_seed_failed", name=name))
     if not no_alias:
-        from agent.i18n import t
-
-        collision = check_alias_collision(name)
-        if collision:
-            print(t("profile.alias_collision", name=name, collision=collision))
+        if made.alias_collision:
+            print(t("profile.alias_collision", name=name, collision=made.alias_collision))
             print(t("profile.alias_custom_hint", name=name))
             print(t("profile.alias_flag_hint", name=name))
-        else:
-            wrapper_path = create_wrapper_script(name)
-            if wrapper_path:
-                print(t("profile.wrapper_created", path=wrapper_path))
-                if not _is_wrapper_dir_in_path():
-                    print(t("profile.wrapper_not_in_path", dir=_get_wrapper_dir()))
-                    print(t("profile.wrapper_path_hint"))
-    try:
-        profile_dir_display = "~/" + profile_dir.relative_to(Path.home()).as_posix()
-    except ValueError:
-        profile_dir_display = str(profile_dir)
-    from agent.i18n import t
-
+        elif made.alias_path:
+            print(t("profile.wrapper_created", path=made.alias_path))
+            if not _is_wrapper_dir_in_path():
+                print(t("profile.wrapper_not_in_path", dir=_get_wrapper_dir()))
+                print(t("profile.wrapper_path_hint"))
+    _print_mirrored(made.mirrored, made.launch_label, made.source_label,
+                    isolate_hint=not getattr(args, "isolated_auth", False) and not getattr(args, "no_credentials", False))
+    for warning in made.warnings:
+        print(f"⚠ {warning}")
     print(t("profile.next_steps_header"))
     print(t("profile.next_setup", name=name))
     print(t("profile.next_chat", name=name))
-    from hermes_cli.gateway_multiplex_served import live_default_gateway_pid, recorded_served_profiles
-    from hermes_cli.profiles import normalize_profile_name
-    served = recorded_served_profiles() if live_default_gateway_pid() is not None else None
-    if served is not None and normalize_profile_name(name) in {normalize_profile_name(p) for p in served}:
+    if made.served_now:
         print(t("profile.next_served_now"))
-    elif served is not None:
+    elif made.served_now is False:
         # The multiplexer did not pick the profile up (older gateway or the signal failed): a restart serves it.
         print(t("profile.next_gateway_restart"))
     else:
         print(t("profile.next_gateway_start", name=name))
-    if clone or clone_all:
-        print(t("profile.next_env_edit", dir=profile_dir_display))
-        print(t("profile.next_soul_edit", dir=profile_dir_display))
+    if cloned or made.mirrored.get("env"):
+        print(t("profile.next_env_edit", dir=made.display_path))
+        print(t("profile.next_soul_edit", dir=made.display_path))
     else:
         print(t("profile.next_no_keys", name=name))
         print(t("profile.next_inherit_hint"))
-        print(t("profile.next_soul_customize", dir=profile_dir_display))
+        print(t("profile.next_soul_customize", dir=made.display_path))
     print()
 
 
