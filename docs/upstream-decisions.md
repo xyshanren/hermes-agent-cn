@@ -633,4 +633,6 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 
 **保护面核销（阶段 0.1 / K-74）**：五平台目录完整（feishu 12→15 含上游新文件、qqbot 12、weixin 4、wecom 9、dingtalk 5）；traits 声明在位（feishu `thread_reply_anchor`/`opus_voice`/`binds_port_fn`、wecom `listen_port`）；护栏测试 `tests/plugins/test_platform_cn_guardrail.py` + `test_a2a_cn_guardrail.py` 全绿（7 tests）；`Platform` 枚举 6 成员在位；serve handler ledger 重生成后 CN 已删的 `/api/messaging/relay` 未回流（649 行，relay test 绿）。
 
+**0.3 清单前提勘误（2026-12-01 merge 后核销时发现）**：`prompt-cache-replay-list-v0.23.5.md` 所列 `agent/context_compressor.py` "CN 独有 8 函数（user-originated-turn 族）"实为 **v0.23.1 merge base 的上游符号**——cn @ 05e1b8c169 该文件与 base 逐字相同（CN 侧 0 改动），上游在窗口内自行重构（`91005c01ee` 删 warm-prefix summary 路由等，5725→5208 行），符号搬迁至 `session_rules/turns.py`（user_originated_turn_view，消费方 turn_context/turn_iteration_prep 已改从新处 import）与 compaction_display/native_compaction 等。**R 类 3 条（#4/#10/#17）实为 M 类**，merge 取上游正确，无需重放； CN 压缩管线的主载具修正为：CN 真正的自有面在压缩**调度与触发**层（context_compressor 调用点 + UNVERIFIED 标记），不在该文件的函数集。
+
 **挂账**：上游新增的用户可见英文文案（`hermes_cli/gateway.py` 的 "It was stopped…" 提示、`sessions_cmd.py` 的 "needs a file-backed session store"、"gateway_setup_service.py` 整族）尚未入 i18n 键表——CN 长期口径是"用户可见硬编码英文清零"，下一轮汉化批次处理（需 17 语言逐键镜像 en 契约）。
