@@ -470,13 +470,22 @@ def test_prompt_submit_fails_open_inline_when_compute_host_dispatch_breaks(monke
                 )
             raise BrokenPipeError("broken pipe")
 
-    class _ImmediateThread:
-        def __init__(self, target=None, **_kwargs):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+        """Runs the target callable synchronously so assertions can follow."""
 
         def start(self):
-            assert self._target is not None
-            self._target()
+            # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+            # stdlib internals (Popen reader threads) arrive with args, and production code joins
+            # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+            self._started.set()
+            if self._target:
+                self._target(*self._args, **self._kwargs)
+
+        def join(self, timeout=None):
+            return None  # the target already ran to completion inline
+
+        def is_alive(self):
+            return False
 
     session = _session(agent=None, agent_ready=threading.Event())
     server._sessions["iso-fallback"] = session
@@ -729,13 +738,22 @@ def test_slash_exec_compress_flag_on_applies_host_control_mirror(monkeypatch):
 
 
 def test_prompt_submit_golden_transcript_matches_flag_off_and_on(monkeypatch):
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_kwargs):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+        """Runs the target callable synchronously so assertions can follow."""
 
         def start(self):
-            assert self._target is not None
-            self._target()
+            # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+            # stdlib internals (Popen reader threads) arrive with args, and production code joins
+            # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+            self._started.set()
+            if self._target:
+                self._target(*self._args, **self._kwargs)
+
+        def join(self, timeout=None):
+            return None  # the target already ran to completion inline
+
+        def is_alive(self):
+            return False
 
     class _Agent:
         model = "gold-model"
@@ -7650,13 +7668,22 @@ def test_notification_poller_delivers_owned_events(
 def _configure_immediate_prompt_run(
     monkeypatch, tmp_path, *, immediate_threads=True
 ):
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_kwargs):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+        """Runs the target callable synchronously so assertions can follow."""
 
         def start(self):
-            if self._target is not None:
-                self._target()
+            # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+            # stdlib internals (Popen reader threads) arrive with args, and production code joins
+            # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+            self._started.set()
+            if self._target:
+                self._target(*self._args, **self._kwargs)
+
+        def join(self, timeout=None):
+            return None  # the target already ran to completion inline
+
+        def is_alive(self):
+            return False
 
         def is_alive(self):
             return False
@@ -8519,12 +8546,22 @@ def test_session_create_drops_pending_title_on_valueerror(monkeypatch):
     def _title_in_use(_key, _title):
         raise ValueError("Title already in use")
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **kw):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     agent = _Agent()
     session = {
@@ -11446,12 +11483,22 @@ def test_prompt_submit_sets_approval_session_key(monkeypatch):
                 "messages": [{"role": "assistant", "content": "ok"}],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     server._sessions["sid"] = _session(agent=_Agent())
     monkeypatch.setattr(server.threading, "Thread", _ImmediateThread)
@@ -11486,12 +11533,22 @@ def test_prompt_submit_expands_context_refs(monkeypatch):
                 "messages": [{"role": "assistant", "content": "ok"}],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     fake_ctx = types.ModuleType("agent.context_references")
     fake_ctx.preprocess_context_references = (
@@ -13068,12 +13125,22 @@ def test_prompt_submit_history_version_mismatch_surfaces_warning(monkeypatch):
                 "messages": [{"role": "assistant", "content": "agent reply"}],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     server._sessions["sid"] = _session(agent=_RacyAgent())
     session_ref["s"] = server._sessions["sid"]
@@ -13161,12 +13228,22 @@ def test_prompt_submit_merges_on_model_switch_marker(monkeypatch):
         from tui_gateway.server import _is_model_switch_marker
         return _is_model_switch_marker(entry)
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     # Test both: no prior marker, and prior marker present
     for label, prior_history in [
@@ -13260,12 +13337,22 @@ def test_prompt_submit_merges_on_personality_pivot_marker(monkeypatch):
                 ],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     server._sessions["sid"] = _session(
         agent=_PivotAgent(),
@@ -13330,12 +13417,22 @@ def test_prompt_submit_sanitizes_bracketed_paste_before_agent(monkeypatch):
                 "messages": [{"role": "assistant", "content": "ok"}],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **kw):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     corrupted = "hello[" + "~[[e" * 8
     server._sessions["sid"] = _session(agent=_Agent())
@@ -13371,12 +13468,22 @@ def test_prompt_submit_history_version_match_persists_normally(monkeypatch):
                 "messages": [{"role": "assistant", "content": "reply"}],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     server._sessions["sid"] = _session(agent=_Agent())
     emits: list[tuple] = []
@@ -13426,12 +13533,22 @@ def test_prompt_submit_snapshots_history_after_pending_model_switch(monkeypatch)
                 ],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, **_kwargs):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     def _apply_pending(_sid, session):
         with session["history_lock"]:
@@ -13481,12 +13598,22 @@ def test_prompt_submit_can_truncate_before_user_ordinal(monkeypatch):
                 ],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     original_history = [
         {"role": "user", "content": "first"},
@@ -13691,12 +13818,22 @@ def test_prompt_submit_truncate_ordinal_skips_display_kind_rows(monkeypatch):
                 ],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     original_history = [
         {"role": "user", "content": "first"},
@@ -13786,12 +13923,22 @@ def test_prompt_submit_truncate_translates_display_prefix_ordinal(monkeypatch):
                 ],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     tip_history = [
         {"role": "user", "content": "post-compress A"},
@@ -14221,6 +14368,9 @@ def test_run_prompt_submit_registers_turn_thread_for_interrupt(monkeypatch):
         def start(self):
             calls["started"] = True
 
+        def join(self, timeout=None):
+            return None  # observation stub: the target never ran, nothing to wait for
+
         def is_alive(self):
             return True
 
@@ -14293,6 +14443,9 @@ def test_interrupt_before_agent_ready_prevents_late_turn_start(monkeypatch):
         def start(self):
             return None
 
+        def join(self, timeout=None):
+            return None  # observation stub: the target never ran, nothing to wait for
+
         def is_alive(self):
             return True
 
@@ -14362,6 +14515,9 @@ def test_cancelled_turn_before_agent_ready_emits_error_event(monkeypatch):
 
         def start(self):
             return None
+
+        def join(self, timeout=None):
+            return None  # observation stub: the target never ran, nothing to wait for
 
         def is_alive(self):
             return True
@@ -14435,6 +14591,9 @@ def test_session_not_running_before_agent_ready_emits_error_event(monkeypatch):
         def start(self):
             return None
 
+        def join(self, timeout=None):
+            return None  # observation stub: the target never ran, nothing to wait for
+
         def is_alive(self):
             return True
 
@@ -14500,6 +14659,9 @@ def test_slow_agent_build_delivers_prompt_instead_of_timing_out(monkeypatch):
 
         def start(self):
             return None
+
+        def join(self, timeout=None):
+            return None  # observation stub: the target never ran, nothing to wait for
 
         def is_alive(self):
             return True
@@ -14576,6 +14738,9 @@ def test_slow_agent_build_emits_keyed_progress_notice(monkeypatch):
 
         def start(self):
             return None
+
+        def join(self, timeout=None):
+            return None  # observation stub: the target never ran, nothing to wait for
 
         def is_alive(self):
             return True
@@ -14660,6 +14825,9 @@ def test_agent_build_failure_surfaces_error_and_drops_turn(monkeypatch):
 
         def start(self):
             return None
+
+        def join(self, timeout=None):
+            return None  # observation stub: the target never ran, nothing to wait for
 
         def is_alive(self):
             return True
@@ -17139,14 +17307,22 @@ def test_prompt_submit_releases_old_history_before_heap_trim(monkeypatch, tmp_pa
         server._sessions.pop("sid_trim", None)
 
 
-class _ImmediateThread:
+class _ImmediateThread(threading.Thread):
     """Runs the target callable synchronously so assertions can follow."""
 
-    def __init__(self, target=None, daemon=None, **_thread_options):
-        self._target = target
-
     def start(self):
-        self._target()
+        # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+        # stdlib internals (Popen reader threads) arrive with args, and production code joins
+        # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+        self._started.set()
+        if self._target:
+            self._target(*self._args, **self._kwargs)
+
+    def join(self, timeout=None):
+        return None  # the target already ran to completion inline
+
+    def is_alive(self):
+        return False
 
 
 def test_prompt_submit_wires_live_title_rename_callback(monkeypatch):
@@ -18016,11 +18192,21 @@ def test_notification_poller_delivers_completion(monkeypatch):
                 "messages": [{"role": "assistant", "content": "ok"}],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+        """Runs the target callable synchronously so assertions can follow."""
         def start(self):
-            self._target()
+            # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+            # stdlib internals (Popen reader threads) arrive with args, and production code joins
+            # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+            self._started.set()
+            if self._target:
+                self._target(*self._args, **self._kwargs)
+
+        def join(self, timeout=None):
+            return None  # the target already ran to completion inline
+
+        def is_alive(self):
+            return False
 
     sess = _session(agent=_Agent())
     server._sessions["sid_poll"] = sess
@@ -18084,11 +18270,21 @@ def test_notification_poller_skips_consumed(monkeypatch):
             turns.append(prompt)
             return {"final_response": "ok", "messages": []}
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+        """Runs the target callable synchronously so assertions can follow."""
         def start(self):
-            self._target()
+            # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+            # stdlib internals (Popen reader threads) arrive with args, and production code joins
+            # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+            self._started.set()
+            if self._target:
+                self._target(*self._args, **self._kwargs)
+
+        def join(self, timeout=None):
+            return None  # the target already ran to completion inline
+
+        def is_alive(self):
+            return False
 
     sess = _session(agent=_Agent())
     server._sessions["sid_skip"] = sess
@@ -20537,12 +20733,22 @@ def test_prompt_submit_passes_persist_user_message_to_agent(monkeypatch):
                 "messages": [{"role": "assistant", "content": "reply"}],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     server._sessions["sid"] = _session(agent=_Agent())
     try:
@@ -20881,12 +21087,22 @@ def test_personality_marker_does_not_shift_truncate_ordinal(monkeypatch):
                 ],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     class _StubDb:
         def __init__(self):
@@ -20996,12 +21212,22 @@ def test_prompt_submit_truncation_archives_instead_of_deleting(monkeypatch):
                 ],
             }
 
-    class _ImmediateThread:
-        def __init__(self, target=None, daemon=None, **_thread_options):
-            self._target = target
+    class _ImmediateThread(threading.Thread):
+            """Runs the target callable synchronously so assertions can follow."""
 
-        def start(self):
-            self._target()
+            def start(self):
+                # Inline the target (assertions follow immediately), but keep real Thread bookkeeping:
+                # stdlib internals (Popen reader threads) arrive with args, and production code joins
+                # the turn thread — mark started so join()/is_alive() see a finished, healthy thread.
+                self._started.set()
+                if self._target:
+                    self._target(*self._args, **self._kwargs)
+
+            def join(self, timeout=None):
+                return None  # the target already ran to completion inline
+
+            def is_alive(self):
+                return False
 
     class _StubDb:
         def read_conversation(self, *_args, **_kwargs):
