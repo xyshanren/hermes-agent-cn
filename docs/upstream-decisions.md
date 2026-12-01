@@ -635,4 +635,14 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 
 **0.3 清单前提勘误（2026-12-01 merge 后核销时发现）**：`prompt-cache-replay-list-v0.23.5.md` 所列 `agent/context_compressor.py` "CN 独有 8 函数（user-originated-turn 族）"实为 **v0.23.1 merge base 的上游符号**——cn @ 05e1b8c169 该文件与 base 逐字相同（CN 侧 0 改动），上游在窗口内自行重构（`91005c01ee` 删 warm-prefix summary 路由等，5725→5208 行），符号搬迁至 `session_rules/turns.py`（user_originated_turn_view，消费方 turn_context/turn_iteration_prep 已改从新处 import）与 compaction_display/native_compaction 等。**R 类 3 条（#4/#10/#17）实为 M 类**，merge 取上游正确，无需重放； CN 压缩管线的主载具修正为：CN 真正的自有面在压缩**调度与触发**层（context_compressor 调用点 + UNVERIFIED 标记），不在该文件的函数集。
 
+**阶段 3 verify 记录（2026-12-02，全量套件 EXIT=0 + triage）**：
+- **全量套件 exit 0**；runner 级"no tests ran"仅 1 文件（见 K-80）；其余全绿或既有基线噪声（relay 2 / scripts/check 8 / test_auth_commands 假凭据告警）。
+- **S12 链核销完好**：盖章点（api_server 3629 / run_turn_runner 1152）与新存储层（`_chat_usage_payload` 619）全在；测试桩 `_ensure_session_db`→`_ensure_store`（persistence 拆分改名）已跟，3/3 绿。
+- **"_Thread 测试隔离噪声"挂账关闭**：v0.23.1 时代该文件 23 个失败与本次修复前完全同数——根因是测试桩（`_ImmediateThread`/`_FakeThread`）只覆盖 start()：缺 args 转发（stdlib Popen reader 线程经被污染的全局 threading 带参调用 → TypeError）、缺 join/is_alive（生产 join 桩线程 → RuntimeError）。桩改为继承真 Thread + inline 执行 + join no-op（`a4f85683c5`），606→625 绿；余 4 个 ssh/profile cwd 失败为 posix 路径 Windows 语义（`ntpath.isabs("/home/…")=False`，测试与 resolver 自 v0.23.1 逐字节未变，非本批回归）。
+- **0.3 清单勘误**：见上节——R 类 3 条实为 M 类，无重放需求。
+
+| ID | 裁面 | what / why | when-to-delete |
+|---|---|---|---|
+| K-80 | `tests/tools/test_code_execution_rpc.py` 裁掉 | 上游窗口新增；4 测试中 2 个 UDS 用例 `skipIf(win32)`，2 个 file-RPC 用例在 Windows 死锁（首测 300s 超时）——CN 的 Windows/WSL 环境零价值且每轮套件吃 300s；Linux 侧上游自行覆盖 | 若 CN 在 Linux 原生跑套件或上游修好 Windows 路径 |
+
 **挂账**：上游新增的用户可见英文文案（`hermes_cli/gateway.py` 的 "It was stopped…" 提示、`sessions_cmd.py` 的 "needs a file-backed session store"、"gateway_setup_service.py` 整族）尚未入 i18n 键表——CN 长期口径是"用户可见硬编码英文清零"，下一轮汉化批次处理（需 17 语言逐键镜像 en 契约）。
