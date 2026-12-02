@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 # 注: 这是 skeleton 形式, 0 副作用 (跟 CAND-001/003 + CAND-007+054 1:1 配对 additive pattern)
 
 
-def unbroker_skill_register() -> Dict[str, str]:
+def unbroker_skill_register() -> dict[str, str]:
     """CAND-048 (1/3): unbroker_skill_register (跟 upstream c1 1:1, security/unbroker 注册).
 
     跟 plan CAND-048 1:1 配对 — security/unbroker skill 加进 registry. Skeleton
@@ -41,7 +41,7 @@ def unbroker_skill_register() -> Dict[str, str]:
     return {"skill": "security/unbroker", "enabled": True, "category": "security"}
 
 
-def unbroker_skill_scan(artifacts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def unbroker_skill_scan(artifacts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """CAND-048 (2/3): unbroker_skill_scan (跟 upstream c2 1:1, data-broker 扫描).
 
     跟 plan CAND-048 1:1 配对 — autonomous data-broker 扫描. Skeleton 0 实际
@@ -52,7 +52,7 @@ def unbroker_skill_scan(artifacts: List[Dict[str, Any]]) -> List[Dict[str, Any]]
     return [a for a in artifacts if a.get("tag") == "broker"]
 
 
-def unbroker_skill_quarantine(hits: List[Dict[str, Any]]) -> Dict[str, Any]:
+def unbroker_skill_quarantine(hits: list[dict[str, Any]]) -> dict[str, Any]:
     """CAND-048 (3/3): unbroker_skill_quarantine (跟 upstream c3 1:1, quarantine 处理).
 
     跟 plan CAND-048 1:1 配对 — 命中 broker quarantine 处理. Skeleton 0 实际
@@ -63,7 +63,7 @@ def unbroker_skill_quarantine(hits: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_unbroker_skill(artifacts: List[Dict[str, Any]]) -> Dict[str, Any]:
+def apply_unbroker_skill(artifacts: list[dict[str, Any]]) -> dict[str, Any]:
     """CAND-048 main: 跑 3 件套 unbroker skill (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-048 1:1 配对 — additive 0 改 skill registry 主体, 抽 file 实施.

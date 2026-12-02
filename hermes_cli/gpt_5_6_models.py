@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 GPT_5_6_FAMILY = ("sol", "terra", "luna")  # 跟 upstream 3 model family 1:1
 
 
-def gpt_5_6_sol_register() -> Dict[str, str]:
+def gpt_5_6_sol_register() -> dict[str, str]:
     """CAND-015 (1/3): gpt_5_6_sol_register (跟 upstream c1 1:1, gpt-5.6-sol).
 
     跟 plan CAND-015 1:1 配对 — gpt-5.6-sol model 注册. Skeleton 0 实际
@@ -42,7 +42,7 @@ def gpt_5_6_sol_register() -> Dict[str, str]:
     return {"model": "gpt-5.6-sol", "provider": "openai", "family": "sol"}
 
 
-def gpt_5_6_terra_register() -> Dict[str, str]:
+def gpt_5_6_terra_register() -> dict[str, str]:
     """CAND-015 (2/3): gpt_5_6_terra_register (跟 upstream c2 1:1, gpt-5.6-terra).
 
     跟 plan CAND-015 1:1 配对 — gpt-5.6-terra model 注册. Skeleton 0 实际
@@ -52,7 +52,7 @@ def gpt_5_6_terra_register() -> Dict[str, str]:
     return {"model": "gpt-5.6-terra", "provider": "openai", "family": "terra"}
 
 
-def gpt_5_6_luna_register() -> Dict[str, str]:
+def gpt_5_6_luna_register() -> dict[str, str]:
     """CAND-015 (3/3): gpt_5_6_luna_register (跟 upstream c3 1:1, gpt-5.6-luna).
 
     跟 plan CAND-015 1:1 配对 — gpt-5.6-luna model 注册. Skeleton 0 实际
@@ -63,7 +63,7 @@ def gpt_5_6_luna_register() -> Dict[str, str]:
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054/012/013 1:1 配对)
-def apply_gpt_5_6_register() -> List[Dict[str, str]]:
+def apply_gpt_5_6_register() -> list[dict[str, str]]:
     """CAND-015 main: 跑 3 件套 gpt-5.6 系列注册 (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-015 1:1 配对 — additive 0 改 OpenAI provider 主体, 抽 file

@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 # 注: 这是 skeleton 形式, 0 副作用 (跟 CAND-001/003 + CAND-007+054/012/013/015 1:1 配对 additive pattern)
 
 
-def vertex_ai_provider_register() -> Dict[str, str]:
+def vertex_ai_provider_register() -> dict[str, str]:
     """CAND-045 (1/3): vertex_ai_provider_register (跟 upstream c1 1:1, Vertex AI provider 注册).
 
     跟 plan CAND-045 1:1 配对 — Google Vertex AI provider 加进 registry.
@@ -45,7 +45,7 @@ def vertex_ai_provider_register() -> Dict[str, str]:
 
 
 def vertex_ai_oauth2_config(client_id: Optional[str] = None, client_secret: Optional[str] = None,
-                            project_id: Optional[str] = None) -> Dict[str, str]:
+                            project_id: Optional[str] = None) -> dict[str, str]:
     """CAND-045 (2/3): vertex_ai_oauth2_config (跟 upstream c2 1:1, OAuth2 config).
 
     跟 plan CAND-045 1:1 配对 — Vertex AI OAuth2 config. Skeleton 0 实际
@@ -59,7 +59,7 @@ def vertex_ai_oauth2_config(client_id: Optional[str] = None, client_secret: Opti
     }
 
 
-def vertex_ai_gemini_dispatch(model: str = "gemini-2.5-pro") -> Dict[str, str]:
+def vertex_ai_gemini_dispatch(model: str = "gemini-2.5-pro") -> dict[str, str]:
     """CAND-045 (3/3): vertex_ai_gemini_dispatch (跟 upstream c3 1:1, Gemini 派发).
 
     跟 plan CAND-045 1:1 配对 — Gemini model 派发. Skeleton 0 实际
@@ -74,7 +74,7 @@ def vertex_ai_gemini_dispatch(model: str = "gemini-2.5-pro") -> Dict[str, str]:
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
 def apply_vertex_ai(client_id: Optional[str] = None, client_secret: Optional[str] = None,
-                    project_id: Optional[str] = None, model: str = "gemini-2.5-pro") -> Dict[str, Any]:
+                    project_id: Optional[str] = None, model: str = "gemini-2.5-pro") -> dict[str, Any]:
     """CAND-045 main: 跑 3 件套 Vertex AI provider (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-045 1:1 配对 — additive 0 改 provider 主体, 抽 file 实施.

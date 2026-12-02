@@ -47,7 +47,7 @@ _USER_AGENT = "hermes-cn-crawler/1.0 (+https://github.com/xyshanren/hermes-agent
 # =============================================================================
 
 _GITHUB_SEARCH_URL = "https://api.github.com/search/code"
-_GITHUB_QUERIES: List[str] = [
+_GITHUB_QUERIES: list[str] = [
     "DeepSeek system prompt",
     "Qwen system prompt",
     "GLM-4 system prompt",
@@ -59,7 +59,7 @@ _GITHUB_QUERIES: List[str] = [
 def cn_prompt_crawler_github(
     query: str = "DeepSeek system prompt",
     limit: int = 10,
-) -> List[Dict[str, str]]:
+) -> list[dict[str, str]]:
     """GitHub Search API 公开 crawl (60/h 无 auth, 跟 cand-079 doc §1.2 1:1).
 
     Returns: list of {source, query, path, url} dicts, empty list on network/parse error.
@@ -88,7 +88,7 @@ def cn_prompt_crawler_github(
 # 2) HuggingFace model cards (hf.co/api/models 0 限制, 0 鉴权)
 # =============================================================================
 
-_HF_MODEL_CARDS: List[Dict[str, str]] = [
+_HF_MODEL_CARDS: list[dict[str, str]] = [
     {"vendor": "DeepSeek", "repo": "deepseek-ai/DeepSeek-V3"},
     {"vendor": "DeepSeek", "repo": "deepseek-ai/DeepSeek-R1"},
     {"vendor": "Qwen", "repo": "Qwen/Qwen2.5-7B-Instruct"},
@@ -103,7 +103,7 @@ _HF_MODEL_CARDS: List[Dict[str, str]] = [
 def cn_prompt_crawler_huggingface(
     repo: str = "deepseek-ai/DeepSeek-V3",
     max_chars: int = 8000,
-) -> List[Dict[str, str]]:
+) -> list[dict[str, str]]:
     """HuggingFace model card 公开 crawl (0 限制, 跟 cand-079 doc §1.2 1:1).
 
     Returns: list with single {source, repo, content} dict, empty list on error.
@@ -123,7 +123,7 @@ def cn_prompt_crawler_huggingface(
 # 3) 掘金 (公开 search + UA rotation, 中等反爬)
 # =============================================================================
 
-_JUEJIN_QUERIES: List[str] = [
+_JUEJIN_QUERIES: list[str] = [
     "DeepSeek prompt",
     "Qwen 提示词",
     "GLM 系统提示",
@@ -135,7 +135,7 @@ _JUEJIN_QUERIES: List[str] = [
 def cn_prompt_crawler_juejin(
     query: str = "DeepSeek prompt",
     limit: int = 10,
-) -> List[Dict[str, str]]:
+) -> list[dict[str, str]]:
     """掘金公开 search crawl (需 UA rotation, 跟 CAND-082 1:1 配对 0 真 LLM).
 
     Returns: list of {source, query, url} dicts from search results HTML 解析.
@@ -164,13 +164,13 @@ def cn_prompt_crawler_juejin(
 # =============================================================================
 
 _V2EX_API_URL = "https://www.v2ex.com/api/topics/latest.json"
-_V2EX_KEYWORDS: List[str] = ["system prompt", "提示词", "系统提示", "prompt"]
+_V2EX_KEYWORDS: list[str] = ["system prompt", "提示词", "系统提示", "prompt"]
 
 
 def cn_prompt_crawler_v2ex(
     keyword: str = "prompt",
     limit: int = 20,
-) -> List[Dict[str, str]]:
+) -> list[dict[str, str]]:
     """V2EX 公开 API crawl (0 鉴权 0 限制, 跟 cand-079 doc §1.2 1:1).
 
     Returns: list of {source, keyword, title, url} dicts filtered by keyword.
@@ -199,13 +199,13 @@ def cn_prompt_crawler_v2ex(
 # 5) RSS 技术博客 (feedparser 0 鉴权 0 钱)
 # =============================================================================
 
-_RSS_FEEDS: List[str] = [
+_RSS_FEEDS: list[str] = [
     "https://www.36kr.com/feed",
     "https://www.infoq.cn/feed.xml",
     "https://www.ruanyifeng.com/blog/atom.xml",
     "https://rsshub.app/deepseek/blog",
 ]
-_RSS_KEYWORDS: List[str] = [
+_RSS_KEYWORDS: list[str] = [
     "DeepSeek", "Qwen", "GLM", "Kimi", "Hunyuan",
     "system prompt", "提示词", "系统提示",
 ]
@@ -214,7 +214,7 @@ _RSS_KEYWORDS: List[str] = [
 def cn_prompt_crawler_rss(
     keyword: str = "DeepSeek",
     limit: int = 10,
-) -> List[Dict[str, str]]:
+) -> list[dict[str, str]]:
     """RSS 公开 crawl (feedparser stdlib, 0 钱 0 鉴权, 跟 cand-079 doc §1.2 1:1).
 
     Returns: list of {source, keyword, title, url, feed} dicts, empty if feedparser missing.
@@ -226,7 +226,7 @@ def cn_prompt_crawler_rss(
         logger.warning("feedparser not installed, RSS crawl skipped (pip install feedparser)")
         return []
 
-    results: List[Dict[str, str]] = []
+    results: list[dict[str, str]] = []
     for feed_url in _RSS_FEEDS:
         try:
             feed = feedparser.parse(feed_url)
@@ -253,9 +253,9 @@ def cn_prompt_crawler_rss(
 
 
 def cn_prompt_crawler_all(
-    keywords: Optional[List[str]] = None,
+    keywords: Optional[list[str]] = None,
     limit_per_source: int = 5,
-) -> Dict[str, List[Dict[str, Any]]]:
+) -> dict[str, list[dict[str, Any]]]:
     """跑 5 source combined orchestrator (跟 cn_prompt_miner_official 1:1 配对).
 
     Returns: dict {source_name: [result_dicts]} 5 keys (github/huggingface/juejin/v2ex/rss).
@@ -264,7 +264,7 @@ def cn_prompt_crawler_all(
     if keywords is None:
         keywords = ["DeepSeek prompt", "Qwen prompt", "GLM prompt"]
 
-    results: Dict[str, List[Dict[str, Any]]] = {
+    results: dict[str, list[dict[str, Any]]] = {
         "github": [],
         "huggingface": [],
         "juejin": [],

@@ -22,6 +22,6 @@ from .protected_files import (
 __all__ = [
     "PROTECTED_FILE_PATTERNS",
     "ProtectedFileError",
-    "is_protected_path",
     "check_protected_file",
+    "is_protected_path",
 ]

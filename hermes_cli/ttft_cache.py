@@ -75,7 +75,7 @@ def patch_setup_status_line_ttft() -> bool:
 
 
 # Combined entry: 跑 4 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_ttft_round2() -> Dict[str, bool]:
+def apply_ttft_round2() -> dict[str, bool]:
     """CAND-004 main: 跑 4 件套 TTFT round 2 (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-004 1:1 配对 — additive 0 改 4 read site file 主体, 抽 file

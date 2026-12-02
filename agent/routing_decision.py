@@ -101,10 +101,10 @@ class RuleSpec:
     rule_id: str
     description: str
     owner: str
-    params_schema: Dict[str, str] = field(default_factory=dict)
+    params_schema: dict[str, str] = field(default_factory=dict)
 
 
-KNOWN_RULES: Dict[str, RuleSpec] = {
+KNOWN_RULES: dict[str, RuleSpec] = {
     "fallback_chain": RuleSpec(
         rule_id="fallback_chain",
         description=(
@@ -206,11 +206,11 @@ class RoutingDecision:
     latency_ms: Optional[int] = None
     retries: int = 0
     rule_id: Optional[str] = None
-    rule_params: Optional[Dict[str, Any]] = None  # CAND-080 layer 2: structured params for the rule_id family (see KNOWN_RULES). Default None so the SSE payload is unchanged for pre-layer-2 callers.
+    rule_params: Optional[dict[str, Any]] = None  # CAND-080 layer 2: structured params for the rule_id family (see KNOWN_RULES). Default None so the SSE payload is unchanged for pre-layer-2 callers.
     cost_threshold_exceeded: bool = False  # S12 P2: True when this call (or session) blew past agent.cost_aware_fallback
     cost_threshold_reason: Optional[str] = None  # 'request_budget_exceeded' | 'session_budget_exceeded'
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to a JSON-friendly dict.
 
         Always includes ``mode``, ``fallback_used``, ``retries``,
@@ -219,7 +219,7 @@ class RoutingDecision:
         Other ``None``-valued fields are stripped so the SSE payload
         stays compact.
         """
-        out: Dict[str, Any] = {
+        out: dict[str, Any] = {
             "mode": self.mode,
             "fallback_used": bool(self.fallback_used),
             "retries": int(self.retries),
@@ -236,7 +236,7 @@ class RoutingDecision:
 
 
 def init_routing_decision(
-    routing_out: Optional[Dict[str, Any]],
+    routing_out: Optional[dict[str, Any]],
     *,
     mode: str = "text",
     primary_provider: Optional[str] = None,
@@ -272,7 +272,7 @@ def init_routing_decision(
 
 
 def record_fallback(
-    routing_out: Optional[Dict[str, Any]],
+    routing_out: Optional[dict[str, Any]],
     *,
     fallback_provider: Optional[str],
     fallback_model: Optional[str],
@@ -293,7 +293,7 @@ def record_fallback(
 
 
 def resolve_routing(
-    routing_out: Optional[Dict[str, Any]],
+    routing_out: Optional[dict[str, Any]],
     *,
     resolved_provider: Optional[str],
     resolved_model: Optional[str],
@@ -310,7 +310,7 @@ def resolve_routing(
 
 
 def set_latency(
-    routing_out: Optional[Dict[str, Any]],
+    routing_out: Optional[dict[str, Any]],
     *,
     latency_ms: Optional[int],
 ) -> None:
@@ -333,7 +333,7 @@ def set_latency(
 
 
 def set_cost(
-    routing_out: Optional[Dict[str, Any]],
+    routing_out: Optional[dict[str, Any]],
     *,
     cost_estimate_usd: Optional[float],
 ) -> None:
@@ -356,7 +356,7 @@ def set_cost(
 
 
 def increment_retries(
-    routing_out: Optional[Dict[str, Any]],
+    routing_out: Optional[dict[str, Any]],
 ) -> None:
     """Bump the retry counter by 1 (capped at 99 to bound SSE size)."""
     if not isinstance(routing_out, dict):
@@ -370,10 +370,10 @@ def increment_retries(
 
 
 def set_rule_id(
-    routing_out: Optional[Dict[str, Any]],
+    routing_out: Optional[dict[str, Any]],
     *,
     rule_id: Optional[str],
-    params: Optional[Dict[str, Any]] = None,
+    params: Optional[dict[str, Any]] = None,
 ) -> None:
     """Attach a routing-rule label (e.g. ``"vision_fallback_chain[1]"``).
 
@@ -405,7 +405,7 @@ def set_rule_id(
 
 
 def set_cost_threshold(
-    routing_out: Optional[Dict[str, Any]],
+    routing_out: Optional[dict[str, Any]],
     *,
     reason: str,
 ) -> None:
@@ -428,15 +428,15 @@ def set_cost_threshold(
 
 
 __all__ = [
+    "KNOWN_RULES",
     "RoutingDecision",
     "RuleSpec",
-    "KNOWN_RULES",
+    "increment_retries",
     "init_routing_decision",
     "record_fallback",
     "resolve_routing",
-    "set_latency",
     "set_cost",
-    "increment_retries",
-    "set_rule_id",
     "set_cost_threshold",
+    "set_latency",
+    "set_rule_id",
 ]

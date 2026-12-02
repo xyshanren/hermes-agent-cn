@@ -107,7 +107,7 @@ def test_apply_middleware_lifecycle_unchanged_when_no_hook():
     # pre_webhook lifecycle: 0 hook registered 时 unchanged
     result = apply_webhook_request_middleware(request)
     assert result.changed is False, (
-        f"apply_webhook_request_middleware 0 hook 时应 unchanged, got changed=True"
+        "apply_webhook_request_middleware 0 hook 时应 unchanged, got changed=True"
     )
     assert result.payload == request, (
         f"apply_webhook_request_middleware 0 hook 时 payload 应 == request, got: {result.payload!r}"
@@ -116,7 +116,7 @@ def test_apply_middleware_lifecycle_unchanged_when_no_hook():
     # post_webhook lifecycle: 0 hook registered 时 unchanged
     result = apply_webhook_delivery_middleware(request)
     assert result.changed is False, (
-        f"apply_webhook_delivery_middleware 0 hook 时应 unchanged, got changed=True"
+        "apply_webhook_delivery_middleware 0 hook 时应 unchanged, got changed=True"
     )
     assert result.payload == request, (
         f"apply_webhook_delivery_middleware 0 hook 时 payload 应 == request, got: {result.payload!r}"

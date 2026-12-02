@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 MCP_TOOL_NAME_PATTERN = re.compile(r"^mcp__[a-z0-9_]+__[a-z0-9_]+$")
 
 
-def mcp_tool_naming_migrate(old_name: str, server: str, tool: str) -> Dict[str, str]:
+def mcp_tool_naming_migrate(old_name: str, server: str, tool: str) -> dict[str, str]:
     """CAND-014 (1/3): mcp_tool_naming_migrate (跟 upstream c1 1:1, 命名迁移).
 
     跟 plan CAND-014 1:1 配对 — 旧 MCP tool name 迁移到 `mcp__<server>__<tool>`
@@ -61,7 +61,7 @@ def mcp_tool_name_validate(name: str) -> bool:
     return bool(MCP_TOOL_NAME_PATTERN.match(name))
 
 
-def mcp_tool_name_register(server: str, tool: str) -> Dict[str, str]:
+def mcp_tool_name_register(server: str, tool: str) -> dict[str, str]:
     """CAND-014 (3/3): mcp_tool_name_register (跟 upstream c3 1:1, registry 注册).
 
     跟 plan CAND-014 1:1 配对 — MCP tool 加进 registry. Skeleton 0 实际
@@ -78,7 +78,7 @@ def mcp_tool_name_register(server: str, tool: str) -> Dict[str, str]:
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_mcp_naming(old_name: str, server: str, tool: str) -> Dict[str, Any]:
+def apply_mcp_naming(old_name: str, server: str, tool: str) -> dict[str, Any]:
     """CAND-014 main: 跑 3 件套 MCP tool 命名迁移 (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-014 1:1 配对 — additive 0 改 mcp 主体, 抽 file 实施.

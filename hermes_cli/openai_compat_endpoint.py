@@ -44,7 +44,7 @@ OPENAI_MODELS_PATH = "/v1/models"
 # 默认 model name → routing mode 映射 (跟 CAND-015 gpt-5.6 注册 1:1 配对 0 冲突)
 # 概念分层: CAND-015 是 model registration (跟 OpenAI provider 集成),
 # CAND-075 是 endpoint protocol (跟 worker pool routing 集成)
-_DEFAULT_MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
+_DEFAULT_MODEL_REGISTRY: dict[str, dict[str, Any]] = {
     # fast rule-based mode (跟 CAND-072 heuristic-init 1:1 配对)
     "fast_local": {"mode": "fast_rule", "family": "fast", "visible": True},
     "balanced": {"mode": "fast_rule", "family": "balanced", "visible": True},
@@ -60,7 +60,7 @@ _DEFAULT_MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
 def openai_compat_endpoint_register(model_name: str,
                                        mode: str = "fast_rule",
                                        family: str = "custom",
-                                       visible: bool = True) -> Dict[str, Any]:
+                                       visible: bool = True) -> dict[str, Any]:
     """CAND-075 (1/3): openai_compat_endpoint_register (跟 c1 1:1, model 注册).
 
     跟 plan CAND-075 1:1 配对 — model name → routing mode 映射注册.
@@ -86,8 +86,8 @@ def openai_compat_endpoint_register(model_name: str,
     }
 
 
-def openai_compat_endpoint_pool_hide(internal_workers: List[Dict[str, Any]],
-                                       model_registry: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
+def openai_compat_endpoint_pool_hide(internal_workers: list[dict[str, Any]],
+                                       model_registry: Optional[dict[str, dict[str, Any]]] = None) -> dict[str, Any]:
     """CAND-075 (2/3): openai_compat_endpoint_pool_hide (跟 c2 1:1, pool 隐藏).
 
     跟 plan CAND-075 1:1 配对 — 内部 worker pool 对用户隐藏, 只暴露
@@ -114,10 +114,10 @@ def openai_compat_endpoint_pool_hide(internal_workers: List[Dict[str, Any]],
     }
 
 
-def openai_compat_endpoint_dispatch(request: Dict[str, Any],
-                                     workers: Optional[List[Dict[str, Any]]] = None,
-                                     model_registry: Optional[Dict[str, Dict[str, Any]]] = None,
-                                     trained_weights: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
+def openai_compat_endpoint_dispatch(request: dict[str, Any],
+                                     workers: Optional[list[dict[str, Any]]] = None,
+                                     model_registry: Optional[dict[str, dict[str, Any]]] = None,
+                                     trained_weights: Optional[dict[str, float]] = None) -> dict[str, Any]:
     """CAND-075 (3/3): openai_compat_endpoint_dispatch (跟 c3 1:1, dispatch).
 
     跟 plan CAND-075 1:1 配对 — dispatch /v1/chat/completions 请求到
@@ -149,11 +149,11 @@ def openai_compat_endpoint_dispatch(request: Dict[str, Any],
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_openai_compat_endpoint(request: Optional[Dict[str, Any]] = None,
-                                  workers: Optional[List[Dict[str, Any]]] = None,
+def apply_openai_compat_endpoint(request: Optional[dict[str, Any]] = None,
+                                  workers: Optional[list[dict[str, Any]]] = None,
                                   mode: str = "register",
                                   model_name: str = "",
-                                  trained_weights: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
+                                  trained_weights: Optional[dict[str, float]] = None) -> dict[str, Any]:
     """CAND-075 main: 跑 3 件套 OpenAI-compatible endpoint (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-075 1:1 配对 — additive 0 改 CAND-015/072/073/074 主体,

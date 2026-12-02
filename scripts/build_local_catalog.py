@@ -40,9 +40,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from hermes_cli.local_runtime.estimator import profile_from_gguf  # noqa: E402
-from hermes_cli.local_runtime.gguf import read_gguf_header  # noqa: E402
-from tools.url_safety import is_safe_url  # noqa: E402
+from hermes_cli.local_runtime.estimator import profile_from_gguf
+from hermes_cli.local_runtime.gguf import read_gguf_header
+from tools.url_safety import is_safe_url
 
 # Metadata + tensor table normally live in the first few megabytes; a bigger
 # window costs a few MB of download and makes truncation far less likely.
@@ -109,7 +109,7 @@ def _fetch_range(url: str, limit: int = HEADER_BYTES) -> bytes:
 class _ValidatingRedirect(urllib.request.HTTPRedirectHandler):
     """Follow a redirect only when the new target passes the same checks."""
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D102
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
         validate_url(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -246,7 +246,7 @@ def _content_length(url: str) -> int:
             cr = resp.headers.get("Content-Range", "")
             if "/" in cr:
                 return int(cr.rsplit("/", 1)[1])
-    except Exception:  # noqa: BLE001 - size is best-effort metadata
+    except Exception:
         pass
     return 0
 
@@ -278,7 +278,7 @@ def build(candidates: list[dict], out_path: Path) -> int:
             entry = entry_for(cand, measured, parts)
             entries.append(entry)
             print(f"  ok: {measured} ({path})")
-        except Exception as exc:  # noqa: BLE001 - one bad model must not stop the build
+        except Exception as exc:
             print(f"  ! skipped: {exc}", file=sys.stderr)
     doc = {"schema_version": 3, "models": entries}
     out_path.parent.mkdir(parents=True, exist_ok=True)

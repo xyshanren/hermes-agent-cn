@@ -179,7 +179,7 @@ def _probe_gateway_url(url: str, timeout: float = 2.0) -> bool:
     try:
         resp = opener.open(url, timeout=timeout)
         return 200 <= resp.status < 300
-    except HTTPError as exc:
+    except HTTPError:
         return False
     except Exception:
         return False
@@ -465,7 +465,7 @@ def _prompt_primary_strategy(
     if has_cloud:
         print(f"     云端: {current_label or 'API Key 已配置'}")
     if has_local:
-        print(f"     本地: Ollama/LM Studio 等本地模型可用")
+        print("     本地: Ollama/LM Studio 等本地模型可用")
     print()
     print("  请选择主力推理方式：")
     print("    1. 云端主力 — 云端 API 做主力推理，本地模型作为兜底")
@@ -1036,12 +1036,12 @@ def cmd_quickstart(args) -> int:
 
     print()
     print(f"{'=' * 60}")
-    print(f"  ⚡ Hermes-Agent-CN 快捷启动")
+    print("  ⚡ Hermes-Agent-CN 快捷启动")
     print(f"{'=' * 60}")
     print()
 
     # ── Step 1: 并行收集全部资源 ──
-    print(f"  🔍 Step 1/3: 扫描可用资源...")
+    print("  🔍 Step 1/3: 扫描可用资源...")
 
     api_providers = _detect_api_key_providers()
     aimc_info = _detect_aimc()
@@ -1097,7 +1097,7 @@ def cmd_quickstart(args) -> int:
         print()
 
     # ── Step 2: 确定主力推理方式 ──
-    print(f"  ⚙ Step 2/3: 配置智能路由...")
+    print("  ⚙ Step 2/3: 配置智能路由...")
 
     has_cloud = bool(api_providers) or bool(aimc_info)
     has_local = bool(local_runtime_info.get("models"))
@@ -1185,7 +1185,7 @@ def cmd_quickstart(args) -> int:
     # ── 显示结果 ──
     print()
     print(f"{'=' * 60}")
-    print(f"  ✅ 智能路由配置完成！")
+    print("  ✅ 智能路由配置完成！")
     print(f"{'=' * 60}")
     print()
 
@@ -1223,17 +1223,17 @@ def cmd_quickstart(args) -> int:
 
     # fallback 链
     if fallback_chain:
-        print(f"  📋 回退路由:")
+        print("  📋 回退路由:")
         for i, fb in enumerate(fallback_chain, 1):
             fb_provider = fb.get("provider", "")
             fb_model = fb.get("model", "")
             fb_name = _provider_names.get(fb_provider, fb_provider)
             print(f"      {i}. {fb_name} — {fb_model}")
     else:
-        print(f"  ⚠ 无回退路由（仅主力模型）")
+        print("  ⚠ 无回退路由（仅主力模型）")
 
     print()
-    print(f"  运行 hermes 即可开始对话。如需调整，运行: hermes model")
+    print("  运行 hermes 即可开始对话。如需调整，运行: hermes model")
     print()
     print(f"{'=' * 60}")
     print()

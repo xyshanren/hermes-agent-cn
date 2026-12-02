@@ -28,7 +28,7 @@ import re
 import time
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -65,7 +65,7 @@ ROUTE_LOG_TRUNCATE_TO = 3000         # 截断后保留行数
 
 # (provider_id, default_model, [env_var_names], priority)
 # priority 越小优先级越高
-CN_CLOUD_PROVIDERS: List[Tuple[str, str, List[str], int]] = [
+CN_CLOUD_PROVIDERS: list[tuple[str, str, list[str], int]] = [
     ("deepseek", "deepseek-chat", ["DEEPSEEK_API_KEY"], 10),
     ("alibaba", "qwen-plus", ["ALIBABA_API_KEY", "DASHSCOPE_API_KEY"], 20),
     ("minimax", "minimax-m2", ["MINIMAX_API_KEY", "MINIMAX_CN_API_KEY"], 30),
@@ -93,7 +93,7 @@ COST_AVG_OUTPUT_TOKENS = 500          # 平均每次请求输出 token 数 (用�
 # supports_vision: 是否支持视觉输入
 #
 # 价格来源: 各厂商官网公开定价 (2025-07 快照)
-CN_MODEL_COSTS: Dict[str, Tuple[float, float, int, bool]] = {
+CN_MODEL_COSTS: dict[str, tuple[float, float, int, bool]] = {
     # ---- DeepSeek (https://api-docs.deepseek.com/quick_start/pricing) ----
     "deepseek:deepseek-chat":       (1.0,   2.0,   65536,   False),
     "deepseek:deepseek-reasoner":   (4.0,   16.0,  65536,   False),
@@ -184,7 +184,7 @@ class LocalModel:
     supports_vision: bool = False       # 是否支持视觉
     supports_tools: bool = True         # 是否支持工具调用
     estimated_capability: int = 2       # 能力分 (0-10)
-    raw_details: Optional[Dict] = field(default_factory=dict)  # 原始 API 数据
+    raw_details: Optional[dict] = field(default_factory=dict)  # 原始 API 数据
 
     @property
     def provider_model(self) -> str:
@@ -210,7 +210,7 @@ class TaskRequirements:
     prefer_fast: bool = False  # 简单任务优先低延迟本地模型
 
     @classmethod
-    def from_complexity(cls, complexity: TaskComplexity) -> "TaskRequirements":
+    def from_complexity(cls, complexity: TaskComplexity) -> TaskRequirements:
         """从旧 TaskComplexity 转换 (向后兼容)。"""
         mapping = {
             TaskComplexity.SIMPLE: cls(min_capability=2, prefer_fast=True),
@@ -258,12 +258,12 @@ class RoutingRule:
     """
     name: str                                  # 规则名称 (用于日志)
     model: str                                 # 目标模型名
-    match: Optional[Dict[str, Any]] = None     # 匹配条件
+    match: Optional[dict[str, Any]] = None     # 匹配条件
     provider: str = ""                         # 目标 provider (可选)
     priority: int = 0                          # 优先级 (保留字段)
 
     @classmethod
-    def from_dict(cls, d: Dict[str, Any]) -> "RoutingRule":
+    def from_dict(cls, d: dict[str, Any]) -> RoutingRule:
         """从字典创建 RoutingRule。"""
         return cls(
             name=d.get("name", "(unnamed)"),
@@ -342,7 +342,7 @@ def _parse_param_count(model_name: str) -> int:
     return 0
 
 
-def _estimate_params_from_api(model_info: Dict[str, Any]) -> int:
+def _estimate_params_from_api(model_info: dict[str, Any]) -> int:
     """从模型 API 信息中估算参数量 (优先使用 model_info)。"""
     # Ollama /api/show 返回 "parameters" 字段
     details = model_info.get("details", {})
@@ -415,16 +415,16 @@ class BackendHub:
         4. 对每个模型估算能力分
     """
 
-    def __init__(self, config: Optional[Dict[str, Any]] = None):
+    def __init__(self, config: Optional[dict[str, Any]] = None):
         self._config = config or {}
-        self._model_cache: List[LocalModel] = []
+        self._model_cache: list[LocalModel] = []
         self._probe_timestamp: float = 0.0
-        self._backend_status: Dict[str, Dict[str, Any]] = {}
-        self._cache: Dict[str, _CacheEntry] = {}
+        self._backend_status: dict[str, dict[str, Any]] = {}
+        self._cache: dict[str, _CacheEntry] = {}
 
     # -- 注册后端 ----------------------------------------------------------
 
-    def get_registered_backends(self) -> List[Dict[str, Any]]:
+    def get_registered_backends(self) -> list[dict[str, Any]]:
         """获取所有注册的本地后端。
 
         来源: config.yaml → local_backends 段。
@@ -447,7 +447,7 @@ class BackendHub:
             if entry.get("base_url")
         ]
 
-    def _auto_detect_backends(self) -> List[Dict[str, Any]]:
+    def _auto_detect_backends(self) -> list[dict[str, Any]]:
         """自动探测常见本地后端 (回退兼容方案)。"""
         backends = []
 
@@ -503,7 +503,7 @@ class BackendHub:
 
     # -- 探测 --------------------------------------------------------------
 
-    def probe_all(self, force: bool = False) -> List[LocalModel]:
+    def probe_all(self, force: bool = False) -> list[LocalModel]:
         """探测所有注册后端, 返回可用模型列表。
 
         缓存策略: PROBE_COOLDOWN 秒内返回缓存结果。
@@ -511,7 +511,7 @@ class BackendHub:
         if not force and (time.time() - self._probe_timestamp) < PROBE_COOLDOWN:
             return self._model_cache
 
-        all_models: List[LocalModel] = []
+        all_models: list[LocalModel] = []
         self._backend_status = {}
 
         for backend_info in self.get_registered_backends():
@@ -549,12 +549,12 @@ class BackendHub:
         self._probe_timestamp = time.time()
         return all_models
 
-    def get_all_models(self, force: bool = False) -> List[LocalModel]:
+    def get_all_models(self, force: bool = False) -> list[LocalModel]:
         """获取所有可用本地模型 (带缓存)。"""
         return self.probe_all(force=force)
 
     def get_best_for_task(self, req: TaskRequirements,
-                          session_history: Optional[List] = None) -> Optional[LocalModel]:
+                          session_history: Optional[list] = None) -> Optional[LocalModel]:
         """从本地模型中选出最适合任务需求的一个。
 
         策略:
@@ -589,7 +589,7 @@ class BackendHub:
 
     # -- 内部方法 ----------------------------------------------------------
 
-    def _probe_backend(self, base_url: str, backend_name: str) -> Tuple[bool, List[Dict]]:
+    def _probe_backend(self, base_url: str, backend_name: str) -> tuple[bool, list[dict]]:
         """探测单个后端, 返回 (online, models_list)。
 
         Ollama: GET /api/tags (更准确的结构化返回)
@@ -634,7 +634,7 @@ class BackendHub:
             }
             return False, []
 
-    def _build_local_model(self, raw: Dict, backend: str,
+    def _build_local_model(self, raw: dict, backend: str,
                            base_url: str, priority: int) -> Optional[LocalModel]:
         """从原始 API 返回构建 LocalModel 对象。"""
         name = raw.get("name", raw.get("id", "unknown"))
@@ -663,7 +663,7 @@ class BackendHub:
             raw_details=raw,
         )
 
-    def _estimate_context_length(self, raw: Dict, name: str) -> int:
+    def _estimate_context_length(self, raw: dict, name: str) -> int:
         """估算模型的上下文长度。"""
         # 尝试从 model details 获取
         details = raw.get("details", {})
@@ -717,7 +717,7 @@ class HealthTracker:
     """
 
     def __init__(self):
-        self._stats: Dict[str, _ModelHealth] = {}
+        self._stats: dict[str, _ModelHealth] = {}
 
     def _key(self, provider: str, model: str) -> str:
         return f"{provider}:{model}"
@@ -753,14 +753,14 @@ class HealthTracker:
             h.consecutive_failures = 0
         return False
 
-    def filter(self, candidates: List[LocalModel]) -> List[LocalModel]:
+    def filter(self, candidates: list[LocalModel]) -> list[LocalModel]:
         """过滤掉已熔断的模型。"""
         return [
             c for c in candidates
             if not self.is_circuited(c.backend, c.name)
         ]
 
-    def get_status(self) -> Dict[str, Dict[str, Any]]:
+    def get_status(self) -> dict[str, dict[str, Any]]:
         """获取所有模型健康状态。"""
         return {
             key: {
@@ -787,9 +787,9 @@ class SmartRouter:
         config: 完整的 config.yaml 配置字典 (可选)。
     """
 
-    def __init__(self, config: Optional[Dict[str, Any]] = None):
+    def __init__(self, config: Optional[dict[str, Any]] = None):
         self.config = config or {}
-        self._cache: Dict[str, _CacheEntry] = {}
+        self._cache: dict[str, _CacheEntry] = {}
         self._ollama_offline_until: float = 0.0
 
         # v2: 多后端管理
@@ -798,8 +798,8 @@ class SmartRouter:
         self.health_tracker = HealthTracker()
 
         # 云端 failover 追踪
-        self._cloud_health: Dict[str, Dict[str, Any]] = {}  # provider -> {"failures": int, "last_failure": float, "last_success": float}
-        self._detected_clouds: List[Tuple[str, str, int]] = []  # (provider, model, priority)
+        self._cloud_health: dict[str, dict[str, Any]] = {}  # provider -> {"failures": int, "last_failure": float, "last_success": float}
+        self._detected_clouds: list[tuple[str, str, int]] = []  # (provider, model, priority)
 
         # 加载路由配置
         routing = self.config.get("routing", self.config.get("agent", {}).get("routing", {}))
@@ -816,7 +816,7 @@ class SmartRouter:
         # 用户自定义定价覆盖 (config.yaml → routing.cost_table)
         self._cost_user_overrides = routing.get("cost_table", {})
         # 合并后的成本表 (CN_MODEL_COSTS + 用户覆盖)
-        self._cost_table: Dict[str, Tuple[float, float, int, bool]] = {}
+        self._cost_table: dict[str, tuple[float, float, int, bool]] = {}
         self._init_cost_table()
 
         # 用户自定义云提供商优先级（可选）
@@ -866,7 +866,7 @@ class SmartRouter:
 
     # -- 云端提供商探测与 failover -------------------------------------------
 
-    def _detect_cloud_providers(self) -> List[Tuple[str, str, int]]:
+    def _detect_cloud_providers(self) -> list[tuple[str, str, int]]:
         """自动探测所有已配置 API KEY 的国产云提供商。
 
         优先级规则:
@@ -950,7 +950,7 @@ class SmartRouter:
                      len(self._cost_table), len(self._cost_user_overrides))
 
     def _get_model_cost_info(self, provider: str, model: str
-                             ) -> Optional[Tuple[float, float, int, bool]]:
+                             ) -> Optional[tuple[float, float, int, bool]]:
         """获取模型成本信息。
 
         Returns:
@@ -999,7 +999,7 @@ class SmartRouter:
         return round(cost, 6)
 
     def _cost_sorted_providers(self, req: Optional[TaskRequirements] = None
-                               ) -> List[Tuple[str, str, int]]:
+                               ) -> list[tuple[str, str, int]]:
         """按成本策略对云提供商排序。
 
         Returns:
@@ -1181,7 +1181,7 @@ class SmartRouter:
         self._set_cache("any_local_online", online)
         return online
 
-    def check_local_servers(self) -> Dict[str, Any]:
+    def check_local_servers(self) -> dict[str, Any]:
         """检测所有本地 OpenAI 兼容服务 (v2: BackendHub 版本)。
 
         返回第一个在线后端的模型列表 (向后兼容)。
@@ -1199,7 +1199,7 @@ class SmartRouter:
         # 回退兼容: 也检查传统 model.base_url
         model_cfg = self.config.get("model", {})
         base_url = (model_cfg.get("base_url") or "").strip()
-        result: Dict[str, Any] = {
+        result: dict[str, Any] = {
             "online": False, "provider": "", "base_url": base_url, "models": [],
         }
         if not base_url:
@@ -1465,7 +1465,7 @@ class SmartRouter:
             log_path = os.path.join(log_dir, "luyou_routes.jsonl")
 
             entry = {
-                "ts": datetime.now(timezone.utc).isoformat(),
+                "ts": datetime.now(UTC).isoformat(),
                 "mode": self.routing_mode,
                 "provider": result.provider,
                 "model": result.model,
@@ -1559,8 +1559,8 @@ class SmartRouter:
     def route_with_rules(
         self,
         user_message: str,
-        rules: Optional[List[RoutingRule]] = None,
-        legacy_cfg: Optional[Dict[str, Any]] = None,
+        rules: Optional[list[RoutingRule]] = None,
+        legacy_cfg: Optional[dict[str, Any]] = None,
         has_image: bool = False,
         force_tier: Optional[ModelTier] = None,
         session_turn_count: int = 0,
@@ -1701,7 +1701,7 @@ class SmartRouter:
 
     # -- 状态报告 -------------------------------------------------------------
 
-    def status_dict(self, verbose: bool = False) -> Dict[str, Any]:
+    def status_dict(self, verbose: bool = False) -> dict[str, Any]:
         """生成当前路由状态字典 (v2: 多后端)。
 
         Args:
@@ -1789,7 +1789,7 @@ class SmartRouter:
 
         return result
 
-    def status_report(self) -> Dict[str, Any]:
+    def status_report(self) -> dict[str, Any]:
         """向后兼容: status_report() = status_dict(verbose=False)。"""
         return self.status_dict(verbose=False)
 
@@ -1870,14 +1870,14 @@ class SmartRouter:
         # Verbose: 模型详情
         if verbose:
             cfg = status.get("config", {})
-            lines.append(f"\n▸ 配置参数:")
+            lines.append("\n▸ 配置参数:")
             lines.append(f"  缓存TTL={cfg.get('cache_ttl')}s, "
                        f"探测冷却={cfg.get('probe_cooldown')}s")
             lines.append(f"  熔断阈值={cfg.get('circuit_breaker_threshold')}次, "
                        f"熔断冷却={cfg.get('circuit_breaker_cooldown')}s")
             lines.append(f"  默认后端端口: {cfg.get('default_backend_ports', {})}")
             if local_models:
-                lines.append(f"\n▸ 模型详情:")
+                lines.append("\n▸ 模型详情:")
                 for m in local_models:
                     vision = "YES" if m.get("vision") else "NO"
                     tools = "YES" if m.get("tools_support") else "NO"
@@ -1897,7 +1897,7 @@ class SmartRouter:
 _router_instance: Optional[SmartRouter] = None
 
 
-def get_router(config: Optional[Dict[str, Any]] = None) -> SmartRouter:
+def get_router(config: Optional[dict[str, Any]] = None) -> SmartRouter:
     """获取全局路由实例。
 
     Args:

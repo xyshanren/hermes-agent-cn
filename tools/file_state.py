@@ -106,7 +106,7 @@ class FileStateRegistry:
         self._state_lock = threading.Lock()  # guards _reads + _last_writer
         # resolved -> (holder thread name, monotonic acquire ts); guarded by
         # _meta_lock. Diagnostics for FileLockBusy messages only.
-        self._lock_holders: Dict[str, Tuple[str, float]] = {}
+        self._lock_holders: dict[str, tuple[str, float]] = {}
 
     @contextmanager
     def lock_path(self, resolved: str, timeout: float = _LOCK_WAIT_TIMEOUT_S):

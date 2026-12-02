@@ -31,19 +31,19 @@ logger = logging.getLogger(__name__)
 # 注: 这是 skeleton 形式, 0 副作用 (跟 CAND-001/003 + CAND-007+054 1:1 配对 additive pattern)
 
 
-def claude_sonnet_5_register() -> Dict[str, str]:
+def claude_sonnet_5_register() -> dict[str, str]:
     """CAND-046 (1/3): claude_sonnet_5_register (跟 upstream c1 1:1, sonnet-5)."""
     logger.debug("CAND-046 claude_sonnet_5_register (跟 c1 1:1 配对 skeleton)")
     return {"model": "claude-sonnet-5", "provider": "openrouter", "available": True}
 
 
-def fugu_ultra_register() -> Dict[str, str]:
+def fugu_ultra_register() -> dict[str, str]:
     """CAND-046 (2/3): fugu_ultra_register (跟 upstream c2 1:1, fugu-ultra)."""
     logger.debug("CAND-046 fugu_ultra_register (跟 c2 1:1 配对 skeleton)")
     return {"model": "fugu-ultra", "provider": "nous", "available": True}
 
 
-def claude_fable_5_skip() -> Dict[str, Any]:
+def claude_fable_5_skip() -> dict[str, Any]:
     """CAND-046 (3/3): claude_fable_5_skip (跟 upstream c3 1:1, claude-fable-5 跳过因回滚).
 
     跟 plan CAND-046 1:1 配对 — claude-fable-5 被 upstream `bc060c7c1` 回滚, 跳
@@ -54,7 +54,7 @@ def claude_fable_5_skip() -> Dict[str, Any]:
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_new_models_register() -> List[Dict[str, Any]]:
+def apply_new_models_register() -> list[dict[str, Any]]:
     """CAND-046 main: 跑 3 件套新模型注册 (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-046 1:1 配对 — additive 0 改 model list 主体, 抽 file 实施.

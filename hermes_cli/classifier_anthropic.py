@@ -25,7 +25,7 @@ from typing import List, Optional
 
 # CAND-056 4 已知 Anthropic subscription exhaustion error patterns
 # (跟 upstream 1:1 配对, 跟 CAND-008 fnmatch 1:1 配对 pattern list)
-ANTHROPIC_SUBSCRIPTION_ERROR_PATTERNS: List[str] = [
+ANTHROPIC_SUBSCRIPTION_ERROR_PATTERNS: list[str] = [
     "rate_limit_exceeded",
     "insufficient_quota",
     "subscription_exhausted",

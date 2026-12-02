@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 
 # GITHUB_REPOS: 14 个国内模型 vendor 官方 repo (跟 cand-079-cn-prompt-corpus-tools-design.md §3.2 1:1)
 # 排序: DeepSeek → Qwen → GLM → Kimi → Hunyuan → InternLM → Yi → Xunfei
-GITHUB_REPOS: List[Dict[str, str]] = [
+GITHUB_REPOS: list[dict[str, str]] = [
     # DeepSeek
     {"vendor": "DeepSeek", "repo": "deepseek-ai/DeepSeek-V3"},
     {"vendor": "DeepSeek", "repo": "deepseek-ai/DeepSeek-R1"},
@@ -65,14 +65,14 @@ GITHUB_REPOS: List[Dict[str, str]] = [
 
 
 # SYSTEM_PROMPT_INDICATORS: en + cn + neutral 三类识别 (跟 cand-079 doc §2.3 + §3.3 1:1 配对)
-_SYSTEM_PROMPT_INDICATORS_EN: List[str] = [
+_SYSTEM_PROMPT_INDICATORS_EN: list[str] = [
     "you are", "your role", "you must", "you should", "you can",
     "you cannot", "you will",
 ]
-_SYSTEM_PROMPT_INDICATORS_CN: List[str] = [
+_SYSTEM_PROMPT_INDICATORS_CN: list[str] = [
     "你的角色", "你是", "你必须", "你不应该", "你不能", "你将会",
 ]
-_SYSTEM_PROMPT_INDICATORS_NEUTRAL: List[str] = [
+_SYSTEM_PROMPT_INDICATORS_NEUTRAL: list[str] = [
     "system:", "<|system|>", "<system>", "system prompt", "system message",
     "提示词", "系统提示", "系统消息",
 ]
@@ -99,14 +99,14 @@ def _matches_system_prompt_indicator(text: str) -> bool:
     return count >= 2
 
 
-def _extract_code_blocks(content: str) -> List[str]:
+def _extract_code_blocks(content: str) -> list[str]:
     """提取 markdown code blocks (跟 cand-079 doc §3.3 1:1 配对).
 
     简单 ``` 配对扫描, 0 regex 复杂度, 跟 CAND-082 A/B test 0 外部 lib 1:1.
     """
-    blocks: List[str] = []
+    blocks: list[str] = []
     in_block = False
-    current: List[str] = []
+    current: list[str] = []
     for line in content.splitlines():
         if line.strip().startswith("```"):
             if in_block:
@@ -120,14 +120,14 @@ def _extract_code_blocks(content: str) -> List[str]:
     return blocks
 
 
-def _extract_markdown_sections(content: str) -> List[Dict[str, str]]:
+def _extract_markdown_sections(content: str) -> list[dict[str, str]]:
     """提取 markdown sections (跟 cand-079 doc §3.3 1:1 配对).
 
     简单 # 标题扫描, 0 regex 复杂度, 跟 CAND-082 0 外部 lib 1:1.
     """
-    sections: List[Dict[str, str]] = []
+    sections: list[dict[str, str]] = []
     current_title = ""
-    current_lines: List[str] = []
+    current_lines: list[str] = []
     for line in content.splitlines():
         if line.startswith("#"):
             if current_title and current_lines:
@@ -162,7 +162,7 @@ def _fetch_url(url: str, timeout: int = 15) -> Optional[str]:
 
 
 def cn_prompt_miner_fetch_official(repo: str,
-                                     max_doc_bytes: int = 1_000_000) -> Dict[str, Any]:
+                                     max_doc_bytes: int = 1_000_000) -> dict[str, Any]:
     """CAND-079 (1/3): fetch 官方 GitHub README + HF model card (跟 c1 1:1).
 
     跟 plan CAND-079 1:1 配对 — 抓公开 GitHub/HF 内容, 0 license 风险 (公开渠道).
@@ -176,7 +176,7 @@ def cn_prompt_miner_fetch_official(repo: str,
         {"repo": str, "sources": [{"url": str, "content": str, "ok": bool}, ...]}
     """
     logger.debug("CAND-079 cn_prompt_miner_fetch_official repo=%s", repo)
-    sources: List[Dict[str, Any]] = []
+    sources: list[dict[str, Any]] = []
 
     # 1. GitHub README (main 优先, master fallback)
     readme_url = f"https://raw.githubusercontent.com/{repo}/main/README.md"
@@ -202,7 +202,7 @@ def cn_prompt_miner_fetch_official(repo: str,
     return {"repo": repo, "sources": sources}
 
 
-def cn_prompt_miner_extract_prompts(content: str, source: str = "") -> List[Dict[str, Any]]:
+def cn_prompt_miner_extract_prompts(content: str, source: str = "") -> list[dict[str, Any]]:
     """CAND-079 (2/3): 启发式提取 prompt (跟 c2 1:1).
 
     跟 plan CAND-079 1:1 配对 — 3 模式提取 (跟 cand-079 doc §3.3 1:1):
@@ -214,7 +214,7 @@ def cn_prompt_miner_extract_prompts(content: str, source: str = "") -> List[Dict
     """
     if not content:
         return []
-    prompts: List[Dict[str, Any]] = []
+    prompts: list[dict[str, Any]] = []
 
     # 1. Code blocks
     for code_block in _extract_code_blocks(content):
@@ -248,10 +248,10 @@ def cn_prompt_miner_extract_prompts(content: str, source: str = "") -> List[Dict
     return prompts
 
 
-def cn_prompt_miner_save_to_corpus(prompts: List[Dict[str, Any]],
+def cn_prompt_miner_save_to_corpus(prompts: list[dict[str, Any]],
                                      vendor: str,
                                      repo: str,
-                                     corpus_root: str = "corpus/official") -> List[str]:
+                                     corpus_root: str = "corpus/official") -> list[str]:
     """CAND-079 (3/3): 计算 corpus/official/{vendor}/{repo}/ 路径 (跟 c3 1:1).
 
     跟 plan CAND-079 1:1 配对 — 写入本地目录, additive 0 副作用 (跟 CAND-082
@@ -262,7 +262,7 @@ def cn_prompt_miner_save_to_corpus(prompts: List[Dict[str, Any]],
     """
     logger.debug("CAND-079 cn_prompt_miner_save_to_corpus vendor=%s repo=%s n=%d",
                  vendor, repo, len(prompts))
-    saved: List[str] = []
+    saved: list[str] = []
     if not prompts:
         return saved
     base = Path(corpus_root) / vendor / repo
@@ -279,9 +279,9 @@ def cn_prompt_miner_save_to_corpus(prompts: List[Dict[str, Any]],
     return saved
 
 
-def cn_prompt_miner_official(repos: Optional[List[Dict[str, str]]] = None,
+def cn_prompt_miner_official(repos: Optional[list[dict[str, str]]] = None,
                                corpus_root: str = "corpus/official",
-                               max_doc_bytes: int = 1_000_000) -> Dict[str, Any]:
+                               max_doc_bytes: int = 1_000_000) -> dict[str, Any]:
     """CAND-079 combined orchestrator: 跑 3 阶段 (fetch + extract + save paths).
 
     跟 plan CAND-079 1:1 配对 — Sprint 11 Phase 1 main entry, additive 0 副作用.
@@ -291,13 +291,13 @@ def cn_prompt_miner_official(repos: Optional[List[Dict[str, str]]] = None,
     """
     repos_list = repos if repos is not None else GITHUB_REPOS
     logger.debug("CAND-079 cn_prompt_miner_official n_repos=%d", len(repos_list))
-    by_repo: List[Dict[str, Any]] = []
+    by_repo: list[dict[str, Any]] = []
     total_prompts = 0
     for entry in repos_list:
         vendor = entry["vendor"]
         repo = entry["repo"]
         fetched = cn_prompt_miner_fetch_official(repo, max_doc_bytes=max_doc_bytes)
-        prompts: List[Dict[str, Any]] = []
+        prompts: list[dict[str, Any]] = []
         for source in fetched["sources"]:
             if source["ok"]:
                 prompts.extend(

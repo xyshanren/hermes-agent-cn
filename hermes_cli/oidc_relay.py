@@ -39,10 +39,10 @@ OIDC_ENV_VARS = {
 
 
 # Process-level cache (跟 config.py deepcopy cache 1:1 配对 pattern)
-_token_cache: Dict[str, Any] = {}
+_token_cache: dict[str, Any] = {}
 
 
-def get_idp_env() -> Dict[str, str]:
+def get_idp_env() -> dict[str, str]:
     """CAND-009 read: 读 GATEWAY_RELAY_IDP_* env vars.
 
     跟 plan CAND-009 1:1 配对 — additive 0 改 env, 0 env vars 时返 empty dict
@@ -54,7 +54,7 @@ def get_idp_env() -> Dict[str, str]:
     }
 
 
-def is_oidc_configured(env: Optional[Dict[str, str]] = None) -> bool:
+def is_oidc_configured(env: Optional[dict[str, str]] = None) -> bool:
     """CAND-009 check: 验 OIDC env vars 全部已配 (idp_url + client_id + client_secret 必填).
 
     跟 plan CAND-009 1:1 配对 — additive opt-in, 0 配时返 False (走现有 NAS path,
@@ -66,9 +66,9 @@ def is_oidc_configured(env: Optional[Dict[str, str]] = None) -> bool:
 
 
 def resolve_relay_identity_token(
-    env: Optional[Dict[str, str]] = None,
+    env: Optional[dict[str, str]] = None,
     http_post_fn: Optional[Any] = None,
-) -> Tuple[Optional[str], Optional[str]]:
+) -> tuple[Optional[str], Optional[str]]:
     """CAND-009 main: OIDC client-credentials flow 拿 access_token.
 
     跟 plan CAND-009 1:1 配对 — 调 IdP token endpoint (POST /oauth/token 含
@@ -137,9 +137,9 @@ def resolve_relay_identity_token(
 
 
 def refresh_oidc_token(
-    env: Optional[Dict[str, str]] = None,
+    env: Optional[dict[str, str]] = None,
     http_post_fn: Optional[Any] = None,
-) -> Tuple[Optional[str], Optional[str]]:
+) -> tuple[Optional[str], Optional[str]]:
     """CAND-009 refresh: 强制 refresh token (忽略 cache).
 
     跟 plan CAND-009 1:1 配对 — 跟 resolve_relay_identity_token 1:1 配对但

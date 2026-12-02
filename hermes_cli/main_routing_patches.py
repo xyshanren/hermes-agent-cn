@@ -146,7 +146,7 @@ def _action_show(args) -> None:
     if path is not None:
         rec = json.loads(path.read_text(encoding="utf-8"))
         print(f"\npatch_id:          {rec.get('patch_id', '?')}")
-        print(f"status:            pending")
+        print("status:            pending")
         print(f"rule_id:           {rec.get('rule_id', '?')}")
         print(f"description:       {rec.get('description', '?')}")
         print(f"owner:             {rec.get('owner', '?')}")
@@ -170,7 +170,7 @@ def _action_show(args) -> None:
                 continue
             if rec.get("patch_id") == patch_id:
                 print(f"\npatch_id:          {rec.get('patch_id', '?')}")
-                print(f"status:            applied")
+                print("status:            applied")
                 print(f"rule_id:           {rec.get('rule_id', '?')}")
                 print(
                     f"params:            {json.dumps(rec.get('params', {}), ensure_ascii=False)}"

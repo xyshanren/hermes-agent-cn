@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 # 注: 这是 skeleton 形式, 0 副作用 (跟 CAND-001/003 + CAND-007+054 1:1 配对 additive pattern)
 
 
-def mem0_self_hosted_config(url: Optional[str] = None, api_key: Optional[str] = None) -> Dict[str, str]:
+def mem0_self_hosted_config(url: Optional[str] = None, api_key: Optional[str] = None) -> dict[str, str]:
     """CAND-012 (1/3): mem0_self_hosted_config (跟 upstream c1 1:1, 加 self-hosted URL field).
 
     跟 plan CAND-012 1:1 配对 — mem0 self-hosted 模式 URL + API key config.
@@ -67,7 +67,7 @@ def mem0_self_hosted_healthcheck(url: str) -> bool:
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
 def apply_mem0_self_hosted(url: Optional[str] = None, api_key: Optional[str] = None,
-                           choice: str = "self_hosted") -> Dict[str, Any]:
+                           choice: str = "self_hosted") -> dict[str, Any]:
     """CAND-012 main: 跑 3 件套 mem0 self-hosted (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-012 1:1 配对 — additive 0 改 mem0 主体, 抽 file 实施.

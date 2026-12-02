@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 # 注: 这是 skeleton 形式, 0 副作用 (跟 CAND-001/003 + CAND-007+054 1:1 配对 additive pattern)
 
 
-def api_client_model_routes_register(client_id: str, model: str) -> Dict[str, str]:
+def api_client_model_routes_register(client_id: str, model: str) -> dict[str, str]:
     """CAND-052 (1/3): api_client_model_routes_register (跟 upstream c1 1:1, per-client model_routes).
 
     跟 plan CAND-052 1:1 配对 — per-client model route 注册. Skeleton 0 实际
@@ -45,7 +45,7 @@ def api_client_model_routes_register(client_id: str, model: str) -> Dict[str, st
     }
 
 
-def api_client_extra_http_headers(headers: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+def api_client_extra_http_headers(headers: Optional[dict[str, str]] = None) -> dict[str, str]:
     """CAND-052 (2/3): api_client_extra_http_headers (跟 upstream c2 1:1, extra HTTP headers).
 
     跟 plan CAND-052 1:1 配对 — extra HTTP headers for LLM API calls. Skeleton
@@ -55,8 +55,8 @@ def api_client_extra_http_headers(headers: Optional[Dict[str, str]] = None) -> D
     return headers or {}
 
 
-def api_client_route_resolve(client_id: str, model_routes: Dict[str, str],
-                             default_model: str = "default") -> Dict[str, str]:
+def api_client_route_resolve(client_id: str, model_routes: dict[str, str],
+                             default_model: str = "default") -> dict[str, str]:
     """CAND-052 (3/3): api_client_route_resolve (跟 upstream c3 1:1, per-client resolve).
 
     跟 plan CAND-052 1:1 配对 — per-client 路由 resolve (specific → default).
@@ -72,9 +72,9 @@ def api_client_route_resolve(client_id: str, model_routes: Dict[str, str],
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_api_client_routing(client_id: str, model_routes: Optional[Dict[str, str]] = None,
-                              extra_headers: Optional[Dict[str, str]] = None,
-                              default_model: str = "default") -> Dict[str, Any]:
+def apply_api_client_routing(client_id: str, model_routes: Optional[dict[str, str]] = None,
+                              extra_headers: Optional[dict[str, str]] = None,
+                              default_model: str = "default") -> dict[str, Any]:
     """CAND-052 main: 跑 3 件套 API per-client routing (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-052 1:1 配对 — additive 0 改 api server 主体, 抽 file 实施.

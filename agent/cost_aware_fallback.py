@@ -76,7 +76,7 @@ class CostAwareFallbackConfig:
     on_session_exceeded: str = DEFAULT_ON_SESSION_EXCEEDED  # 'warn' | 'fallback'
 
     @classmethod
-    def from_dict(cls, raw: Any) -> "CostAwareFallbackConfig":
+    def from_dict(cls, raw: Any) -> CostAwareFallbackConfig:
         """Parse from a config dict — missing keys fall back to defaults.
 
         Defensive against malformed configs (None, list, wrong types) —
@@ -175,9 +175,9 @@ def check_session_cost_threshold(
 
 
 __all__ = [
+    "DEFAULT_ON_SESSION_EXCEEDED",
     "DEFAULT_PER_REQUEST_MAX_USD",
     "DEFAULT_PER_SESSION_MAX_USD",
-    "DEFAULT_ON_SESSION_EXCEEDED",
     "CostAwareFallbackConfig",
     "check_request_cost_threshold",
     "check_session_cost_threshold",

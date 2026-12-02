@@ -73,7 +73,7 @@ def _pending_dir() -> Path:
     return base
 
 
-def _read_all_pending() -> List[Dict[str, Any]]:
+def _read_all_pending() -> list[dict[str, Any]]:
     """Load every ``*.json`` record in the pending directory.
 
     Skips non-JSON files (e.g. a stray ``.tmp-…`` atomic-write
@@ -82,7 +82,7 @@ def _read_all_pending() -> List[Dict[str, Any]]:
     — a single bad record must not break the whole review.
     """
     pending = _pending_dir()
-    records: List[Dict[str, Any]] = []
+    records: list[dict[str, Any]] = []
     if not pending.exists():
         return records
     for entry in sorted(pending.iterdir()):
@@ -97,20 +97,20 @@ def _read_all_pending() -> List[Dict[str, Any]]:
     return records
 
 
-def _detect_duplicates(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _detect_duplicates(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return one entry per (rule_id, params) pair with count > 1.
 
     A duplicate is *informational* — the user may want to dedupe
     before applying, or the agent may want to confirm whether the
     second patch supersedes the first. The tool never deletes.
     """
-    by_key: Dict[tuple, List[Dict[str, Any]]] = defaultdict(list)
+    by_key: dict[tuple, list[dict[str, Any]]] = defaultdict(list)
     for record in records:
         # Use sorted-tuple of params for hashability; order of keys
         # in the patch dict is irrelevant.
         params_key = tuple(sorted(record.get("params", {}).items()))
         by_key[(record.get("rule_id"), params_key)].append(record)
-    out: List[Dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     for (rule_id, params_key), group in by_key.items():
         if len(group) > 1:
             out.append(
@@ -125,7 +125,7 @@ def _detect_duplicates(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return out
 
 
-def _detect_stale(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _detect_stale(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return one entry per record whose rule_id is no longer in
     :data:`KNOWN_RULES`.
 
@@ -134,7 +134,7 @@ def _detect_stale(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     (and surface them to the user) — this report makes the staleness
     visible before the apply attempt.
     """
-    out: List[Dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     for record in records:
         rule_id = record.get("rule_id")
         if rule_id not in KNOWN_RULES:
@@ -152,7 +152,7 @@ def _detect_stale(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return out
 
 
-def _detect_clusters(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _detect_clusters(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return one entry per rule_id with >=2 *distinct* pending params.
 
     A cluster signals ripe consolidation — multiple distinct
@@ -169,10 +169,10 @@ def _detect_clusters(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     config, not multiple competing ones, so the consolidation question
     doesn't apply.
     """
-    by_rule: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    by_rule: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for record in records:
         by_rule[record.get("rule_id")].append(record)
-    out: List[Dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     for rule_id, group in by_rule.items():
         # Skip rule_ids already flagged as stale — those are
         # reported separately and aren't consolidation candidates.

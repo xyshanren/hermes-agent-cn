@@ -372,7 +372,7 @@ def test_write_smart_routing_still_warns_on_genuinely_dangling_entry(
 def test_fallback_chain_keeps_non_primary_cloud_provider(monkeypatch):
     from hermes_cli import quickstart
 
-    monkeypatch.setattr("hermes_cli.config.load_config", lambda: {})
+    monkeypatch.setattr("hermes_cli.config.load_config", dict)
 
     chain = quickstart._build_fallback_chain(
         api_providers=[
@@ -388,7 +388,7 @@ def test_fallback_chain_keeps_non_primary_cloud_provider(monkeypatch):
 def test_fallback_chain_local_primary_keeps_cloud_providers(monkeypatch):
     from hermes_cli import quickstart
 
-    monkeypatch.setattr("hermes_cli.config.load_config", lambda: {})
+    monkeypatch.setattr("hermes_cli.config.load_config", dict)
 
     chain = quickstart._build_fallback_chain(
         api_providers=[{"id": "deepseek", "default_model": "deepseek-v4-flash"}],
@@ -401,7 +401,7 @@ def test_fallback_chain_local_primary_keeps_cloud_providers(monkeypatch):
 def test_fallback_chain_skips_vision_only_models(monkeypatch):
     from hermes_cli import quickstart
 
-    monkeypatch.setattr("hermes_cli.config.load_config", lambda: {})
+    monkeypatch.setattr("hermes_cli.config.load_config", dict)
 
     chain = quickstart._build_fallback_chain(
         api_providers=[

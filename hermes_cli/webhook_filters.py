@@ -25,7 +25,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 
-def parse_filter_config(webhook_cfg: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+def parse_filter_config(webhook_cfg: Optional[dict[str, Any]]) -> dict[str, Any]:
     """CAND-005 read: 从 webhook config 段读 filter config.
 
     跟 plan CAND-005 1:1 配对 — filter config 是 webhook 段下 "filter" 子段
@@ -60,7 +60,7 @@ def parse_filter_config(webhook_cfg: Optional[Dict[str, Any]]) -> Dict[str, Any]
 
 def filter_payload(
     payload: Any,
-    exclude_body_fields: List[str],
+    exclude_body_fields: list[str],
 ) -> Any:
     """CAND-005 single helper: 应用 exclude_body_fields 到 payload (JSON 嵌套 dict).
 
@@ -92,9 +92,9 @@ def filter_payload(
 
 def apply_filter(
     payload: Any,
-    headers: Optional[Dict[str, str]],
-    filter_cfg: Dict[str, Any],
-) -> Tuple[Any, Dict[str, str]]:
+    headers: Optional[dict[str, str]],
+    filter_cfg: dict[str, Any],
+) -> tuple[Any, dict[str, str]]:
     """CAND-005 main: 应用 filter 到 payload + headers, 返 (filtered, filtered_headers).
 
     跟 plan CAND-005 1:1 配对 — additive 0 改旧, 用于 webhook adapter 投递前

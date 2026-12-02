@@ -83,7 +83,7 @@ def test_scan_coding_agents_live():
         assert isinstance(a.installed, bool)
         assert isinstance(a.config_present, bool)
         assert isinstance(a.running, bool)
-        assert isinstance(a.version, type(None)) or isinstance(a.version, str)
+        assert (a.version is None) or isinstance(a.version, str)
 
 
 def test_get_agent_state_live():

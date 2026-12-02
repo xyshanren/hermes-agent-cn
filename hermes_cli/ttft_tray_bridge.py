@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 # 注: 这是 skeleton 形式, 0 副作用 (跟 CAND-001/003 + CAND-007+054 1:1 配对 additive pattern)
 
 
-def ttft_tray_bridge_endpoint() -> Dict[str, str]:
+def ttft_tray_bridge_endpoint() -> dict[str, str]:
     """CAND-058 (1/3): ttft_tray_bridge_endpoint (跟 c1 1:1, hermes-agent-cn 端 endpoint).
 
     跟 plan CAND-058 1:1 配对 — hermes-agent-cn 端 SSE endpoint 给 hermes-tray
@@ -43,7 +43,7 @@ def ttft_tray_bridge_endpoint() -> Dict[str, str]:
     }
 
 
-def ttft_tray_bridge_serialize(line: str, partial: bool = True) -> Dict[str, Any]:
+def ttft_tray_bridge_serialize(line: str, partial: bool = True) -> dict[str, Any]:
     """CAND-058 (2/3): ttft_tray_bridge_serialize (跟 c2 1:1, partial-line + reasoning serialize).
 
     跟 plan CAND-058 1:1 配对 — partial-line flush + reasoning display serialize.
@@ -57,7 +57,7 @@ def ttft_tray_bridge_serialize(line: str, partial: bool = True) -> Dict[str, Any
     }
 
 
-def ttft_tray_bridge_dispatch(events: List[Dict[str, Any]]) -> Dict[str, Any]:
+def ttft_tray_bridge_dispatch(events: list[dict[str, Any]]) -> dict[str, Any]:
     """CAND-058 (3/3): ttft_tray_bridge_dispatch (跟 c3 1:1, dispatch SSE 事件).
 
     跟 plan CAND-058 1:1 配对 — SSE 事件派发到 hermes-tray 客户端. Skeleton
@@ -71,7 +71,7 @@ def ttft_tray_bridge_dispatch(events: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_ttft_tray_bridge(line: str = "", partial: bool = True) -> Dict[str, Any]:
+def apply_ttft_tray_bridge(line: str = "", partial: bool = True) -> dict[str, Any]:
     """CAND-058 main: 跑 3 件套 TTFT tray bridge (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-058 1:1 配对 — additive 0 改 ttft_cache 主体, 抽 file

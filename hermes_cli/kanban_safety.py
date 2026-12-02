@@ -90,7 +90,7 @@ def dispatcher_once_kwargs_safe() -> bool:
 
 
 # Combined entry: 跑 5 件套 (跟 CAND-005 apply_filter + CAND-007+054 run_all_startup_hygiene 1:1)
-def apply_kanban_safety() -> Dict[str, bool]:
+def apply_kanban_safety() -> dict[str, bool]:
     """CAND-002 main: 跑 5 件套 kanban safety (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-002 1:1 配对 — additive 0 改 kanban_tools.py 主体, 抽 file

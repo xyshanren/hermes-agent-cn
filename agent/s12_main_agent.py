@@ -21,7 +21,7 @@ def _build_main_agent_routing_decision(
     *,
     api_duration: float,
     retry_count: int,
-) -> Optional[Dict[str, Any]]:
+) -> Optional[dict[str, Any]]:
     """Build the per-turn ``routing_decision`` dict for the main agent path.
 
     The main agent's chat-completion call lives in ``run_agent.py`` and does
@@ -54,7 +54,7 @@ def _build_main_agent_routing_decision(
     primary_provider = (str(primary.get("provider") or "")).strip() or resolved_provider
     primary_model = (str(primary.get("model") or "")).strip() or resolved_model
 
-    out: Dict[str, Any] = {}
+    out: dict[str, Any] = {}
     init_routing_decision(
         out,
         mode="native",
@@ -115,7 +115,7 @@ def _check_session_cost_threshold_and_act(
     agent,
     *,
     session_cost_usd: Optional[float],
-    routing_decision: Optional[Dict[str, Any]],
+    routing_decision: Optional[dict[str, Any]],
 ) -> Optional[str]:
     """S12 P2: enforce the agent-level session cost budget.
 

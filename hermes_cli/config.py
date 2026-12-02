@@ -954,7 +954,7 @@ def _normalize_custom_provider_entry(
     entry: Any,
     *,
     provider_key: str = "",
-) -> Optional[Dict[str, Any]]:
+) -> Optional[dict[str, Any]]:
     """Return a runtime-compatible custom provider entry or ``None``."""
     if not isinstance(entry, dict):
         return None
@@ -969,7 +969,7 @@ def _normalize_custom_provider_entry(
     entry = dict(entry)
 
     # Accept camelCase aliases commonly used in hand-written configs.
-    _CAMEL_ALIASES: Dict[str, str] = {
+    _CAMEL_ALIASES: dict[str, str] = {
         "apiKey": "api_key",
         "baseUrl": "base_url",
         "apiMode": "api_mode",
@@ -1051,7 +1051,7 @@ def _normalize_custom_provider_entry(
     if not name:
         return None
 
-    normalized: Dict[str, Any] = {
+    normalized: dict[str, Any] = {
         "name": name,
         "base_url": base_url,
     }
@@ -1088,7 +1088,7 @@ def _normalize_custom_provider_entry(
         # Preserve both by converting to the dict shape downstream code
         # expects; otherwise normalize silently drops the list and /model
         # shows the provider with (0) models.
-        normalized_models: Dict[str, Any] = {}
+        normalized_models: dict[str, Any] = {}
         for item in models:
             if isinstance(item, str) and item.strip():
                 normalized_models[item.strip()] = {}
@@ -1147,7 +1147,7 @@ def _custom_provider_entry_to_provider_config(
     entry: Any,
     *,
     provider_key: str = "",
-) -> Optional[Dict[str, Any]]:
+) -> Optional[dict[str, Any]]:
     """Translate a legacy custom provider entry to the v12 providers shape."""
     normalized = _normalize_custom_provider_entry(
         dict(entry) if isinstance(entry, dict) else entry,
@@ -1156,7 +1156,7 @@ def _custom_provider_entry_to_provider_config(
     if normalized is None:
         return None
 
-    provider_entry: Dict[str, Any] = {"api": normalized["base_url"]}
+    provider_entry: dict[str, Any] = {"api": normalized["base_url"]}
 
     for field in (
         "name",
@@ -1182,12 +1182,12 @@ def _custom_provider_entry_to_provider_config(
     return provider_entry
 
 
-def providers_dict_to_custom_providers(providers_dict: Any) -> List[Dict[str, Any]]:
+def providers_dict_to_custom_providers(providers_dict: Any) -> list[dict[str, Any]]:
     """Normalize ``providers`` config entries into the legacy custom-provider shape."""
     if not isinstance(providers_dict, dict):
         return []
 
-    custom_providers: List[Dict[str, Any]] = []
+    custom_providers: list[dict[str, Any]] = []
     for key, entry in providers_dict.items():
         if isinstance(entry, dict) and not is_provider_enabled(entry):
             continue
@@ -1199,8 +1199,8 @@ def providers_dict_to_custom_providers(providers_dict: Any) -> List[Dict[str, An
 
 
 def get_compatible_custom_providers(
-    config: Optional[Dict[str, Any]] = None,
-) -> List[Dict[str, Any]]:
+    config: Optional[dict[str, Any]] = None,
+) -> list[dict[str, Any]]:
     """Return a deduplicated custom-provider view across legacy and v12+ config.
 
     ``custom_providers`` remains the on-disk legacy format, while ``providers``
@@ -1211,11 +1211,11 @@ def get_compatible_custom_providers(
     if config is None:
         config = load_config()
 
-    compatible: List[Dict[str, Any]] = []
+    compatible: list[dict[str, Any]] = []
     seen_provider_keys: set = set()
     seen_name_url_pairs: set = set()
 
-    def _append_if_new(entry: Optional[Dict[str, Any]]) -> None:
+    def _append_if_new(entry: Optional[dict[str, Any]]) -> None:
         if entry is None:
             return
         provider_key = str(entry.get("provider_key", "") or "").strip().lower()
@@ -1264,9 +1264,9 @@ def _coerce_ssl_verify(value: Any) -> Optional[bool]:
 
 def get_custom_provider_tls_settings(
     base_url: str,
-    custom_providers: Optional[List[Dict[str, Any]]] = None,
-    config: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    custom_providers: Optional[list[dict[str, Any]]] = None,
+    config: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
     """Return TLS settings from a matching ``custom_providers`` / ``providers`` entry."""
     if custom_providers is None:
         try:
@@ -1283,7 +1283,7 @@ def get_custom_provider_tls_settings(
         entry_url = normalize_route_base_url(entry.get("base_url"))
         if not entry_url or entry_url != target_url:
             continue
-        out: Dict[str, Any] = {}
+        out: dict[str, Any] = {}
         ca = entry.get("ssl_ca_cert")
         if isinstance(ca, str) and ca.strip():
             out["ssl_ca_cert"] = ca.strip()
@@ -1295,10 +1295,10 @@ def get_custom_provider_tls_settings(
 
 
 def apply_custom_provider_tls_to_client_kwargs(
-    client_kwargs: Dict[str, Any],
+    client_kwargs: dict[str, Any],
     base_url: str,
-    custom_providers: Optional[List[Dict[str, Any]]] = None,
-    config: Optional[Dict[str, Any]] = None,
+    custom_providers: Optional[list[dict[str, Any]]] = None,
+    config: Optional[dict[str, Any]] = None,
 ) -> None:
     """Attach per-provider TLS knobs to OpenAI client kwargs when matched."""
     tls = get_custom_provider_tls_settings(base_url, custom_providers, config)
@@ -1308,7 +1308,7 @@ def apply_custom_provider_tls_to_client_kwargs(
         client_kwargs["ssl_verify"] = tls["ssl_verify"]
 
 
-def normalize_extra_headers(extra_headers: Any) -> Dict[str, str]:
+def normalize_extra_headers(extra_headers: Any) -> dict[str, str]:
     """Normalize a raw ``extra_headers`` value into a ``dict[str, str]``.
 
     Stringifies keys and values and drops entries whose value is ``None``.
@@ -1327,9 +1327,9 @@ def normalize_extra_headers(extra_headers: Any) -> Dict[str, str]:
 
 def get_custom_provider_extra_headers(
     base_url: str,
-    custom_providers: Optional[List[Dict[str, Any]]] = None,
-    config: Optional[Dict[str, Any]] = None,
-) -> Dict[str, str]:
+    custom_providers: Optional[list[dict[str, Any]]] = None,
+    config: Optional[dict[str, Any]] = None,
+) -> dict[str, str]:
     """Return ``extra_headers`` from a matching ``providers`` / ``custom_providers`` entry.
 
     Matches the entry whose normalized route identity equals *base_url*,
@@ -1362,10 +1362,10 @@ def get_custom_provider_extra_headers(
 
 
 def apply_custom_provider_extra_headers_to_client_kwargs(
-    client_kwargs: Dict[str, Any],
+    client_kwargs: dict[str, Any],
     base_url: str,
-    custom_providers: Optional[List[Dict[str, Any]]] = None,
-    config: Optional[Dict[str, Any]] = None,
+    custom_providers: Optional[list[dict[str, Any]]] = None,
+    config: Optional[dict[str, Any]] = None,
 ) -> None:
     """Merge per-provider ``extra_headers`` onto OpenAI client ``default_headers``.
 
@@ -1387,8 +1387,8 @@ def apply_custom_provider_extra_headers_to_client_kwargs(
 def get_custom_provider_context_length(
     model: str,
     base_url: str,
-    custom_providers: Optional[List[Dict[str, Any]]] = None,
-    config: Optional[Dict[str, Any]] = None,
+    custom_providers: Optional[list[dict[str, Any]]] = None,
+    config: Optional[dict[str, Any]] = None,
 ) -> Optional[int]:
     """Look up a per-model ``context_length`` override from ``custom_providers``.
 
@@ -1479,7 +1479,7 @@ def _raw_config_has_explicit_version() -> bool:
     return isinstance(raw, dict) and "_config_version" in raw
 
 
-def check_config_version() -> Tuple[int, int]:
+def check_config_version() -> tuple[int, int]:
     """
     Check the raw on-disk config schema version.
 

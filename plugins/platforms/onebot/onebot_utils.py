@@ -15,7 +15,7 @@ from typing import Any, List, Optional, Tuple
 logger = logging.getLogger(__name__)
 
 # ── CQ 码解析 ──────────────────────────────────────────────────────────
-_FORWARD_RE = re.compile(r"\[\[qq_forward\]\](.*?)\[\[/qq_forward\]\]", re.S)
+_FORWARD_RE = re.compile(r"\[\[qq_forward\]\](.*?)\[\[/qq_forward\]\]", re.DOTALL)
 _CQ_AT_RE = re.compile(r"\[CQ:at,qq=(\d+|all)\]")
 _CQ_FORWARD_RE = re.compile(r"\[CQ:forward,id=([^,\]]+)\]")
 _CQ_IMAGE_RE = re.compile(r"\[CQ:image,[^\]]*?url=([^,\]]+)\]")
@@ -35,7 +35,7 @@ _CQ_POKE_RE = re.compile(r"\[CQ:poke(?:,[^\]]*)?\]")
 _CQ_ANY_RE = re.compile(r"\[CQ:[^\]]*\]")
 
 
-def _cq_file_text(m: "re.Match") -> str:
+def _cq_file_text(m: re.Match) -> str:
     """把 [CQ:file,...] 转为 '[文件:文件名]'（name 优先，无 name 取 file= 值）。"""
     attrs = {}
     for kv in m.group(1).split(","):
@@ -87,7 +87,7 @@ NAPCAT_API_WHITELIST = [
 ]
 
 
-def _split_reply(content: str, limit: int = DEFAULT_SPLIT_LENGTH) -> List[str]:
+def _split_reply(content: str, limit: int = DEFAULT_SPLIT_LENGTH) -> list[str]:
     """Split long content into ≤limit-char chunks at sentence boundaries.
 
     Prefers the nearest sentence-ending punctuation inside the window;
@@ -98,7 +98,7 @@ def _split_reply(content: str, limit: int = DEFAULT_SPLIT_LENGTH) -> List[str]:
         return []
     if len(content) <= limit:
         return [content]
-    parts: List[str] = []
+    parts: list[str] = []
     start = 0
     n = len(content)
     while start < n:
@@ -155,10 +155,10 @@ def strip_markdown(text: str) -> str:
     readable Unicode equivalents; fenced code blocks keep their contents.
     """
     lines = text.splitlines()
-    out: List[str] = []
+    out: list[str] = []
     in_code = False
     code_lang = ""
-    code_lines: List[str] = []
+    code_lines: list[str] = []
 
     for line in lines:
         fence = re.match(r"^(`{3,}|~{3,})(.*)", line.strip())
@@ -302,7 +302,7 @@ def _build_chat_id(message_type: str, id_: Any) -> str:
     return f"{prefix}:{id_}"
 
 
-def _split_chat_id(chat_id: str) -> Tuple[str, str]:
+def _split_chat_id(chat_id: str) -> tuple[str, str]:
     """Split a canonical chat_id back into (kind, target)."""
     if ":" in chat_id:
         kind, _, target = chat_id.partition(":")
@@ -458,7 +458,7 @@ def request_notification_text(seq: int, record: dict) -> str:
     return "\n".join(lines)
 
 
-def resolve_request_ref(ref: str, records: List[dict]) -> Optional[dict]:
+def resolve_request_ref(ref: str, records: list[dict]) -> Optional[dict]:
     """解析 /approve /reject 的参数（序号或 flag）为对应审批记录。
 
     纯数字优先按序号（seq，来自 admin 通知列表）匹配；未命中再按完整
@@ -502,7 +502,7 @@ def render_model_picker_text(
     """
     current_model = str(current_model or "")
     current_provider = str(current_provider or "")
-    lines: List[str] = ["📋 可用模型（回复 /model <序号> 切换，列表 5 分钟内有效）："]
+    lines: list[str] = ["📋 可用模型（回复 /model <序号> 切换，列表 5 分钟内有效）："]
     seq = 0
     listed = False
     for p in providers or []:
@@ -526,14 +526,14 @@ def render_model_picker_text(
     return "\n".join(lines)
 
 
-def expand_model_picker_entries(providers: Any) -> List[Tuple[str, str]]:
+def expand_model_picker_entries(providers: Any) -> list[tuple[str, str]]:
     """按 ``render_model_picker_text`` 的行序展开 ``[(model, provider_slug), ...]``。
 
     T7 序号快照的展开侧：编号约定与渲染器严格一致——providers 顺序 × 每个
     provider 的 models 顺序，跳过无模型的 provider 行；返回列表第 N 项
     （1-based）即渲染文本中序号 N 那一行。一致性由跨层测试锁定。
     """
-    entries: List[Tuple[str, str]] = []
+    entries: list[tuple[str, str]] = []
     for p in providers or []:
         models = p.get("models") or []
         if not models:

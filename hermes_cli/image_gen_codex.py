@@ -45,7 +45,7 @@ def codex_image_input_detect(input_data: Any) -> bool:
     return False
 
 
-def codex_image_input_process(input_data: Any) -> Dict[str, str]:
+def codex_image_input_process(input_data: Any) -> dict[str, str]:
     """CAND-047 (2/3): codex_image_input_process (跟 upstream c2 1:1, image input 处理).
 
     跟 plan CAND-047 1:1 配对 — Codex image input 处理. Skeleton 0 实际
@@ -60,7 +60,7 @@ def codex_image_input_process(input_data: Any) -> Dict[str, str]:
     return {"kind": kind, "status": "processed"}
 
 
-def codex_image_gen_dispatch(input_data: Any) -> Dict[str, str]:
+def codex_image_gen_dispatch(input_data: Any) -> dict[str, str]:
     """CAND-047 (3/3): codex_image_gen_dispatch (跟 upstream c3 1:1, image gen 派发).
 
     跟 plan CAND-047 1:1 配对 — Codex image gen 派发. Skeleton 0 实际
@@ -71,7 +71,7 @@ def codex_image_gen_dispatch(input_data: Any) -> Dict[str, str]:
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_codex_image_gen(input_data: Any) -> Dict[str, Any]:
+def apply_codex_image_gen(input_data: Any) -> dict[str, Any]:
     """CAND-047 main: 跑 3 件套 Codex image gen (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-047 1:1 配对 — additive 0 改 image gen 主体, 抽 file 实施.

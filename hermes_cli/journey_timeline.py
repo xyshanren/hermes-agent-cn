@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 # 注: 这是 skeleton 形式, 0 副作用 (跟 CAND-001/003 + CAND-007+054 1:1 配对 additive pattern)
 
 
-def journey_timeline_build(memory_nodes: List[Dict[str, Any]]) -> Dict[str, Any]:
+def journey_timeline_build(memory_nodes: list[dict[str, Any]]) -> dict[str, Any]:
     """CAND-044 (1/3): journey_timeline_build (跟 upstream c1 1:1, memory graph 后端).
 
     跟 plan CAND-044 1:1 配对 — memory graph 后端构建, learned nodes 排序.
@@ -45,7 +45,7 @@ def journey_timeline_build(memory_nodes: List[Dict[str, Any]]) -> Dict[str, Any]
     }
 
 
-def journey_timeline_render(timeline_data: Dict[str, Any], viewport: str = "tui") -> Dict[str, Any]:
+def journey_timeline_render(timeline_data: dict[str, Any], viewport: str = "tui") -> dict[str, Any]:
     """CAND-044 (2/3): journey_timeline_render (跟 upstream c2 1:1, TUI overlay 渲染).
 
     跟 plan CAND-044 1:1 配对 — TUI overlay 渲染. Skeleton 0 实际 render,
@@ -59,7 +59,7 @@ def journey_timeline_render(timeline_data: Dict[str, Any], viewport: str = "tui"
     }
 
 
-def journey_timeline_aggregate(timeline_data: Dict[str, Any], group_by: str = "day") -> Dict[str, Any]:
+def journey_timeline_aggregate(timeline_data: dict[str, Any], group_by: str = "day") -> dict[str, Any]:
     """CAND-044 (3/3): journey_timeline_aggregate (跟 upstream c3 1:1, learned node 聚合).
 
     跟 plan CAND-044 1:1 配对 — learned node 聚合按 group_by (day / week /
@@ -68,7 +68,7 @@ def journey_timeline_aggregate(timeline_data: Dict[str, Any], group_by: str = "d
     logger.debug("CAND-044 journey_timeline_aggregate (跟 c3 1:1 配对 skeleton)")
     nodes = timeline_data.get("nodes", [])
     # Skeleton 聚合 by group_by 字段 (timestamp prefix)
-    groups: Dict[str, int] = {}
+    groups: dict[str, int] = {}
     for node in nodes:
         ts = str(node.get("timestamp", ""))
         if not ts:
@@ -88,8 +88,8 @@ def journey_timeline_aggregate(timeline_data: Dict[str, Any], group_by: str = "d
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_journey_timeline(memory_nodes: List[Dict[str, Any]], viewport: str = "tui",
-                           group_by: str = "day") -> Dict[str, Any]:
+def apply_journey_timeline(memory_nodes: list[dict[str, Any]], viewport: str = "tui",
+                           group_by: str = "day") -> dict[str, Any]:
     """CAND-044 main: 跑 3 件套 Journey 时间线 (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-044 1:1 配对 — additive 0 改 memory 主体, 抽 file 实施.

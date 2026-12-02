@@ -33,11 +33,11 @@ logger = logging.getLogger(__name__)
 
 
 # Skeleton in-memory registry (跟 Sprint 6a/6b 1:1 配对 0 副作用, 真实 file 实施留给 S15)
-_pty_session_registry: Dict[str, Dict[str, Any]] = {}
-_pty_ringbuffers: Dict[str, Deque[str]] = {}
+_pty_session_registry: dict[str, dict[str, Any]] = {}
+_pty_ringbuffers: dict[str, deque[str]] = {}
 
 
-def pty_session_registry(capacity: int = 100) -> Dict[str, Any]:
+def pty_session_registry(capacity: int = 100) -> dict[str, Any]:
     """CAND-011 (1/3): pty_session_registry (跟 upstream c1 1:1, PtySessionRegistry).
 
     跟 plan CAND-011 1:1 配对 — PtySessionRegistry with reap + capacity bound.
@@ -50,7 +50,7 @@ def pty_session_registry(capacity: int = 100) -> Dict[str, Any]:
     }
 
 
-def pty_session_drain_attach_detach(session_id: str, op: str = "attach") -> Dict[str, Any]:
+def pty_session_drain_attach_detach(session_id: str, op: str = "attach") -> dict[str, Any]:
     """CAND-011 (2/3): pty_session_drain_attach_detach (跟 upstream c2 1:1, drain/attach/detach).
 
     跟 plan CAND-011 1:1 配对 — drain / attach / detach with EOF close. Skeleton
@@ -76,15 +76,13 @@ def pty_session_drain_attach_detach(session_id: str, op: str = "attach") -> Dict
         return {"op": "detach", "session_id": session_id, "attached": False, "error": "session_not_found"}
     elif op == "eof_close":
         # EOF close, clean up
-        if session_id in _pty_session_registry:
-            del _pty_session_registry[session_id]
-        if session_id in _pty_ringbuffers:
-            del _pty_ringbuffers[session_id]
+        _pty_session_registry.pop(session_id, None)
+        _pty_ringbuffers.pop(session_id, None)
         return {"op": "eof_close", "session_id": session_id, "closed": True}
     return {"op": op, "error": "invalid_op"}
 
 
-def pty_session_ringbuffer(session_id: str, line: Optional[str] = None, capacity: int = 1000) -> Dict[str, Any]:
+def pty_session_ringbuffer(session_id: str, line: Optional[str] = None, capacity: int = 1000) -> dict[str, Any]:
     """CAND-011 (3/3): pty_session_ringbuffer (跟 upstream c3 1:1, RingBuffer keep-alive capture).
 
     跟 plan CAND-011 1:1 配对 — RingBuffer for keep-alive output capture. Skeleton
@@ -104,7 +102,7 @@ def pty_session_ringbuffer(session_id: str, line: Optional[str] = None, capacity
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
 def apply_pty_sessions(session_id: str, op: str = "attach", line: Optional[str] = None,
-                       capacity: int = 100) -> Dict[str, Any]:
+                       capacity: int = 100) -> dict[str, Any]:
     """CAND-011 main: 跑 3 件套 PTY sessions (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-011 1:1 配对 — additive 0 改 PTY 主体, 抽 file 实施. 3 件套

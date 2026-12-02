@@ -7,6 +7,7 @@ comes from the same fetch-and-parse path the scheduled build runs.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -170,6 +171,7 @@ def test_what_counts_as_a_lost_import(tmp_path, plugin, base, change, expected):
     assert _check(core, index, change) == expected
 
 
+@pytest.mark.skipif(os.name != "posix", reason="creating symlinks on Windows needs elevated privileges")
 def test_a_symlink_in_the_plugin_repository_is_not_followed(tmp_path):
     source = tmp_path / "plugin"
     for repo in (source, tmp_path / "work"):

@@ -45,7 +45,7 @@ def local_file_via_credential_read_guard(path: Path) -> bool:
     return True
 
 
-def rasterizer_stdin_devnull(cmd: List[str], **kwargs: Any) -> bool:
+def rasterizer_stdin_devnull(cmd: list[str], **kwargs: Any) -> bool:
     """CAND-010 (2/3): rasterizer subprocess stdin=subprocess.DEVNULL (跟 upstream c2 1:1).
 
     跟 plan CAND-010 1:1 配对 — 跑 rasterizer 子进程时 stdin 走 DEVNULL, 防 stdin
@@ -74,7 +74,7 @@ def bound_sandbox_exec_read_at_ingest_cap(path: Path, cap: int) -> bool:
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 run_all_startup_hygiene 1:1 配对)
-def apply_vision_security(path: Path, cmd: Optional[List[str]] = None, cap: int = 10 * 1024 * 1024) -> Dict[str, bool]:
+def apply_vision_security(path: Path, cmd: Optional[list[str]] = None, cap: int = 10 * 1024 * 1024) -> dict[str, bool]:
     """CAND-010 main: 跑 3 件套 vision security (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-010 1:1 配对 — additive 0 改 vision_tools.py 主体, 抽 file

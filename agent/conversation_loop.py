@@ -1954,13 +1954,13 @@ def _close_durable_failed_turn(agent, result: Any) -> None:
 # phase refactor (per-response usage accounting now lives in agent/turn_usage.py).
 # They stay importable from here so existing imports and the S12 tests keep
 # working unchanged.
-from agent.s12_main_agent import (  # noqa: E402
+from agent.s12_main_agent import (
     _build_main_agent_routing_decision,
     _check_session_cost_threshold_and_act,
 )
 
 __all__ = [
-    "run_conversation",
     "_build_main_agent_routing_decision",
     "_check_session_cost_threshold_and_act",
+    "run_conversation",
 ]

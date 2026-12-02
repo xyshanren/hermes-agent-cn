@@ -49,12 +49,12 @@ def desktop_userdata_dir() -> Path:
     return Path("/dev/null")
 
 
-def source_built_gui_artifacts(hermes_home: Path) -> "list[Path]":
+def source_built_gui_artifacts(hermes_home: Path) -> list[Path]:
     """Sprint 16 档 A.3 CN 减法 stub. 返回空 list,0 路径破坏."""
     return []
 
 
-def packaged_gui_app_paths() -> "list[Path]":
+def packaged_gui_app_paths() -> list[Path]:
     """Sprint 16 档 A.3 CN 减法 stub. 返回空 list,0 路径破坏."""
     return []
 
@@ -69,7 +69,7 @@ def gui_is_installed(hermes_home: Path) -> bool:
     return False
 
 
-def gui_install_summary(hermes_home: "Optional[Path]" = None) -> dict:
+def gui_install_summary(hermes_home: Optional[Path] = None) -> dict:
     """Sprint 16 档 A.3 CN 减法 stub. 返回空 summary (0 desktop installed)."""
     return {
         "gui_installed": False,
@@ -84,6 +84,6 @@ def _remove_path(path: Path) -> bool:
     return True
 
 
-def uninstall_gui(hermes_home: "Optional[Path]" = None, *, remove_userdata: bool = True) -> "list[Path]":
+def uninstall_gui(hermes_home: Optional[Path] = None, *, remove_userdata: bool = True) -> list[Path]:
     """Sprint 16 档 A.3 CN 减法 stub. 返回空 list,0 实际删除."""
     return []

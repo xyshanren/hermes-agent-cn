@@ -22,7 +22,7 @@ from __future__ import annotations
 from typing import Dict, Tuple
 
 # command name -> (description, args_hint)
-ZH_COMMAND_TEXT: Dict[str, Tuple[str, str]] = {
+ZH_COMMAND_TEXT: dict[str, tuple[str, str]] = {
     "history": ("显示对话历史", ""),
     "save": ("保存当前对话", ""),
     "retry": ("重试上一条消息（重新发送给 AI）", ""),

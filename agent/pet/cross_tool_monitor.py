@@ -33,7 +33,7 @@ from typing import Any, Dict, List, Optional
 
 
 # CAND-060 9 coding agent registry (跟 CAND-040 PET_SPECIES 1:1 配对)
-KNOWN_AGENTS: List[Dict[str, str]] = [
+KNOWN_AGENTS: list[dict[str, str]] = [
     {"id": "claude_code", "name": "Claude Code", "exe": "claude", "config_dir": ".claude"},
     {"id": "codex", "name": "Codex CLI", "exe": "codex", "config_dir": ".codex"},
     {"id": "cursor", "name": "Cursor Agent", "exe": "cursor", "config_dir": ".cursor"},
@@ -129,7 +129,7 @@ def detect_agent_running(
 
 def scan_coding_agents(
     run_command_fn: Optional[Any] = None,
-) -> List[AgentState]:
+) -> list[AgentState]:
     """CAND-060 main: 扫描 9 coding agent, 返 list of AgentState.
 
     跟 plan CAND-060 1:1 配对 — 综合 3 检测 (installed / config_present /
@@ -144,7 +144,7 @@ def scan_coding_agents(
     Returns:
         list of AgentState sorted by agent_id
     """
-    results: List[AgentState] = []
+    results: list[AgentState] = []
     for agent in KNOWN_AGENTS:
         agent_id = agent["id"]
         name = agent["name"]

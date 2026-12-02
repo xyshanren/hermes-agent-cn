@@ -30,8 +30,8 @@ from typing import Any, Dict, List, Optional
 
 
 def parse_channel_overrides(
-    routing_cfg: Optional[Dict[str, Any]],
-) -> Dict[str, Dict[str, Any]]:
+    routing_cfg: Optional[dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
     """CAND-043 read: 从 `model_routing.channel_overrides` 段读 channel override config.
 
     跟 plan CAND-043 1:1 配对 — additive 0 改旧 routing_decision, 新加
@@ -51,7 +51,7 @@ def parse_channel_overrides(
     if not isinstance(overrides, dict):
         return {}
     # 过滤只保留有效 channel override (dict with model or system_prompt)
-    result: Dict[str, Dict[str, Any]] = {}
+    result: dict[str, dict[str, Any]] = {}
     for channel_id, override in overrides.items():
         if not isinstance(channel_id, str) or not isinstance(override, dict):
             continue
@@ -66,7 +66,7 @@ def parse_channel_overrides(
 
 def get_channel_model(
     channel_id: str,
-    overrides: Dict[str, Dict[str, Any]],
+    overrides: dict[str, dict[str, Any]],
 ) -> Optional[str]:
     """CAND-043 single: 返 channel_id 的 model override (None = 0 override)."""
     if not channel_id or not overrides:
@@ -80,7 +80,7 @@ def get_channel_model(
 
 def get_channel_system_prompt(
     channel_id: str,
-    overrides: Dict[str, Dict[str, Any]],
+    overrides: dict[str, dict[str, Any]],
 ) -> Optional[str]:
     """CAND-043 single: 返 channel_id 的 system_prompt override (None = 0 override)."""
     if not channel_id or not overrides:
@@ -95,7 +95,7 @@ def get_channel_system_prompt(
 def resolve_model_with_priority(
     session_model: Optional[str],
     channel_id: Optional[str],
-    channel_overrides: Optional[Dict[str, Dict[str, Any]]],
+    channel_overrides: Optional[dict[str, dict[str, Any]]],
     global_model: str,
 ) -> str:
     """CAND-043 main: 3 层优先级 session /model > channel > global (跟 plan K-7 commit message 1:1 配对).
@@ -131,7 +131,7 @@ def resolve_model_with_priority(
     return global_model
 
 
-def list_overrides(overrides: Dict[str, Dict[str, Any]]) -> List[Dict[str, str]]:
+def list_overrides(overrides: dict[str, dict[str, Any]]) -> list[dict[str, str]]:
     """CAND-043 audit: 列出所有 channel override (跟 doctor audit 1:1 配对).
 
     返 [{"channel_id": "telegram:123", "model": "...", "system_prompt": "..."}, ...]

@@ -30,7 +30,7 @@ import sys
 
 sys.path.insert(0, ".")
 
-from tools.approval import detect_dangerous_command, detect_hardline_command  # noqa: E402
+from tools.approval import detect_dangerous_command, detect_hardline_command
 
 # (command, expected, note)
 # expected: "dangerous" — must be flagged (approval prompt in manual mode)

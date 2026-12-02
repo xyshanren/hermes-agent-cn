@@ -44,7 +44,7 @@ def make_aimc_event_subscription(
     secret: str | None = None,
     events: list[str] | None = None,
     description: str = "AIMC gateway event notifications (跟 CAND-085 集成协同)",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """K-9 AIMC event subscription template (跟 dabe3c34c 1:1 兼容).
 
     跟 plan K-9 §1.4 + CAND-085 1:1 配对 — 生成 webhook subscription dict 含
@@ -83,7 +83,7 @@ def make_aimc_event_subscription(
 
 
 def apply_webhook_request_middleware(
-    request: Dict[str, Any],
+    request: dict[str, Any],
     **context: Any,
 ) -> RequestMiddlewareResult:
     """K-9 pre_webhook lifecycle middleware skeleton (跟 phase3d doc §1.4 step 4 1:1).
@@ -105,7 +105,7 @@ def apply_webhook_request_middleware(
 
 
 def apply_webhook_delivery_middleware(
-    request: Dict[str, Any],
+    request: dict[str, Any],
     **context: Any,
 ) -> RequestMiddlewareResult:
     """K-9 post_webhook lifecycle middleware skeleton (跟 phase3d doc §1.4 step 4 1:1).

@@ -40,7 +40,7 @@ DOCTOR_DUAL_CHECKS = (
 )
 
 
-def doctor_dual_healthcheck_run() -> Dict[str, Any]:
+def doctor_dual_healthcheck_run() -> dict[str, Any]:
     """CAND-062 (1/3): doctor_dual_healthcheck_run (跟 c1 1:1, 启动时跑健康检查).
 
     跟 plan CAND-062 1:1 配对 — 启动时跑 5 项 health check (auth / channel /
@@ -55,7 +55,7 @@ def doctor_dual_healthcheck_run() -> Dict[str, Any]:
     }
 
 
-def doctor_dual_results_format(results: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+def doctor_dual_results_format(results: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """CAND-062 (2/3): doctor_dual_results_format (跟 c2 1:1, 结果格式化给客户端 UI).
 
     跟 plan CAND-062 1:1 配对 — Doctor 结果格式化给客户端 UI (跟
@@ -72,7 +72,7 @@ def doctor_dual_results_format(results: Dict[str, Dict[str, Any]]) -> Dict[str, 
     }
 
 
-def doctor_dual_fix_link(check: str) -> Dict[str, str]:
+def doctor_dual_fix_link(check: str) -> dict[str, str]:
     """CAND-062 (3/3): doctor_dual_fix_link (跟 c3 1:1, 一键跳到对应 fix).
 
     跟 plan CAND-062 1:1 配对 — 一键跳到对应 fix (跟 fix_link URL 1:1 配对).
@@ -88,7 +88,7 @@ def doctor_dual_fix_link(check: str) -> Dict[str, str]:
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_doctor_dual() -> Dict[str, Any]:
+def apply_doctor_dual() -> dict[str, Any]:
     """CAND-062 main: 跑 3 件套双端 Doctor (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-062 1:1 配对 — additive 0 改 doctor.py 主体, 抽 file

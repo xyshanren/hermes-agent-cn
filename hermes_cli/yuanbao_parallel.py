@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 # 注: 这是 skeleton 形式, 0 副作用 (跟 CAND-001/003 + CAND-007+054 1:1 配对 additive pattern)
 
 
-def yuanbao_parallel_downloader(urls: List[str], max_concurrency: int = 4) -> Dict[str, Any]:
+def yuanbao_parallel_downloader(urls: list[str], max_concurrency: int = 4) -> dict[str, Any]:
     """CAND-017 (1/3): yuanbao_parallel_downloader (跟 upstream c1 1:1, parallel download).
 
     跟 plan CAND-017 1:1 配对 — Yuanbao media parallel download 跟
@@ -45,7 +45,7 @@ def yuanbao_parallel_downloader(urls: List[str], max_concurrency: int = 4) -> Di
     }
 
 
-def yuanbao_bounded_concurrency_resolve(items: List[Any], bound: int = 4) -> Dict[str, Any]:
+def yuanbao_bounded_concurrency_resolve(items: list[Any], bound: int = 4) -> dict[str, Any]:
     """CAND-017 (2/3): yuanbao_bounded_concurrency_resolve (跟 upstream c2 1:1, bounded-concurrency).
 
     跟 plan CAND-017 1:1 配对 — Yuanbao inbound media resolve 跟 bound
@@ -59,7 +59,7 @@ def yuanbao_bounded_concurrency_resolve(items: List[Any], bound: int = 4) -> Dic
     }
 
 
-def yuanbao_parallel_dispatch(results: List[Any]) -> Dict[str, Any]:
+def yuanbao_parallel_dispatch(results: list[Any]) -> dict[str, Any]:
     """CAND-017 (3/3): yuanbao_parallel_dispatch (跟 upstream c3 1:1, dispatch + aggregation).
 
     跟 plan CAND-017 1:1 配对 — Yuanbao parallel download dispatch + result
@@ -73,8 +73,8 @@ def yuanbao_parallel_dispatch(results: List[Any]) -> Dict[str, Any]:
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_yuanbao_parallel(urls: List[str], items: Optional[List[Any]] = None,
-                            max_concurrency: int = 4) -> Dict[str, Any]:
+def apply_yuanbao_parallel(urls: list[str], items: Optional[list[Any]] = None,
+                            max_concurrency: int = 4) -> dict[str, Any]:
     """CAND-017 main: 跑 3 件套 Yuanbao parallel (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-017 1:1 配对 — additive 0 改 yuanbao adapter 主体, 抽 file

@@ -99,7 +99,7 @@ _TOKEN_RE = re.compile(r"[\W_]+", re.UNICODE)
 # here so the caller can ask "is the model loaded?" before paying
 # the 0.6B-load latency. The shape is stable — operators can branch
 # on ``loaded_locally`` without parsing the dict.
-_SUPPORTED_MODELS: Tuple[Dict[str, Any], ...] = (
+_SUPPORTED_MODELS: tuple[dict[str, Any], ...] = (
     {
         "id": "mock-heuristic-v1",
         "description": (
@@ -116,7 +116,7 @@ _SUPPORTED_MODELS: Tuple[Dict[str, Any], ...] = (
 # ---------------------------------------------------------------------------
 
 
-def _tokenize(text: str) -> List[str]:
+def _tokenize(text: str) -> list[str]:
     """Split ``text`` into lowercase word tokens.
 
     Cheap, deterministic, no external dep. Chinese CJK input is
@@ -130,7 +130,7 @@ def _tokenize(text: str) -> List[str]:
     return [tok for tok in _TOKEN_RE.split(text.lower()) if tok]
 
 
-def _worker_token_set(worker: Dict[str, Any]) -> set:
+def _worker_token_set(worker: dict[str, Any]) -> set:
     """Collect the token set for a worker entry.
 
     Source order (later overrides nothing — we union): ``name``,
@@ -165,7 +165,7 @@ def _jaccard(a: set, b: set) -> float:
     return inter / union if union else 0.0
 
 
-def _softmax(scores: Sequence[float], temperature: float) -> List[float]:
+def _softmax(scores: Sequence[float], temperature: float) -> list[float]:
     """Numerically stable softmax. Subtracts the max before exp so
     large scores don't overflow; returns a list of probabilities
     summing to 1.0 (within float epsilon).
@@ -215,15 +215,15 @@ def _validate_workers(
 
 
 def _score_workers(
-    query: str, workers: List[Dict[str, Any]]
-) -> List[Tuple[str, float]]:
+    query: str, workers: list[dict[str, Any]]
+) -> list[tuple[str, float]]:
     """Compute the per-worker Jaccard score against ``query``.
 
     Returns a list of ``(name, score)`` tuples in the same order as
     ``workers`` (caller can sort / argmax over it).
     """
     q_tokens = set(_tokenize(query))
-    scored: List[Tuple[str, float]] = []
+    scored: list[tuple[str, float]] = []
     for w in workers:
         w_tokens = _worker_token_set(w)
         s = _jaccard(q_tokens, w_tokens)
@@ -239,7 +239,7 @@ def _score_workers(
 def lightweight_router(
     action: str,
     query: Optional[str] = None,
-    workers: Optional[List[Dict[str, Any]]] = None,
+    workers: Optional[list[dict[str, Any]]] = None,
     model: str = "mock-heuristic-v1",
     confidence_threshold: float = _DEFAULT_CONFIDENCE_THRESHOLD,
     margin_threshold: float = _DEFAULT_MARGIN_THRESHOLD,

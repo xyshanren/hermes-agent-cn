@@ -177,7 +177,7 @@ def main():
         state = build_state(m["content"], m.get("prev_content", ""), args.max_state_chars)
         try:
             result, ms = predict(server, state)
-        except Exception as exc:  # 超长等运行时错误 → 折半重试一次
+        except Exception:  # 超长等运行时错误 → 折半重试一次
             state = build_state(m["content"], "", args.max_state_chars // 2)
             try:
                 result, ms = predict(server, state)

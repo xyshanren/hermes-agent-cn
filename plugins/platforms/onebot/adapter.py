@@ -149,7 +149,7 @@ def _is_loopback_peer(peer: Optional[str]) -> bool:
     return addr.is_loopback
 
 
-def _plugin_data_dir() -> "Path":
+def _plugin_data_dir() -> Path:
     """T11 review #8: per-plugin persistent state root.
 
     ``$HERMES_HOME/plugin-data/onebot-platform/`` — lives where HERMES_HOME
@@ -163,23 +163,23 @@ def _plugin_data_dir() -> "Path":
     return Path(get_hermes_home()) / "plugin-data" / "onebot-platform"
 
 
-def _media_dir() -> "Path":
+def _media_dir() -> Path:
     """Downloaded / generated media dir (``$HERMES_HOME/plugin-data/onebot-platform/media/``)."""
     return _plugin_data_dir() / "media"
 
 
-def _ensure_media_dir() -> "Path":
+def _ensure_media_dir() -> Path:
     d = _media_dir()
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
-def _legacy_tmp_dir() -> "Path":
+def _legacy_tmp_dir() -> Path:
     """Pre-1.2 media dir ``/tmp/hermes_onebot`` — swept by _cleanup_tmp_files, never written."""
     return Path(tempfile.gettempdir()) / "hermes_onebot"
 
 
-def _migrate_legacy_state_file(legacy: "Path", new: "Path") -> None:
+def _migrate_legacy_state_file(legacy: Path, new: Path) -> None:
     """T11 review #8: one-time migration of v1.1.x state files.
 
     Copies ``legacy`` → ``new`` when ``new`` is absent; the legacy file is
@@ -294,7 +294,7 @@ def _build_chat_id(message_type: str, id_: Any) -> str:
     return _load_onebot_utils()._build_chat_id(message_type, id_)
 
 
-def _split_chat_id(chat_id: str) -> Tuple[str, str]:
+def _split_chat_id(chat_id: str) -> tuple[str, str]:
     """Return (kind, target) — kind is 'private' or 'group'."""
     return _load_onebot_utils()._split_chat_id(chat_id)
 
@@ -386,9 +386,9 @@ class OneBotAdapter(BasePlatformAdapter):
         self._ws: Optional[Any] = None  # live OneBot connection (read/write)
         self._self_id: Optional[str] = None  # bot's own QQ, learned from events
         self._member_chats: set = set()  # 普通用户受限会话（出站敏感审计用）
-        self._nicknames: Dict[str, str] = {}  # chat_id -> last known user nickname
+        self._nicknames: dict[str, str] = {}  # chat_id -> last known user nickname
         self._load_nicknames()
-        self._pending_actions: Dict[str, asyncio.Future] = {}
+        self._pending_actions: dict[str, asyncio.Future] = {}
         self._runner: Optional[Any] = None  # reverse-mode web runner
         self._site: Optional[Any] = None
         self._forward_session: Optional[Any] = None
@@ -397,28 +397,28 @@ class OneBotAdapter(BasePlatformAdapter):
         self._stopping = False
         self._last_event_ts = 0.0
         # 戳一戳回复冷却：chat_id -> 上次回复时间戳（time.time 秒）
-        self._poke_last_reply: Dict[str, float] = {}
+        self._poke_last_reply: dict[str, float] = {}
         # 一次回复周期内的中间消息缓冲: chat_id -> [(message_id, text), ...]
         # 收到最终回复（t2i 图片等）时合并为一条 QQ 转发并撤回原消息。
-        self._loop_buffer: Dict[str, List[Tuple[str, str]]] = {}
-        self._loop_buffer_ts: Dict[str, float] = {}
+        self._loop_buffer: dict[str, list[tuple[str, str]]] = {}
+        self._loop_buffer_ts: dict[str, float] = {}
         # 合并转发已完成、待撤回的原消息 id（撤回在最终内容发送后执行）
-        self._pending_recalls: Dict[str, List[str]] = {}
+        self._pending_recalls: dict[str, list[str]] = {}
         # #6 回移：/mode per-chat 出站模式覆盖（False=instant 逐条即时）
-        self._chat_interim_overrides: Dict[str, bool] = {}
+        self._chat_interim_overrides: dict[str, bool] = {}
         # #6 回移：/ocr 用的最近入站图片路径（per chat）
-        self._last_image_path: Dict[str, str] = {}
+        self._last_image_path: dict[str, str] = {}
         # ffmpeg 启动探测只做一次（_check_ffmpeg 的实例级防重复 WARNING flag）
         self._ffmpeg_checked = False
         # T5：好友申请/群邀请审批台账（request 事件；flag -> record）。
         # 落盘保证重启后 /approve 仍可用；文件含申请者 QQ 与验证消息——敏感。
-        self._requests: Dict[str, Dict[str, Any]] = {}
+        self._requests: dict[str, dict[str, Any]] = {}
         self._request_seq = 0
         self._load_requests()
         # T7：/model <序号> 快照（chat_id -> (落账时间戳, [(model, provider_slug), ...])）。
         # send_model_picker 发送成功后落账；序号改写在插件层完成，网关保持
         # 原生 ``/model <名> --provider <slug>`` 链路（免疫网关 update 冲补丁）。
-        self._model_picker_snapshots: Dict[str, Tuple[float, List[Tuple[str, str]]]] = {}
+        self._model_picker_snapshots: dict[str, tuple[float, list[tuple[str, str]]]] = {}
 
     # ------------------------------------------------------------------
     # Connection lifecycle
@@ -677,8 +677,8 @@ class OneBotAdapter(BasePlatformAdapter):
         return web.json_response({"status": "ok", "data": data})
 
     def _authorize_cross_chat_send(
-        self, target: str, payload: Dict[str, Any]
-    ) -> Tuple[bool, Optional[str]]:
+        self, target: str, payload: dict[str, Any]
+    ) -> tuple[bool, Optional[str]]:
         """T11 review #2: restrict explicit cross-chat sends from QQ sessions.
 
         The tool layer cannot see session roles, so the decision lives here:
@@ -973,9 +973,7 @@ class OneBotAdapter(BasePlatformAdapter):
                     except json.JSONDecodeError:
                         continue
                     self._handle_frame(data)
-                elif msg.type == aiohttp.WSMsgType.CLOSED:
-                    break
-                elif msg.type == aiohttp.WSMsgType.ERROR:
+                elif msg.type == aiohttp.WSMsgType.CLOSED or msg.type == aiohttp.WSMsgType.ERROR:
                     break
         except asyncio.CancelledError:
             raise
@@ -1170,7 +1168,7 @@ class OneBotAdapter(BasePlatformAdapter):
         if record.get("kind") == "group":
             # OneBot 11：群申请/邀请审批（sub_type 区分 add=入群/invite=邀请）
             act = "set_group_add_request"
-            params: Dict[str, Any] = {
+            params: dict[str, Any] = {
                 "flag": flag,
                 "sub_type": str(record.get("sub_type") or "add"),
                 "approve": approve,
@@ -1678,7 +1676,7 @@ class OneBotAdapter(BasePlatformAdapter):
                 return f"❌ OCR 失败：{e}"
         return None
 
-    async def _parse_content(self, raw: str) -> Tuple[str, List[str], List[str]]:
+    async def _parse_content(self, raw: str) -> tuple[str, list[str], list[str]]:
         """Convert a raw CQ-encoded message to (text, media_paths, media_types).
 
         Images with a downloadable url are fetched into a temp dir so the
@@ -1686,8 +1684,8 @@ class OneBotAdapter(BasePlatformAdapter):
         to 16 kHz mono WAV so the gateway's STT pipeline can transcribe
         them. Replies/at are normalized to plain text.
         """
-        media_urls: List[str] = []
-        media_types: List[str] = []
+        media_urls: list[str] = []
+        media_types: list[str] = []
         # 完整解析每个 CQ:image 的 url/file 属性（url 可能为空，需 get_image 换取）
         for m in _load_onebot_utils()._CQ_IMAGE_ALL_RE.finditer(raw):
             attrs = {}
@@ -1768,8 +1766,8 @@ class OneBotAdapter(BasePlatformAdapter):
         return text, media_urls, media_types
 
     async def _parse_message_array(
-        self, segments: List[dict]
-    ) -> Tuple[str, List[str], List[str], Optional[str]]:
+        self, segments: list[dict]
+    ) -> tuple[str, list[str], list[str], Optional[str]]:
         """从 OneBot 段数组解析 (text, media_urls, media_types, reply_id)。
 
         OneBot 11 事件的 message 字段是段数组
@@ -1777,9 +1775,9 @@ class OneBotAdapter(BasePlatformAdapter):
         结构化解析比 CQ 字符串正则更可靠（图片 url/file 天然可取）。
         第四项为被引用消息的 message_id（reply 段），供调 get_msg 取原图。
         """
-        text_parts: List[str] = []
-        media_urls: List[str] = []
-        media_types: List[str] = []
+        text_parts: list[str] = []
+        media_urls: list[str] = []
+        media_types: list[str] = []
         reply_id: Optional[str] = None
         for seg in segments or []:
             if not isinstance(seg, dict):
@@ -2203,7 +2201,7 @@ class OneBotAdapter(BasePlatformAdapter):
             )
             try:
                 rc = await asyncio.wait_for(proc.wait(), timeout=20.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 proc.kill()
                 await proc.wait()
                 return None
@@ -2226,7 +2224,7 @@ class OneBotAdapter(BasePlatformAdapter):
         chat_id: str,
         content: str,
         reply_to: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
     ) -> SendResult:
         if self._ws is None:
             return SendResult(
@@ -2244,7 +2242,7 @@ class OneBotAdapter(BasePlatformAdapter):
                     chat_id, hit,
                 )
         try:
-            params: Dict[str, Any] = {}
+            params: dict[str, Any] = {}
             if kind == "group":
                 params["group_id"] = int(target)
             else:
@@ -2278,7 +2276,7 @@ class OneBotAdapter(BasePlatformAdapter):
             if is_final and _loop_enabled:
                 await self._merge_loop_buffer(chat_id, params, kind)
             # 消息发送成功后, interim 纯文本进缓冲（图片/语音等中间媒体不进）
-            _buf_sent_ids: List[Tuple[str, str]] = []
+            _buf_sent_ids: list[tuple[str, str]] = []
             _buf_sent_flag = (
                 _loop_enabled
                 and is_interim
@@ -2305,7 +2303,7 @@ class OneBotAdapter(BasePlatformAdapter):
 
             # No [CQ:reply] prefix — user prefers plain replies without a
             # quoted reference to the triggering message.
-            media_segments: List[Dict[str, Any]] = []
+            media_segments: list[dict[str, Any]] = []
             if metadata:
                 media_files = metadata.get("media_files") or []
                 for f in media_files:
@@ -2371,7 +2369,7 @@ class OneBotAdapter(BasePlatformAdapter):
 
             last_message_id: Optional[str] = None
             for idx, part in enumerate(parts):
-                chunk_segments: List[Dict[str, Any]] = [
+                chunk_segments: list[dict[str, Any]] = [
                     {"type": "text", "data": {"text": part}}
                 ]
                 # Attach media to the final chunk.
@@ -2414,7 +2412,7 @@ class OneBotAdapter(BasePlatformAdapter):
             return SendResult(success=False, error=str(e), retryable=True)
 
     async def _merge_loop_buffer(
-        self, chat_id: str, params: Dict[str, Any], kind: str
+        self, chat_id: str, params: dict[str, Any], kind: str
     ) -> None:
         """把一次回复周期内缓冲的 interim 消息结算为一条（先发）。
 
@@ -2559,12 +2557,12 @@ class OneBotAdapter(BasePlatformAdapter):
             logger.debug("[onebot] media read failed: %s", e)
             return None
 
-    async def _call_action(self, action: str, params: Dict[str, Any], timeout: float = ACTION_TIMEOUT) -> Dict[str, Any]:
+    async def _call_action(self, action: str, params: dict[str, Any], timeout: float = ACTION_TIMEOUT) -> dict[str, Any]:
         ws = self._ws
         if ws is None:
             raise ConnectionError("OneBot WebSocket not connected")
         echo = str(uuid.uuid4())
-        fut: "asyncio.Future[Dict[str, Any]]" = asyncio.get_running_loop().create_future()
+        fut: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
         self._pending_actions[echo] = fut
         try:
             await ws.send_str(json.dumps({"action": action, "params": params, "echo": echo}))
@@ -2577,7 +2575,7 @@ class OneBotAdapter(BasePlatformAdapter):
             )
         return resp.get("data") or {}
 
-    async def get_chat_info(self, chat_id: str) -> Dict[str, Any]:
+    async def get_chat_info(self, chat_id: str) -> dict[str, Any]:
         kind, target = _split_chat_id(chat_id)
         return {"name": chat_id, "type": "group" if kind == "group" else "dm"}
 
@@ -2610,7 +2608,7 @@ class OneBotAdapter(BasePlatformAdapter):
         current_provider: str,
         session_key: str,
         on_model_selected,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
     ) -> SendResult:
         """文字版 /model 选择器：QQ 无 callback 按钮，渲染"序号. provider/模型"
         列表，用户回复 /model <序号> 由插件侧快照改写为
@@ -2730,13 +2728,13 @@ class OneBotAdapter(BasePlatformAdapter):
     # ------------------------------------------------------------------
     # Rich media delivery (OneBot segments)
     # ------------------------------------------------------------------
-    def _parse_forward_blocks(self, inner: str) -> Optional[List[Dict[str, Any]]]:
+    def _parse_forward_blocks(self, inner: str) -> Optional[list[dict[str, Any]]]:
         """解析 [[qq_forward]] 内容为 OneBot node 数组。
 
         块格式: 第一行是转发者名字, 其余为内容; 块之间用 --- 分隔。
         """
         uin = str(self._self_id or self._bot_qq or "0")
-        nodes: List[Dict[str, Any]] = []
+        nodes: list[dict[str, Any]] = []
         for block in inner.split("\n---\n"):
             lines = [l.rstrip() for l in block.split("\n") if l.strip()]
             if not lines:
@@ -2762,12 +2760,12 @@ class OneBotAdapter(BasePlatformAdapter):
     async def _send_media(
         self,
         chat_id: str,
-        segments: List[Dict[str, Any]],
+        segments: list[dict[str, Any]],
         reply_to: Optional[str] = None,
         caption: Optional[str] = None,
     ) -> SendResult:
         kind, target = _split_chat_id(chat_id)
-        params: Dict[str, Any] = {}
+        params: dict[str, Any] = {}
         try:
             if kind == "group":
                 params["group_id"] = int(target)
@@ -2796,7 +2794,7 @@ class OneBotAdapter(BasePlatformAdapter):
         image_url: str,
         caption: Optional[str] = None,
         reply_to: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
     ) -> SendResult:
         """URL 图片直发: image segment 的 url 字段, NapCat 自行下载."""
         return await self._send_media(
@@ -2812,7 +2810,7 @@ class OneBotAdapter(BasePlatformAdapter):
         image_path: str,
         caption: Optional[str] = None,
         reply_to: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
         **kwargs,
     ) -> SendResult:
         b64 = await self._file_to_base64(str(image_path), gate=True)
@@ -2832,14 +2830,14 @@ class OneBotAdapter(BasePlatformAdapter):
     async def send_multiple_images(
         self,
         chat_id: str,
-        images: List[Tuple[str, str]],
-        metadata: Optional[Dict[str, Any]] = None,
+        images: list[tuple[str, str]],
+        metadata: Optional[dict[str, Any]] = None,
         human_delay: float = 0.0,
     ) -> None:
         """批量图片: file:// → base64, http(s):// → URL 直发; 一条消息最多 9 图."""
         from urllib.parse import unquote
 
-        segs: List[Dict[str, Any]] = []
+        segs: list[dict[str, Any]] = []
         for uri, _alt in images:
             if human_delay > 0:
                 await asyncio.sleep(human_delay)
@@ -2863,7 +2861,7 @@ class OneBotAdapter(BasePlatformAdapter):
         audio_path: str,
         caption: Optional[str] = None,
         reply_to: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
         **kwargs,
     ) -> SendResult:
         b64 = await self._file_to_base64(str(audio_path), max_bytes=MEDIA_MAX_BYTES, gate=True)
@@ -2886,7 +2884,7 @@ class OneBotAdapter(BasePlatformAdapter):
         video_path: str,
         caption: Optional[str] = None,
         reply_to: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
         **kwargs,
     ) -> SendResult:
         b64 = await self._file_to_base64(str(video_path), max_bytes=MEDIA_MAX_BYTES, gate=True)
@@ -2910,7 +2908,7 @@ class OneBotAdapter(BasePlatformAdapter):
         caption: Optional[str] = None,
         file_name: Optional[str] = None,
         reply_to: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
         **kwargs,
     ) -> SendResult:
         b64 = await self._file_to_base64(str(file_path), max_bytes=MEDIA_MAX_BYTES, gate=True)
@@ -2935,9 +2933,9 @@ async def _standalone_send(
     message: str,
     *,
     thread_id: Optional[str] = None,
-    media_files: Optional[List[Any]] = None,
+    media_files: Optional[list[Any]] = None,
     force_document: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Out-of-process cron delivery via the OneBot HTTP API.
 
     Used when cron runs in a separate process from the gateway (no live
@@ -2986,7 +2984,7 @@ async def _standalone_send(
     try:
         import aiohttp
 
-        async def _post(action: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        async def _post(action: str, payload: dict[str, Any]) -> dict[str, Any]:
             headers = {"Content-Type": "application/json"}
             if token:
                 headers["Authorization"] = f"Bearer {token}"
@@ -3048,7 +3046,7 @@ async def _standalone_send(
 # ---------------------------------------------------------------------------
 
 
-def _standalone_access_token(extra: Dict[str, Any]) -> str:
+def _standalone_access_token(extra: dict[str, Any]) -> str:
     """T11 review #5: resolve the bridge token via ``agent.secret_scope`` first.
 
     ``get_secret("ONEBOT_ACCESS_TOKEN")`` honors the active profile scope

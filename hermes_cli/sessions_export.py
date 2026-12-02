@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 # 注: 这是 skeleton 形式, 0 副作用 (跟 CAND-001/003 + CAND-007+054/012 1:1 配对 additive pattern)
 
 
-def sessions_export_trace_format(sessions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def sessions_export_trace_format(sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """CAND-013 (1/3): sessions_export_trace_format (跟 upstream c1 1:1, trace export).
 
     跟 plan CAND-013 1:1 配对 — sessions 列表转 trace format 导出. Skeleton
@@ -40,7 +40,7 @@ def sessions_export_trace_format(sessions: List[Dict[str, Any]]) -> List[Dict[st
     return [{"format": "trace", "session": s} for s in sessions]
 
 
-def sessions_export_hf_upload(trace_data: List[Dict[str, Any]], repo_id: Optional[str] = None) -> Dict[str, str]:
+def sessions_export_hf_upload(trace_data: list[dict[str, Any]], repo_id: Optional[str] = None) -> dict[str, str]:
     """CAND-013 (2/3): sessions_export_hf_upload (跟 upstream c2 1:1, HF upload).
 
     跟 plan CAND-013 1:1 配对 — trace data 走 HF upload. Skeleton 0 实际
@@ -54,7 +54,7 @@ def sessions_export_hf_upload(trace_data: List[Dict[str, Any]], repo_id: Optiona
     }
 
 
-def sessions_export_filter(date_from: Optional[str] = None, date_to: Optional[str] = None) -> Dict[str, str]:
+def sessions_export_filter(date_from: Optional[str] = None, date_to: Optional[str] = None) -> dict[str, str]:
     """CAND-013 (3/3): sessions_export_filter (跟 upstream c3 1:1, date filter).
 
     跟 plan CAND-013 1:1 配对 — sessions export 日期范围 filter. Skeleton
@@ -68,8 +68,8 @@ def sessions_export_filter(date_from: Optional[str] = None, date_to: Optional[st
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_sessions_export(sessions: List[Dict[str, Any]], repo_id: Optional[str] = None,
-                          date_from: Optional[str] = None, date_to: Optional[str] = None) -> Dict[str, Any]:
+def apply_sessions_export(sessions: list[dict[str, Any]], repo_id: Optional[str] = None,
+                          date_from: Optional[str] = None, date_to: Optional[str] = None) -> dict[str, Any]:
     """CAND-013 main: 跑 3 件套 sessions export (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-013 1:1 配对 — additive 0 改 sessions 主体, 抽 file 实施.

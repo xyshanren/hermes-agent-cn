@@ -264,7 +264,7 @@ class TestSessionThresholdConfigPlumbing:
         """If config has no agent section at all, the helper silently no-ops."""
         monkeypatch.setattr(
             "hermes_cli.config.load_config",
-            lambda: {},
+            dict,
             raising=False,
         )
         agent = _make_agent()

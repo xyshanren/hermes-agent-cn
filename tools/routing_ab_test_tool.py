@@ -98,7 +98,7 @@ logger = logging.getLogger(__name__)
 # that the variant's ``params`` can perturb via the deterministic
 # hash.
 
-_RULE_BASELINES: Dict[str, Tuple[float, int, float, float]] = {
+_RULE_BASELINES: dict[str, tuple[float, int, float, float]] = {
     # (cost, latency_ms, fallback_rate, success_rate)
     "fallback_chain": (0.020, 3500, 0.05, 0.95),
     "cost_aware_fallback": (0.012, 3000, 0.10, 0.92),
@@ -108,7 +108,7 @@ _RULE_BASELINES: Dict[str, Tuple[float, int, float, float]] = {
     "main_agent_model_fallback": (0.025, 3800, 0.08, 0.93),
 }
 
-_GENERIC_BASELINE: Tuple[float, int, float, float] = (0.025, 4000, 0.10, 0.90)
+_GENERIC_BASELINE: tuple[float, int, float, float] = (0.025, 4000, 0.10, 0.90)
 
 
 # ---------------------------------------------------------------------------
@@ -116,11 +116,11 @@ _GENERIC_BASELINE: Tuple[float, int, float, float] = (0.025, 4000, 0.10, 0.90)
 # ---------------------------------------------------------------------------
 
 
-def _baseline_for(rule_id: str) -> Tuple[float, int, float, float]:
+def _baseline_for(rule_id: str) -> tuple[float, int, float, float]:
     return _RULE_BASELINES.get(rule_id, _GENERIC_BASELINE)
 
 
-def _hash_to_unit_interval(rule_id: str, params: Dict[str, Any], salt: str) -> float:
+def _hash_to_unit_interval(rule_id: str, params: dict[str, Any], salt: str) -> float:
     """Map a (rule, params, salt) triple deterministically to [0.0, 1.0).
 
     Used to:
@@ -142,9 +142,9 @@ def _hash_to_unit_interval(rule_id: str, params: Dict[str, Any], salt: str) -> f
 
 def _metric_for_call(
     rule_id: str,
-    params: Dict[str, Any],
+    params: dict[str, Any],
     input_salt: str,
-) -> Dict[str, float]:
+) -> dict[str, float]:
     """Compute the 5 metrics for one simulated call.
 
     Returns a dict with the same 5 keys the operator sees in the
@@ -179,7 +179,7 @@ def _metric_for_call(
     }
 
 
-def _aggregate(metric_sum: Dict[str, float], n: int) -> Dict[str, float]:
+def _aggregate(metric_sum: dict[str, float], n: int) -> dict[str, float]:
     """Average the per-call metric sums across the sample."""
     if n <= 0:
         raise ValueError("sample_size must be > 0")
@@ -187,9 +187,9 @@ def _aggregate(metric_sum: Dict[str, float], n: int) -> Dict[str, float]:
 
 
 def _verdict_against_thresholds(
-    metrics: Dict[str, float],
-    thresholds: Dict[str, Dict[str, float]],
-) -> Tuple[Dict[str, Dict[str, Any]], bool]:
+    metrics: dict[str, float],
+    thresholds: dict[str, dict[str, float]],
+) -> tuple[dict[str, dict[str, Any]], bool]:
     """Compare one variant's metrics against a per-metric threshold set.
 
     Each threshold entry is ``{metric: {"max": x}}`` or
@@ -203,7 +203,7 @@ def _verdict_against_thresholds(
     one entry per metric: ``{value, pass, reason}``. ``aggregate_pass``
     is the AND of all per-metric passes.
     """
-    per_metric: Dict[str, Dict[str, Any]] = {}
+    per_metric: dict[str, dict[str, Any]] = {}
     all_pass = True
     for metric, bounds in thresholds.items():
         value = metrics.get(metric)
@@ -242,9 +242,9 @@ def _verdict_against_thresholds(
 
 
 def _run_variant(
-    variant: Dict[str, Any],
+    variant: dict[str, Any],
     sample_size: int,
-) -> Dict[str, float]:
+) -> dict[str, float]:
     """Simulate ``sample_size`` calls against ``variant`` and average
     the 5 metrics.
     """
@@ -264,10 +264,10 @@ def _run_variant(
 
 
 def routing_ab_test(
-    variant_a: Dict[str, Any],
-    variant_b: Dict[str, Any],
+    variant_a: dict[str, Any],
+    variant_b: dict[str, Any],
     sample_size: int = 100,
-    thresholds: Optional[Dict[str, Dict[str, float]]] = None,
+    thresholds: Optional[dict[str, dict[str, float]]] = None,
 ) -> str:
     """Run a deterministic A/B comparison of two routing-rule variants.
 

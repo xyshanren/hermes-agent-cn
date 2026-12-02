@@ -118,7 +118,7 @@ def _cmd_focus(args: str, state: Any) -> str:
 # ---- K-7 /context extend helper ---------------------------------------------
 
 
-def _extend_context(state: Any, lines: List[str]) -> List[str]:
+def _extend_context(state: Any, lines: list[str]) -> list[str]:
     """K-7 (Phase 4 /context extend): append Current task + Focus + Recent last 5 段.
 
     跟 plan K-7 §4 1:1 配对 — _cmd_context 末尾调, additive 0 改现有 base lines.

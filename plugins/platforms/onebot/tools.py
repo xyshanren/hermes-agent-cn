@@ -89,7 +89,7 @@ def _access_token() -> str:
         scoped = get_secret("ONEBOT_ACCESS_TOKEN")
         if scoped:
             return str(scoped).strip()
-    except Exception as e:  # noqa: BLE001 - tools must degrade to no-auth
+    except Exception as e:
         logger.debug("[onebot-tools] secret_scope token lookup skipped: %s", e)
     try:
         # Lazy import: tools.py must stay importable in stripped-down
@@ -100,12 +100,12 @@ def _access_token() -> str:
         if pcfg is not None:
             extra = getattr(pcfg, "extra", {}) or {}
             return str(extra.get("access_token", "") or "").strip()
-    except Exception as e:  # noqa: BLE001 - tools must degrade to no-auth
+    except Exception as e:
         logger.debug("[onebot-tools] access_token lookup skipped: %s", e)
     return ""
 
 
-def _http(method: str, path: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def _http(method: str, path: str, payload: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     url = _BASE + path
     data = None
     headers = {"Accept": "application/json"}
@@ -128,11 +128,11 @@ def _http(method: str, path: str, payload: Optional[Dict[str, Any]] = None) -> D
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", "replace")[:500]
         return {"ok": False, "error": f"HTTP {e.code}: {detail}"}
-    except Exception as e:  # noqa: BLE001 - surface any transport failure
+    except Exception as e:
         return {"ok": False, "error": str(e)}
 
 
-def _media_result(resp: Dict[str, Any]) -> str:
+def _media_result(resp: dict[str, Any]) -> str:
     if resp.get("ok"):
         mid = resp.get("message_id")
         return "Sent" + (f" (message_id={mid})" if mid else "") + " / 已发送"
@@ -144,7 +144,7 @@ def _media_result(resp: Dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def qq_send_image(args: Dict[str, Any], **kw) -> str:
+def qq_send_image(args: dict[str, Any], **kw) -> str:
     """Send one or more images (local paths or http(s) URLs, max 9)."""
     sources = args.get("sources") or []
     sources = [s for s in sources if isinstance(s, str) and s]
@@ -161,7 +161,7 @@ def qq_send_image(args: Dict[str, Any], **kw) -> str:
     return _media_result(resp)
 
 
-def qq_send_voice(args: Dict[str, Any], **kw) -> str:
+def qq_send_voice(args: dict[str, Any], **kw) -> str:
     path = args.get("path") or ""
     if not path:
         return "qq_send_voice: path is required / path 必填"
@@ -170,7 +170,7 @@ def qq_send_voice(args: Dict[str, Any], **kw) -> str:
     return _media_result(resp)
 
 
-def qq_send_video(args: Dict[str, Any], **kw) -> str:
+def qq_send_video(args: dict[str, Any], **kw) -> str:
     path = args.get("path") or ""
     if not path:
         return "qq_send_video: path is required / path 必填"
@@ -179,7 +179,7 @@ def qq_send_video(args: Dict[str, Any], **kw) -> str:
     return _media_result(resp)
 
 
-def qq_send_file(args: Dict[str, Any], **kw) -> str:
+def qq_send_file(args: dict[str, Any], **kw) -> str:
     path = args.get("path") or ""
     if not path:
         return "qq_send_file: path is required / path 必填"
@@ -198,7 +198,7 @@ def qq_send_file(args: Dict[str, Any], **kw) -> str:
     return _media_result(resp)
 
 
-def qq_send_forward(args: Dict[str, Any], **kw) -> str:
+def qq_send_forward(args: dict[str, Any], **kw) -> str:
     """Send a merged forward (QQ chat bubble) with named node messages."""
     nodes = args.get("nodes") or []
     if not isinstance(nodes, list) or not nodes:
@@ -220,7 +220,7 @@ def qq_send_forward(args: Dict[str, Any], **kw) -> str:
     return _media_result(resp)
 
 
-def qq_napcat_api(args: Dict[str, Any], **kw) -> str:
+def qq_napcat_api(args: dict[str, Any], **kw) -> str:
     """Proxy a whitelisted NapCat OneBot action."""
     action = str(args.get("action") or "")
     if action not in NAPCAT_API_WHITELIST:
@@ -239,7 +239,7 @@ def qq_napcat_api(args: Dict[str, Any], **kw) -> str:
     return "Call failed: " + str(resp.get("error") or "unknown error") + " / 调用失败"
 
 
-def qq_group_history(args: Dict[str, Any], **kw) -> str:
+def qq_group_history(args: dict[str, Any], **kw) -> str:
     """Pull recent messages from a group (summary / monitoring)."""
     group_id = args.get("group_id") or ""
     if not group_id:
@@ -255,7 +255,7 @@ def qq_group_history(args: Dict[str, Any], **kw) -> str:
     return "Fetch failed: " + str(resp.get("error") or "unknown error") + " / 拉取失败"
 
 
-_HANDLERS: Dict[str, Any] = {
+_HANDLERS: dict[str, Any] = {
     "qq_send_image": qq_send_image,
     "qq_send_voice": qq_send_voice,
     "qq_send_video": qq_send_video,
@@ -266,14 +266,14 @@ _HANDLERS: Dict[str, Any] = {
 }
 
 
-def _str_prop(name: str, desc: str, required: bool = False) -> Dict[str, Any]:
-    schema: Dict[str, Any] = {"type": "string", "description": desc}
+def _str_prop(name: str, desc: str, required: bool = False) -> dict[str, Any]:
+    schema: dict[str, Any] = {"type": "string", "description": desc}
     if required:
         schema["required"] = True
     return schema
 
 
-def _schemas() -> Dict[str, Dict[str, Any]]:
+def _schemas() -> dict[str, dict[str, Any]]:
     chat_id = {
         "type": "string",
         "description": "Target chat id, format private:<qq> or group:<gid>; omit to use the current session (目标会话，省略时默认当前会话)",

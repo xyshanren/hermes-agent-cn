@@ -44,10 +44,10 @@ _VALID_MODES = (MODE_FAST_RULE, MODE_SMART_LEARNED, MODE_AUTO)
 _DEFAULT_USER_SPEC = "fast_rule"
 
 
-def two_mode_router_select(query: str, workers: List[Dict[str, Any]],
+def two_mode_router_select(query: str, workers: list[dict[str, Any]],
                             mode: str = "fast_rule",
-                            trained_weights: Optional[Dict[str, float]] = None,
-                            confidence_threshold: float = 0.5) -> Dict[str, Any]:
+                            trained_weights: Optional[dict[str, float]] = None,
+                            confidence_threshold: float = 0.5) -> dict[str, Any]:
     """CAND-074 (1/3): two_mode_router_select (跟 c1 1:1, mode 选择).
 
     跟 plan CAND-074 1:1 配对 — fast rule-based (跟 CAND-072 heuristic-init
@@ -71,10 +71,10 @@ def two_mode_router_select(query: str, workers: List[Dict[str, Any]],
     }
 
 
-def two_mode_router_auto_switch(query: str, workers: List[Dict[str, Any]],
+def two_mode_router_auto_switch(query: str, workers: list[dict[str, Any]],
                                   current_mode: str = "fast_rule",
                                   user_spec: str = "auto",
-                                  history: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+                                  history: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
     """CAND-074 (2/3): two_mode_router_auto_switch (跟 c2 1:1, 跟 user spec auto 切换).
 
     跟 plan CAND-074 1:1 配对 — 跟 user spec auto 切换 mode. user spec:
@@ -109,10 +109,10 @@ def two_mode_router_auto_switch(query: str, workers: List[Dict[str, Any]],
     }
 
 
-def two_mode_router_drop_in_compat(query: str, workers: List[Dict[str, Any]],
+def two_mode_router_drop_in_compat(query: str, workers: list[dict[str, Any]],
                                      action: str = "route",
                                      model: str = "two-mode-v1",
-                                     confidence_threshold: float = 0.5) -> Dict[str, Any]:
+                                     confidence_threshold: float = 0.5) -> dict[str, Any]:
     """CAND-074 (3/3): two_mode_router_drop_in_compat (跟 c3 1:1, drop-in 兼容 CAND-072/073).
 
     跟 plan CAND-074 1:1 配对 — drop-in 兼容 CAND-072 lightweight_router
@@ -134,11 +134,11 @@ def two_mode_router_drop_in_compat(query: str, workers: List[Dict[str, Any]],
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_two_mode_router(query: str = "test", workers: Optional[List[Dict[str, Any]]] = None,
+def apply_two_mode_router(query: str = "test", workers: Optional[list[dict[str, Any]]] = None,
                             mode: str = "fast_rule", user_spec: str = "auto",
-                            trained_weights: Optional[Dict[str, float]] = None,
+                            trained_weights: Optional[dict[str, float]] = None,
                             confidence_threshold: float = 0.5,
-                            action: str = "route") -> Dict[str, Any]:
+                            action: str = "route") -> dict[str, Any]:
     """CAND-074 main: 跑 3 件套 Two-mode router (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-074 1:1 配对 — additive 0 改 CAND-072/073 主体, 抽 file

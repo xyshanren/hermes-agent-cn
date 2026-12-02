@@ -79,7 +79,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
-_TYPE_HINT_VALIDATORS: Dict[str, type] = {
+_TYPE_HINT_VALIDATORS: dict[str, type] = {
     "int": int,
     "float": float,
     "str": str,
@@ -144,7 +144,7 @@ def _find_pending_patch(patch_id: str) -> Optional[Path]:
 def _validate_params_against_schema(
     rule_id: str,
     spec: RuleSpec,
-    params: Dict[str, Any],
+    params: dict[str, Any],
 ) -> Optional[str]:
     """Return ``None`` when ``params`` satisfies ``spec.params_schema``,
     or a human-readable error string when it does not.
@@ -206,7 +206,7 @@ def _validate_params_against_schema(
     return None
 
 
-def _spec_to_payload(spec: RuleSpec) -> Dict[str, Any]:
+def _spec_to_payload(spec: RuleSpec) -> dict[str, Any]:
     """Serialize a RuleSpec to a JSON-friendly dict for tool return."""
     return {
         "rule_id": spec.rule_id,
@@ -236,7 +236,7 @@ def _next_patch_filename(now: float) -> str:
 def routing_rule_manage(
     action: str,
     rule_id: Optional[str] = None,
-    params: Optional[Dict[str, Any]] = None,
+    params: Optional[dict[str, Any]] = None,
     patch_id: Optional[str] = None,
     confirmed: bool = False,
 ) -> str:

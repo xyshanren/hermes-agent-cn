@@ -42,7 +42,7 @@ def _stub_a2a_tools(**attrs):
     for name, value in attrs.items():
         setattr(tools_mod, name, value)
     a2a_pkg.tools = tools_mod
-    setattr(plugins.platforms, "a2a", a2a_pkg)
+    plugins.platforms.a2a = a2a_pkg
     sys.modules["plugins.platforms.a2a"] = a2a_pkg
     sys.modules["plugins.platforms.a2a.tools"] = tools_mod
     return tools_mod
@@ -73,13 +73,13 @@ def _a2a_stub_context(**attrs):
                 except AttributeError:
                     pass
             else:
-                setattr(plugins.platforms, "a2a", saved_attr)
+                plugins.platforms.a2a = saved_attr
     return _cm()
 
 
 def test_peer_discover_delegates_to_a2a_discover():
     """peer_discover 100% 复用 a2a_discover (Cat 4 借鉴, 0 重复实现)."""
-    import agent.peer as peer
+    from agent import peer
 
     calls = []
 
@@ -95,7 +95,7 @@ def test_peer_discover_delegates_to_a2a_discover():
 
 def test_peer_call_persists_user_and_assistant_messages(tmp_path, monkeypatch):
     """peer_call 调 a2a_call 后, user + assistant message 持久化到 chat.jsonl."""
-    import agent.peer as peer
+    from agent import peer
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
 
@@ -125,7 +125,7 @@ def test_peer_call_persists_user_and_assistant_messages(tmp_path, monkeypatch):
 
 def test_peer_call_missing_peer_returns_error(tmp_path, monkeypatch):
     """peer_call 没传 peer → Error 字符串 (跟 a2a_call 1:1 配对)."""
-    import agent.peer as peer
+    from agent import peer
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     result = peer.peer_call({"message": "hi"})
@@ -135,7 +135,7 @@ def test_peer_call_missing_peer_returns_error(tmp_path, monkeypatch):
 
 def test_peer_call_error_result_does_not_persist_assistant(tmp_path, monkeypatch):
     """peer_call 失败 (Error 前缀) → 0 持久化 assistant (跟 mavis 4 件套 1:1)."""
-    import agent.peer as peer
+    from agent import peer
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     with _a2a_stub_context(a2a_call=lambda args, **_: "Error: upstream 500"):
@@ -152,7 +152,7 @@ def test_peer_call_error_result_does_not_persist_assistant(tmp_path, monkeypatch
 
 def test_peer_list_empty_when_no_peers(tmp_path, monkeypatch):
     """0 ~/.hermes/peers/ → No peers configured (跟 mavis 4 件套 1:1 配对)."""
-    import agent.peer as peer
+    from agent import peer
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     result = peer.peer_list()
@@ -161,7 +161,7 @@ def test_peer_list_empty_when_no_peers(tmp_path, monkeypatch):
 
 def test_peer_list_shows_peers_with_msg_count(tmp_path, monkeypatch):
     """~/.hermes/peers/<name>/chat.jsonl 存在 → 列 peer name + msg count."""
-    import agent.peer as peer
+    from agent import peer
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     (tmp_path / "peers" / "alpha" / "chat.jsonl").parent.mkdir(parents=True)
@@ -181,7 +181,7 @@ def test_peer_list_shows_peers_with_msg_count(tmp_path, monkeypatch):
 
 def test_peer_history_reads_chat_jsonl(tmp_path, monkeypatch):
     """peer_history 列 chat.jsonl 历史 (Cat 6 内生 1:1 配对 cron/notepad)."""
-    import agent.peer as peer
+    from agent import peer
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     (tmp_path / "peers" / "alpha" / "chat.jsonl").parent.mkdir(parents=True)
@@ -197,7 +197,7 @@ def test_peer_history_reads_chat_jsonl(tmp_path, monkeypatch):
 
 def test_peer_history_missing_peer_returns_error():
     """peer_history 0 peer → Error."""
-    import agent.peer as peer
+    from agent import peer
 
     result = peer.peer_history({})
     assert result.startswith("Error")
@@ -205,7 +205,7 @@ def test_peer_history_missing_peer_returns_error():
 
 def test_peer_run_delegates_to_a2a_orchestrate_persists_last_task(tmp_path, monkeypatch):
     """peer_run 调 a2a_orchestrate 后, 持久化 last_task.txt (Cat 6 内生)."""
-    import agent.peer as peer
+    from agent import peer
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     calls = []
@@ -229,7 +229,7 @@ def test_peer_run_delegates_to_a2a_orchestrate_persists_last_task(tmp_path, monk
 
 def test_route_to_peer_requires_target_peer():
     """route_to_peer 空 target_peer → Error (跟 mavis 4 件套 1:1 配对 0 改 happy path)."""
-    import agent.peer as peer
+    from agent import peer
 
     routing_out: dict = {}
     result = peer.route_to_peer(routing_out, target_peer="", task="some-task")
@@ -239,7 +239,7 @@ def test_route_to_peer_requires_target_peer():
 
 def test_route_to_peer_requires_task():
     """route_to_peer 空 task → Error."""
-    import agent.peer as peer
+    from agent import peer
 
     result = peer.route_to_peer({}, target_peer="alpha", task="")
     assert result.startswith("Error")
@@ -251,7 +251,7 @@ def test_route_to_peer_runs_via_peer_run_and_stamps_routing_out(tmp_path, monkey
 
     跟 SmartRouter M1-M5 决策树 1:1 配对 (跟 mavis 4 件套 1:1 配对 0 改 resolve_routing).
     """
-    import agent.peer as peer
+    from agent import peer
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     routing_out: dict = {}
@@ -266,7 +266,7 @@ def test_route_to_peer_runs_via_peer_run_and_stamps_routing_out(tmp_path, monkey
 
 def test_route_to_peer_accepts_none_routing_out(tmp_path, monkeypatch):
     """route_to_peer routing_out=None 0 raise (跟 mavis "UX 倒退审计" 1:1 配对)."""
-    import agent.peer as peer
+    from agent import peer
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     with _a2a_stub_context(a2a_orchestrate=lambda args, **_: "task-ok"):
@@ -280,7 +280,7 @@ def test_route_to_peer_accepts_none_routing_out(tmp_path, monkeypatch):
 
 def test_register_peer_tools_registers_5_tools():
     """register_peer_tools 注册 5 peer_* 工具 (跟 plugin register 1:1 配对)."""
-    import agent.peer as peer
+    from agent import peer
 
     fake_ctx = MagicMock()
     with _a2a_stub_context(a2a_discover=lambda args, **_: "discover-result"):
@@ -304,7 +304,7 @@ def test_register_peer_tools_silent_skip_on_import_error(caplog):
 
     模拟 plugins.platforms.a2a.tools.a2a_discover 0 存在 → ImportError → warn + 0 register.
     """
-    import agent.peer as peer
+    from agent import peer
 
     fake_ctx = MagicMock()
     # 强制让 a2a plugin import 失败 (模拟 CN 端 Cat 4 reject 路径)

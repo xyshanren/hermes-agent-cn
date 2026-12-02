@@ -14,6 +14,12 @@ from pathlib import Path
 
 import pytest
 
+if os.name != "posix":
+    # The upgrade helpers reach ``pwd`` at import time: POSIX-only, and a module-level
+    # skip is the only guard that runs before that import.
+    pytest.skip("POSIX-only: the upgrade harness shells out to tools that need `pwd` and POSIX process groups",
+                allow_module_level=True)
+
 from tests.e2e.core.upgrade import _helpers as H
 from tests.e2e.core.upgrade import _install_helpers as I
 

@@ -39,7 +39,7 @@ _TOKEN_RE = re.compile(r"[\W_]+", re.UNICODE)
 
 
 # 默认 worker pool (跟 CAND-072 lightweight_router 0 改 1:1 配对, demo 用)
-_DEFAULT_WORKERS: List[Dict[str, Any]] = [
+_DEFAULT_WORKERS: list[dict[str, Any]] = [
     {"name": "fast_local", "description": "fast local qwen2.5-3b", "tags": ["fast", "local", "cn"]},
     {"name": "smart_cloud", "description": "smart cloud deepseek-v3", "tags": ["smart", "cloud", "cn"]},
     {"name": "balanced", "description": "balanced qwen2.5-7b", "tags": ["balanced", "local"]},
@@ -48,7 +48,7 @@ _DEFAULT_WORKERS: List[Dict[str, Any]] = [
 ]
 
 
-def _tokenize(text: str) -> List[str]:
+def _tokenize(text: str) -> list[str]:
     """跟 CAND-072 lightweight_router_tool._tokenize 0 改 1:1 配对, 公开不复制."""
     if not text:
         return []
@@ -56,7 +56,7 @@ def _tokenize(text: str) -> List[str]:
 
 
 def synthetic_training_data_corpus_load(corpus_path: str = "",
-                                          max_lines: int = 1000) -> Dict[str, Any]:
+                                          max_lines: int = 1000) -> dict[str, Any]:
     """CAND-078 (1/3): corpus 加载 (CC0 1.0 ✅, 跟 c1 1:1).
 
     跟 plan CAND-078 1:1 配对 — 加载公开 system_prompts_leaks corpus
@@ -64,7 +64,7 @@ def synthetic_training_data_corpus_load(corpus_path: str = "",
     1:1 配对). Skeleton 0 实际加载, additive 0 副作用.
     """
     logger.debug("CAND-078 synthetic_training_data_corpus_load (跟 c1 1:1 配对 skeleton)")
-    records: List[Dict[str, Any]] = []
+    records: list[dict[str, Any]] = []
     p = Path(corpus_path) if corpus_path else None
     if p and p.exists() and p.is_file():
         try:
@@ -90,9 +90,9 @@ def synthetic_training_data_corpus_load(corpus_path: str = "",
     }
 
 
-def synthetic_training_data_query_synth(corpus: Dict[str, Any],
-                                          workers: Optional[List[Dict[str, Any]]] = None,
-                                          max_queries: int = 100) -> Dict[str, Any]:
+def synthetic_training_data_query_synth(corpus: dict[str, Any],
+                                          workers: Optional[list[dict[str, Any]]] = None,
+                                          max_queries: int = 100) -> dict[str, Any]:
     """CAND-078 (2/3): query 训练集合成 (跟 worker pool 1:1 配对, 跟 c2 1:1).
 
     跟 plan CAND-078 1:1 配对 — 从 corpus records 合成 (query, expected_worker)
@@ -102,7 +102,7 @@ def synthetic_training_data_query_synth(corpus: Dict[str, Any],
     logger.debug("CAND-078 synthetic_training_data_query_synth (跟 c2 1:1 配对 skeleton)")
     worker_list = workers or _DEFAULT_WORKERS
     records = corpus.get("records", [])
-    pairs: List[Dict[str, Any]] = []
+    pairs: list[dict[str, Any]] = []
     for rec in records[:max_queries]:
         text = rec.get("text", "")
         q_tokens = set(_tokenize(text))
@@ -111,7 +111,7 @@ def synthetic_training_data_query_synth(corpus: Dict[str, Any],
         # 跟 CAND-072 _score_workers 1:1 配对 (Jaccard 选 best worker)
         best_name = worker_list[0]["name"]
         best_score = 0.0
-        scores: Dict[str, float] = {}
+        scores: dict[str, float] = {}
         for w in worker_list:
             w_tokens = set(_tokenize(w.get("name", ""))) | set(_tokenize(w.get("description", "")))
             for tag in w.get("tags", []) or []:
@@ -136,9 +136,9 @@ def synthetic_training_data_query_synth(corpus: Dict[str, Any],
     }
 
 
-def synthetic_training_data_export(synth: Dict[str, Any],
+def synthetic_training_data_export(synth: dict[str, Any],
                                      output_path: str = "",
-                                     format: str = "jsonl") -> Dict[str, Any]:
+                                     format: str = "jsonl") -> dict[str, Any]:
     """CAND-078 (3/3): 训练数据导出 (喂给 CAND-073 训练, 跟 c3 1:1).
 
     跟 plan CAND-078 1:1 配对 — 把 synth pairs 导出成 JSONL format
@@ -147,7 +147,7 @@ def synthetic_training_data_export(synth: Dict[str, Any],
     """
     logger.debug("CAND-078 synthetic_training_data_export (跟 c3 1:1 配对 skeleton)")
     pairs = synth.get("pairs", [])
-    lines: List[str] = []
+    lines: list[str] = []
     for p in pairs:
         lines.append(json.dumps(p, ensure_ascii=False))
     written = 0
@@ -173,8 +173,8 @@ def apply_synthetic_training_data(corpus_path: str = "",
                                     output_path: str = "",
                                     max_lines: int = 1000,
                                     max_queries: int = 100,
-                                    workers: Optional[List[Dict[str, Any]]] = None,
-                                    mode: str = "full") -> Dict[str, Any]:
+                                    workers: Optional[list[dict[str, Any]]] = None,
+                                    mode: str = "full") -> dict[str, Any]:
     """CAND-078 main: 跑 3 件套 Synthetic training data (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-078 1:1 配对 — additive 0 改 CAND-073 adaptive_pool 主体,

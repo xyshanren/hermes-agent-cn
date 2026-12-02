@@ -167,12 +167,12 @@ logger = logging.getLogger(__name__)
 # ContextVar is ``None`` and every helper is a no-op — zero overhead and zero
 # behavior change for all other call paths. Same ambient-tracking pattern as
 # ``agent.aux_accounting``.
-_AUX_ROUTING_DECISION: "contextvars.ContextVar[Optional[Dict[str, Any]]]" = (
+_AUX_ROUTING_DECISION: "contextvars.ContextVar[Optional[dict[str, Any]]]" = (
     contextvars.ContextVar("aux_routing_decision", default=None)
 )
 
 
-def _rd_active() -> Optional[Dict[str, Any]]:
+def _rd_active() -> Optional[dict[str, Any]]:
     """Return the ambient routing dict, or None when no wrapper is active."""
     out = _AUX_ROUTING_DECISION.get()
     return out if isinstance(out, dict) else None
@@ -232,8 +232,8 @@ def _rd_begin(
     task: Optional[str],
     provider: Optional[str],
     model: Optional[str],
-    routing_decision_out: Optional[Dict[str, Any]],
-) -> Optional[Dict[str, Any]]:
+    routing_decision_out: Optional[dict[str, Any]],
+) -> Optional[dict[str, Any]]:
     """Open ambient routing tracking for one ``call_llm`` invocation.
 
     Returns the tracked dict (also published on the ContextVar), or None
@@ -246,7 +246,7 @@ def _rd_begin(
         mode = "vision"
     elif task:
         mode = str(task)
-    rd: Dict[str, Any] = {}
+    rd: dict[str, Any] = {}
     init_routing_decision(
         rd,
         mode=mode,
@@ -258,8 +258,8 @@ def _rd_begin(
 
 
 def _rd_end(
-    rd: Optional[Dict[str, Any]],
-    routing_decision_out: Optional[Dict[str, Any]],
+    rd: Optional[dict[str, Any]],
+    routing_decision_out: Optional[dict[str, Any]],
     response: Any,
     call_start_monotonic: Optional[float],
     resolved_model_hint: Optional[str] = None,
@@ -8049,7 +8049,7 @@ def call_llm(
     extra_headers: Optional[dict[str, str]] = None, api_mode: str | None = None, stream: bool = False,
     stream_options: dict | None = None, route_info: Optional[dict[str, str]] = None,
     latency_info: Optional[dict[str, int]] = None,
-    routing_decision_out: Optional[Dict[str, Any]] = None,
+    routing_decision_out: Optional[dict[str, Any]] = None,
 ) -> Any:
     """Run an auxiliary LLM request, applying the configured task limit.
 
@@ -8358,7 +8358,7 @@ async def async_call_llm(
     temperature: Optional[float] = None, max_tokens: int | None = None, tools: list | None = None,
     timeout: float | None = None, extra_body: dict | None = None, reasoning_config: Optional[dict] = None,
     route_info: Optional[dict[str, str]] = None,
-    routing_decision_out: Optional[Dict[str, Any]] = None,) -> Any:
+    routing_decision_out: Optional[dict[str, Any]] = None,) -> Any:
     """Run an asynchronous auxiliary LLM request under the configured limit.
 
     Pass ``routing_decision_out`` (a dict) to receive S12 routing metadata

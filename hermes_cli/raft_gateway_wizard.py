@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 RAFT_WIZARD_STEPS = ("auth", "channel", "model", "finish")  # 跟 upstream 4 step 1:1
 
 
-def raft_wizard_steps_register() -> List[str]:
+def raft_wizard_steps_register() -> list[str]:
     """CAND-050 (1/3): raft_wizard_steps_register (跟 upstream c1 1:1, wizard 步骤注册).
 
     跟 plan CAND-050 1:1 配对 — Raft gateway setup wizard 4 步骤 (auth / channel /
@@ -56,7 +56,7 @@ def raft_wizard_step_validate(step: str, value: Any) -> bool:
     return bool(value) or value == 0 or value == "" or value is None  # 0/empty allow
 
 
-def raft_wizard_finish(current_step: str, all_values: Dict[str, Any]) -> Dict[str, Any]:
+def raft_wizard_finish(current_step: str, all_values: dict[str, Any]) -> dict[str, Any]:
     """CAND-050 (3/3): raft_wizard_finish (跟 upstream c3 1:1, wizard 完成).
 
     跟 plan CAND-050 1:1 配对 — wizard 完成 / 启动 gateway. Skeleton 0 实际
@@ -72,7 +72,7 @@ def raft_wizard_finish(current_step: str, all_values: Dict[str, Any]) -> Dict[st
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_raft_wizard(current_step: str = "auth", all_values: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def apply_raft_wizard(current_step: str = "auth", all_values: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """CAND-050 main: 跑 3 件套 Raft wizard (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-050 1:1 配对 — additive 0 改 gateway 主体, 抽 file 实施.

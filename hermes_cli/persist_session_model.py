@@ -31,10 +31,10 @@ logger = logging.getLogger(__name__)
 # 注: 这是 skeleton 形式, 0 副作用 (跟 CAND-001/003 + CAND-007+054 1:1 配对 additive pattern)
 
 # Skeleton in-memory store (skeleton 0 实际写 DB, additive 0 副作用)
-_session_model_store: Dict[str, str] = {}
+_session_model_store: dict[str, str] = {}
 
 
-def persist_session_model_set(session_id: str, model: str) -> Dict[str, str]:
+def persist_session_model_set(session_id: str, model: str) -> dict[str, str]:
     """CAND-051 (1/3): persist_session_model_set (跟 upstream c1 1:1, /model override set).
 
     跟 plan CAND-051 1:1 配对 — per-session /model override 持久化 set. Skeleton
@@ -69,7 +69,7 @@ def persist_session_model_clear(session_id: str) -> bool:
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_persist_session_model(session_id: str, model: Optional[str] = None, op: str = "set") -> Dict[str, Any]:
+def apply_persist_session_model(session_id: str, model: Optional[str] = None, op: str = "set") -> dict[str, Any]:
     """CAND-051 main: 跑 3 件套 persist /model override (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-051 1:1 配对 — additive 0 改 session storage 主体, 抽 file 实施.

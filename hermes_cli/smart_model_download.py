@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 SMART_MODEL_DOWNLOAD_SOURCES = ("huggingface", "modelscope")
 
 
-def smart_model_download_select_source(model_id: str, prefer_cn: bool = True) -> Dict[str, Any]:
+def smart_model_download_select_source(model_id: str, prefer_cn: bool = True) -> dict[str, Any]:
     """CAND-066 (1/3): smart_model_download_select_source (跟 c1 1:1, 自动选最快源).
 
     跟 plan CAND-066 1:1 配对 — cn 用户 prefer_cn=True 优先 ModelScope, 国际
@@ -50,7 +50,7 @@ def smart_model_download_select_source(model_id: str, prefer_cn: bool = True) ->
     }
 
 
-def smart_model_download_fallback(primary: str, fallback: str, primary_failed: bool = True) -> Dict[str, Any]:
+def smart_model_download_fallback(primary: str, fallback: str, primary_failed: bool = True) -> dict[str, Any]:
     """CAND-066 (2/3): smart_model_download_fallback (跟 c2 1:1, 失败回退).
 
     跟 plan CAND-066 1:1 配对 — primary 失败回退到 fallback. Skeleton 0 实际
@@ -68,10 +68,10 @@ def smart_model_download_fallback(primary: str, fallback: str, primary_failed: b
 
 
 # Skeleton in-memory stats (跟 Sprint 6a/6b 1:1 配对 0 副作用, 真实 file 实施留给 Sprint 9+)
-_smart_download_stats: Dict[str, Dict[str, int]] = {}
+_smart_download_stats: dict[str, dict[str, int]] = {}
 
 
-def smart_model_download_track(model_id: str, source: str, success: bool) -> Dict[str, int]:
+def smart_model_download_track(model_id: str, source: str, success: bool) -> dict[str, int]:
     """CAND-066 (3/3): smart_model_download_track (跟 c3 1:1, 跟踪 + 累计下载统计).
 
     跟 plan CAND-066 1:1 配对 — 跟踪 model_id + source 的下载成功 / 失败
@@ -94,7 +94,7 @@ def smart_model_download_track(model_id: str, source: str, success: bool) -> Dic
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
 def apply_smart_model_download(model_id: str, prefer_cn: bool = True,
-                                primary_failed: bool = False) -> Dict[str, Any]:
+                                primary_failed: bool = False) -> dict[str, Any]:
     """CAND-066 main: 跑 3 件套 Smart model download (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-066 1:1 配对 — additive 0 改 model download 主体, 抽 file

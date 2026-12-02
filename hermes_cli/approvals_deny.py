@@ -24,7 +24,7 @@ import fnmatch
 from typing import Any, Dict, List, Optional, Tuple
 
 
-def parse_deny_patterns(approvals_cfg: Optional[Dict[str, Any]]) -> List[str]:
+def parse_deny_patterns(approvals_cfg: Optional[dict[str, Any]]) -> list[str]:
     """CAND-008 read: 从 approvals config 段读 deny pattern list.
 
     跟 plan CAND-008 1:1 配对 — additive `approvals.deny` field 是 list of
@@ -53,7 +53,7 @@ def is_deny_match(pattern: str, command: str) -> bool:
     return fnmatch.fnmatchcase(command, pattern)
 
 
-def check_deny(command: str, deny_patterns: List[str]) -> Tuple[bool, Optional[str]]:
+def check_deny(command: str, deny_patterns: list[str]) -> tuple[bool, Optional[str]]:
     """CAND-008 main: 验 command 是否匹配任一 deny pattern.
 
     跟 plan CAND-008 1:1 配对 — additive 0 改旧, 用于 approvals resolver

@@ -32,7 +32,7 @@ _FONT_CACHE: dict = {}
 _CMAP_CACHE: dict = {}
 
 
-def ink_check(size: int = 26) -> Dict[str, Any]:
+def ink_check(size: int = 26) -> dict[str, Any]:
     """#7 回移：t2i 墨水自检（dsh 语义，PIL 版防御性检查）。
 
     启动时调用一次：确认字体回退链非空、且至少有一个字体覆盖 CJK 基本区，
@@ -157,11 +157,11 @@ def _ttc_sc_index(path: str) -> int:
     return 0
 
 
-def build_font_chain(size: int) -> List[Tuple[ImageFont.FreeTypeFont, set]]:
+def build_font_chain(size: int) -> list[tuple[ImageFont.FreeTypeFont, set]]:
     """加载字体回退链，每个字体附带其字形 cmap 集合。"""
     if size in _FONT_CACHE:
         return _FONT_CACHE[size]
-    chain: List[Tuple[ImageFont.FreeTypeFont, set]] = []
+    chain: list[tuple[ImageFont.FreeTypeFont, set]] = []
     seen = set()
     for path in _FONT_FALLBACK_PATHS:
         if path in seen:
@@ -215,7 +215,7 @@ def _seg_width(cls, content: str, chain, font_size: int = 26) -> float:
 # ── 测量工具 ──────────────────────────────────────────────────────────
 class TextMeasurer:
     @staticmethod
-    def split_to_fit(text: str, chain, max_width: int, width_fn=None) -> List[str]:
+    def split_to_fit(text: str, chain, max_width: int, width_fn=None) -> list[str]:
         """按宽度贪心拆行（优先在空格处断开，无空格才逐字符硬切）。
 
         width_fn: 可选单字符宽度函数 (ch, chain) -> float；默认 _char_width。
@@ -579,7 +579,7 @@ _TABLE_COL_GAP = 4  # 表格列间间隔
 class TableElement(MarkdownElement):
     """表格元素（AstrBot 没有，本实现新增）：网格线 + 表头灰底。"""
 
-    def __init__(self, header: List[str], rows: List[List[str]]):
+    def __init__(self, header: list[str], rows: list[list[str]]):
         super().__init__("")
         self.header = header
         self.rows = rows
@@ -594,8 +594,8 @@ class TableElement(MarkdownElement):
         # 表格绘制起点 = x+10（x=10 → 20），右缘上限 790 → 可用宽 image_width-30
         max_content_w = image_width - 30 - col_gap * (n_cols - 1) - pad_x * 2 * n_cols
 
-        def _split_cells(col_w_list: List[int]) -> List[List[List]]:
-            out: List[List[List]] = []
+        def _split_cells(col_w_list: list[int]) -> list[list[list]]:
+            out: list[list[list]] = []
             for row in [self.header] + self.rows:
                 cells = row + [""] * (n_cols - len(row))
                 row_lines = []
@@ -868,7 +868,7 @@ def split_inline_lines(parts, chain, max_width, font_size: int = 26):
     inline code 内容里的换行符转为空格（PIL 不绘制 \\n）。
     宽度按 _seg_width 测量（含胶囊 padding 等实际占宽）。
     """
-    lines: List[List] = [[]]
+    lines: list[list] = [[]]
     cur_w = 0.0
     for cls, content in parts:
         content = content.replace("\n", " ")
@@ -907,9 +907,9 @@ def split_inline_lines(parts, chain, max_width, font_size: int = 26):
             lines[-1].append((cls, seg))
             cur_w += w
     # 合并相邻同类型片段（长 inline code 被拆段时粘回单个胶囊，避免接缝）
-    merged: List[List] = []
+    merged: list[list] = []
     for line in lines:
-        mline: List = []
+        mline: list = []
         for cls, seg in line:
             if mline and mline[-1][0] is cls:
                 mline[-1] = (cls, mline[-1][1] + seg)
@@ -977,19 +977,17 @@ def _is_table_separator(line: str) -> bool:
     return bool(_TABLE_SEP_RE.match(line))
 
 
-def _parse_table_row(line: str) -> List[str]:
+def _parse_table_row(line: str) -> list[str]:
     s = line.strip()
-    if s.startswith("|"):
-        s = s[1:]
-    if s.endswith("|"):
-        s = s[:-1]
+    s = s.removeprefix("|")
+    s = s.removesuffix("|")
     return [c.strip() for c in s.split("|")]
 
 
 class MarkdownParser:
     @staticmethod
-    def parse(text: str) -> List[MarkdownElement]:
-        elements: List[MarkdownElement] = []
+    def parse(text: str) -> list[MarkdownElement]:
+        elements: list[MarkdownElement] = []
         lines = text.split("\n")
         i = 0
         ordered_counter = 0
@@ -1137,7 +1135,7 @@ def _literal_n_to_newlines(text: str) -> str:
     （反引号内的 \\n 由渲染层转为空格，避免反引号配对被破坏）；
     双反斜杠 \\\\n 保留不动。
     """
-    codes: List[str] = []
+    codes: list[str] = []
 
     def _hold(m):
         seg = m.group(0)

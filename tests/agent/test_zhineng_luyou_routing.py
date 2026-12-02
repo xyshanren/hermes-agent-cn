@@ -342,7 +342,7 @@ class TestApplyModelRouting:
 
     def test_no_routing_config_is_noop(self, monkeypatch):
         monkeypatch.setattr(
-            "hermes_cli.config.load_config", lambda: {}, raising=False,
+            "hermes_cli.config.load_config", dict, raising=False,
         )
         agent = _agent()
         _apply_model_routing(agent, [{"role": "user", "content": "hi"}])

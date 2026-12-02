@@ -48,7 +48,7 @@ def safe_run_due_job(
     job_id: str,
     job_fn: Callable[[], Any],
     on_error: Optional[Callable[[str, BaseException], None]] = None,
-) -> Tuple[bool, Optional[BaseException]]:
+) -> tuple[bool, Optional[BaseException]]:
     """CAND-003 main: 容错包装 due job (跟 upstream 10c0d9b2a 1:1 配对).
 
     跟 plan CAND-003 1:1 配对 — 1 个坏 job 0 卡整个 scheduler, 跟 CAND-008

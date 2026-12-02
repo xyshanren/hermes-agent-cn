@@ -31,7 +31,7 @@ def test_a2a_plugin_directory_present():
 
 def test_a2a_plugin_registers():
     """A2A 插件可 import 且暴露 register 入口（恢复即自愈 peer guard 的充分条件）."""
-    import plugins.platforms.a2a as a2a
+    from plugins.platforms import a2a
 
     assert callable(getattr(a2a, "register", None))
     assert a2a.check_requirements() is True

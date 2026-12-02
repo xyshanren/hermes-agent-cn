@@ -234,7 +234,7 @@ def register_peer_tools(ctx) -> None:
     """
     try:
         # 触发 A2A plugin 任意 1 命令 import, 验证 plugin 0 在 path 上
-        from plugins.platforms.a2a.tools import a2a_discover  # noqa: F401
+        from plugins.platforms.a2a.tools import a2a_discover
     except ImportError as exc:
         logger.warning(
             "Sprint 16 档 C.2: A2A plugin 0 在 path 上 (%s), 5 peer_* 工具 0 register "

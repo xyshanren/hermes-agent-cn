@@ -31,11 +31,11 @@ logger = logging.getLogger(__name__)
 
 
 # Skeleton in-memory store (跟 Sprint 6a/6b 1:1 配对 0 副作用, 真实 file 实施留给 Sprint 9b+)
-_adaptive_pool_trained_weights: Dict[str, Dict[str, float]] = {}
+_adaptive_pool_trained_weights: dict[str, dict[str, float]] = {}
 
 
-def adaptive_pool_train_mask_workers(workers: List[Dict[str, Any]],
-                                      mask_ratio: float = 0.3) -> Dict[str, Any]:
+def adaptive_pool_train_mask_workers(workers: list[dict[str, Any]],
+                                      mask_ratio: float = 0.3) -> dict[str, Any]:
     """CAND-073 (1/3): adaptive_pool_train_mask_workers (跟 c1 1:1, 训练时随机 mask).
 
     跟 plan CAND-073 1:1 配对 — 训练时随机 mask 部分 worker, 学会"在
@@ -54,8 +54,8 @@ def adaptive_pool_train_mask_workers(workers: List[Dict[str, Any]],
     }
 
 
-def adaptive_pool_inference_score(query: str, workers: List[Dict[str, Any]],
-                                    trained_weights: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
+def adaptive_pool_inference_score(query: str, workers: list[dict[str, Any]],
+                                    trained_weights: Optional[dict[str, float]] = None) -> dict[str, Any]:
     """CAND-073 (2/3): adaptive_pool_inference_score (跟 c2 1:1, 推理时按 trained weights).
 
     跟 plan CAND-073 1:1 配对 — 推理时按 trained weights 选 worker (跟
@@ -77,9 +77,9 @@ def adaptive_pool_inference_score(query: str, workers: List[Dict[str, Any]],
     }
 
 
-def adaptive_pool_drop_in_compat(query: str, workers: List[Dict[str, Any]],
+def adaptive_pool_drop_in_compat(query: str, workers: list[dict[str, Any]],
                                    model: str = "adaptive-pool-v1",
-                                   confidence_threshold: float = 0.5) -> Dict[str, Any]:
+                                   confidence_threshold: float = 0.5) -> dict[str, Any]:
     """CAND-073 (3/3): adaptive_pool_drop_in_compat (跟 c3 1:1, drop-in 兼容 CAND-072).
 
     跟 plan CAND-073 1:1 配对 — drop-in 兼容 CAND-072 lightweight_router
@@ -98,10 +98,10 @@ def adaptive_pool_drop_in_compat(query: str, workers: List[Dict[str, Any]],
 
 
 # Combined entry: 跑 3 件套 (跟 CAND-005 apply_filter + CAND-007+054 1:1 配对)
-def apply_adaptive_pool(query: str = "test", workers: Optional[List[Dict[str, Any]]] = None,
+def apply_adaptive_pool(query: str = "test", workers: Optional[list[dict[str, Any]]] = None,
                          mode: str = "train", mask_ratio: float = 0.3,
-                         trained_weights: Optional[Dict[str, float]] = None,
-                         confidence_threshold: float = 0.5) -> Dict[str, Any]:
+                         trained_weights: Optional[dict[str, float]] = None,
+                         confidence_threshold: float = 0.5) -> dict[str, Any]:
     """CAND-073 main: 跑 3 件套 Adaptive pool (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-073 1:1 配对 — additive 0 改 lightweight_router_tool.py 主体,

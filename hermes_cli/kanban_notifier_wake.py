@@ -30,8 +30,8 @@ _NOTIFIER_ROUTED_FLAG = "KANBAN_NOTIFIER_ROUTED"
 
 def wake_kanban_notifier(
     profile: Optional[str] = None,
-    payload: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    payload: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
     """CAND-055 main: 早 set kanban notifier 走 profile chokepoint.
 
     跟 plan CAND-055 1:1 配对 — 跟 CAND-001 ensure_yolo_env_early 1:1 配对

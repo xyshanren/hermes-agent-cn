@@ -93,7 +93,7 @@ def enforce_terminal_ssh_key_perm() -> bool:
 
 
 # Combined entry: 跑 5 件套 (跟 CAND-005/007+054/002/004 1:1 配对)
-def apply_security_fixes() -> Dict[str, bool]:
+def apply_security_fixes() -> dict[str, bool]:
     """CAND-053 main: 跑 5 件套 security fixes (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-053 1:1 配对 — additive 0 改 gateway/cron/config/website_policy/

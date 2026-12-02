@@ -74,7 +74,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, result)
         except BrokenPipeError:
             pass  # 客户端超时先走（如 hermes timeout_ms）——结果作废，别再写
-        except Exception as exc:  # noqa: BLE001 — 单请求异常不应杀死服务
+        except Exception as exc:
             try:
                 self._send(500, {"error": repr(exc)})
             except OSError:
@@ -106,7 +106,7 @@ def main():
     args = ap.parse_args()
 
     sys.path.insert(0, args.runtime_dir)
-    from runtime import NeoHorseGGUF  # noqa: E402 — 依赖 --runtime-dir
+    from runtime import NeoHorseGGUF
 
     _model = NeoHorseGGUF(args.model)
     _model_label = args.model

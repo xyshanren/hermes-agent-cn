@@ -98,7 +98,7 @@ def route_session_model_sync() -> bool:
 
 
 # Combined entry: 跑全部 8 件套 (跟 CAND-005 apply_filter 1:1 配对 pattern)
-def run_all_startup_hygiene() -> Dict[str, bool]:
+def run_all_startup_hygiene() -> dict[str, bool]:
     """CAND-007 + CAND-054 main: 跑 8 件套 startup hygiene (跟 CAND-005 1:1 配对 combined entry).
 
     跟 plan CAND-007 + CAND-054 1:1 配对 — additive 0 改 gateway 主体, 抽 file

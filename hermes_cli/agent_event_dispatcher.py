@@ -71,12 +71,12 @@ class AgentEvent:
     event_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     event_type: EventType = EventType.AGENT_STARTED
     source: str = "hermes_cli"
-    payload: Dict[str, Any] = field(default_factory=dict)
+    payload: dict[str, Any] = field(default_factory=dict)
     timestamp: float = field(default_factory=time.time)
 
 
 # Process-level pubsub cache (跟 CAND-040 _pets + CAND-009 _token_cache 1:1 配对)
-_subscribers: Dict[EventType, List[Callable[[AgentEvent], None]]] = {}
+_subscribers: dict[EventType, list[Callable[[AgentEvent], None]]] = {}
 
 
 def subscribe_event(
@@ -107,7 +107,7 @@ def unsubscribe_event(
         return False
 
 
-def list_subscribers() -> Dict[EventType, int]:
+def list_subscribers() -> dict[EventType, int]:
     """CAND-069 read: 列出每个 event type 的 subscriber 数量 (跟 CAND-043 list_overrides 1:1)."""
     return {
         event_type: len(callbacks)
@@ -118,7 +118,7 @@ def list_subscribers() -> Dict[EventType, int]:
 def emit_agent_event(
     event_type: EventType,
     source: str = "hermes_cli",
-    payload: Optional[Dict[str, Any]] = None,
+    payload: Optional[dict[str, Any]] = None,
 ) -> AgentEvent:
     """CAND-069 emit: 创建 AgentEvent, 0 立即 dispatch (跟 K-7 + CAND-008 1:1).
 
