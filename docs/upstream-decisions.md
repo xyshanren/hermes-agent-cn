@@ -654,3 +654,25 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 2. **汉化**：22 个新键入 17 语言（`gateway.setup.*` 新段 16 + `gateway.update.restart_left_*` 3 + `gateway.admin.stopped_hint` 1 + `sessions.repair_needs_file_store` 1），覆盖 merge 新增的用户可见英文（gateway_setup_service 整族 / drain_report 保温提示 / 旧 unit 停止提示 / repair 无文件存储提示）；4 文件 t() 化。顺带修复 i18n 契约：zh/zh-hant 双写转义、fr/hu 的 `text_choice_last`/`skills.*` 占位符结构对齐 en（上游拆键后 fr/hu 未跟）、fr/hu 键集补齐（上游新增键以英文占位）。
 3. **本机环境噪声记录（非仓库问题）**：`display.language: zh` 的用户配置使上游 `test_i18n_layers` 的 en 断言在本机失败（`load_config_readonly` 读 launch profile），CI 干净环境通过。
 4. **scripts/check 基线对照（2026-12-02）**：22 项中 11 项失败——**CN 基线（bump 前）scripts/check 本就是红的**（memory 预置 8 项；ruff 实测基线 723 违规）。本批净改善：ruff 723→32（-691，机械项 `ruff --fix` 自动修），health 7,843→7,840。**余项挂账为"CI 基线专项"**（非 bump 范围）：ruff 余 32（CN 自有代码存量，分布 14 文件）、footguns 19、agents-md 超字（上游 AGENTS.md 变长需拆分）、blob-size 16 png、config-readers（上游 config.py 直读需走 config_backend）、no-tmp/line-endings/shebangs/shims 零星。
+
+---
+
+**CI 基线专项核销（2026-12-02，K-81）**：上节挂账的 scripts/check 余项全部清零，`python scripts/check` 22 项全绿（exit 0）。
+
+1. **ruff 32 → 0**（15 文件）：机械项（unused/unpacked 变量加 `_` 前缀或删除、`subprocess.run` 补 `check=False`、`int(round(x))` 去 `int`、`%` 格式串改 f-string、`title: str = None` 改 `str | None`）+ 2 处判断项——`agent/zhineng_luyou.py` 废弃枚举成员 `OLLAMA = "local"` 改别名 `OLLAMA = LOCAL`（消 duplicate-value 且保留 `ModelTier.OLLAMA` 兼容面，全仓无成员访问点）；`hermes_cli/main.py` 的 `_fmt_unix as _fmt_unix` 刻意 re-export 补 `# noqa: PLC0414 -- ...`（仓库先例格式）；`tests/agent/test_routing_decision.py` 的 `assert math.nan != math.nan` 补 `# noqa: PLW0177 -- ...`（NaN 不等契约本身是被测对象）。
+2. **footguns 19 → 0**：10 文件 15 处读路径 `encoding="utf-8"` → `utf-8-sig`（BOM 容忍，对 BOM-less 文件等价；写侧保持 utf-8）；`hermes_cli/config.py` 的 2 处随 config_backend 化一并消失。
+3. **config-readers 8 → 0**：`hermes_cli/config.py`（`_raw_config_has_explicit_version` / `check_config_version`）、`hermes_cli/model_overrides.py`、`hermes_cli/data_training_catalog.py` 的 `config_path.exists()` / `open()` 直读改走 `hermes_cli.config_backend`（`config_exists` + `read_config_doc`）；hermes_yaml 仅保留 YAMLError 类型引用，`ImportError`（CN minimal install 无 yaml）语义不变。
+4. **health + blob-size（同根因）→ 0**：不是文件问题，是 base 推导——upstream `default_base` 只认 `origin/main`，CN 分支下整树被判新代码（health 7,867 blocking / blob-size 16 个 upstream 既有 png 全假阳性）。修法见 `docs/cn-divergences.md` § 本地化配置（`origin/cn` 优先：两处 `default_base` + `scripts/code_health/cli.py` 的 switch_rev）。
+5. **no-tmp 8 → 0**：3 处活文档改可移植写法（CHANGELOG_CN 重建命令与 middleware README 示例改 `mktemp -d` / `tempfile.gettempdir()`；onebot README 路径示例 `/tmp/x` → `/etc/x`）；3 处刻意保留加 `no-tmp: ok` 标记（archive 历史深潜原文、approval_classifier_samples 2 条样本命令的载荷路径）。
+6. **agents-md 超字 → 0**：root AGENTS.md 13,653 → 11,980（cap 12,100），gateway / tools chain 归限内。长文外移：CN Fork Strategy 全文（工程化操作清单 + notes 工作文档清单）→ `docs/cn-fork-strategy.md`（root 留原则 + 指针）；Package/Python shape 长文 → `website/docs/developer-guide/codebase-ownership.md` § Package and Python shape；rubric 长文沿用既有 contributing.md。顺带清 CN 已裁面的 stale 指针：routing 表 `apps/desktop` 行改 `apps/shared`（CN 无 desktop），TS 规则的 desktop 半边并入 `tui_gateway/AGENTS.md` § TypeScript style rules。
+
+| ID | 裁面 | what / why | when-to-delete |
+|---|---|---|---|
+| K-81 | scripts/check 基线归零（ruff / footguns / config-readers / health / blob-size / no-tmp / agents-md 七项） | CN 分支 scripts/check 自 bump 后全红；其中 health 与 blob-size 的失败根因是 upstream base 推导在 fork 拓扑下失真（假阳性），其余为 CN 自有代码存量债 | 基线约定失效或 CN 拓扑重回 upstream 单分支时 |
+
+**既有失败挂账（非本批引入，均已用 stash 回退验证与本批改动无关）**：
+- `tests/hermes_cli/test_data_training_tier.py::test_data_training_warning_meta_contributor_no_provider_still_fires`（guard 对无 provider 的 `-contributor` 模型仍按模型 id 规则告警，与测试期望的"0 provider → tier1 → 0 警告"矛盾）
+- `tests/test_k8_init_agents_md.py` 3 例（断言 `acp_adapter/server.py` 含 `_cmd_init` 与 `init` dispatch，`git log -S` 显示该符号从未存在于本分支 server.py——疑为 bump 期 K-8 接线被吞，待查）
+- `tests/hermes_cli/test_config.py` 5 例 + `test_config_check_diagnostics.py` 2 例（strict-check 期望 `check_config_version(raise_on_parse_error=...)` 参数——生产函数从未有该参；platform toolsets 诊断一致性 2 例；env denylist near-miss 2 例）
+- `tests/scripts/test_code_health_cli.py` 4 例（Windows 平台语义：line-endings guard 在 hooks/ci-only 判定、msys 路径转换、hooks venv 选择）
+- `tests/agent/test_process_transport.py`、`tests/agent/test_delegation_switch_next_session.py`、`tests/tools/test_skill_provenance_external.py` 等 7 个文件的 fixture setup/teardown ERROR（Windows 长路径：provider 插件 staging 到深层 temp 目录时 `WinError 3`，属环境限制而非代码缺陷；回退到上一提交复测同样 13 errors）

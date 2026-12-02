@@ -418,7 +418,7 @@ def test_send_long_content_uses_text_image(monkeypatch) -> None:
     ws = _FakeWS(adapter)
     adapter._ws = ws
 
-    def fake_render(text: str, title: str = None) -> bytes:
+    def fake_render(text: str, title: str | None = None) -> bytes:
         return b"\x89PNG\r\n\x1a\n" + b"0" * 64
 
     monkeypatch.setattr(
@@ -795,23 +795,23 @@ def test_reply_cq_string_path_matches_array_semantics(monkeypatch) -> None:
         return adapter, captured, calls
 
     # 回复 bot（CQ 字符串路径）→ 触发，引用文本照拼
-    adapter, captured, calls = make(sender_user_id=123456789)
+    adapter, captured, _calls = make(sender_user_id=123456789)
     asyncio.run(adapter._process_message(_group_reply_event(None, raw="[CQ:reply,id=777] 在吗")))
     assert len(captured) == 1, "CQ path: reply to the bot should trigger"
     assert "[引用]被回复的原消息" in captured[0].text
 
     # 回复他人（CQ 字符串路径）→ 不触发
-    adapter, captured, calls = make(sender_user_id=99999)
+    adapter, captured, _calls = make(sender_user_id=99999)
     asyncio.run(adapter._process_message(_group_reply_event(None, raw="[CQ:reply,id=777] 在吗")))
     assert captured == [], "CQ path: reply to someone else must not trigger"
 
     # get_msg 失败 → 回落触发
-    adapter, captured, calls = make(fail=True)
+    adapter, captured, _calls = make(fail=True)
     asyncio.run(adapter._process_message(_group_reply_event(None, raw="[CQ:reply,id=777] 在吗")))
     assert len(captured) == 1, "CQ path: undeterminable reply falls back to mention"
 
     # 回复他人但同时显式 @ bot → 仍触发（@ 路径不受收紧影响）
-    adapter, captured, calls = make(sender_user_id=99999)
+    adapter, captured, _calls = make(sender_user_id=99999)
     asyncio.run(
         adapter._process_message(
             _group_reply_event(None, raw="[CQ:reply,id=888][CQ:at,qq=123456789] 在吗")
@@ -1216,7 +1216,7 @@ def test_standalone_send_text_and_voice_with_mount() -> None:
                     },
                 },
             )
-            result = await _standalone_send(
+            await _standalone_send(
                 pconfig,
                 "private:123456789",
                 "定时提醒",
@@ -1255,7 +1255,7 @@ def test_standalone_send_group_target_and_backslash_normalization() -> None:
                     },
                 },
             )
-            result = await _standalone_send(
+            await _standalone_send(
                 pconfig,
                 "group:88888",
                 "",
@@ -4128,7 +4128,7 @@ def test_media_files_written_under_plugin_data_dir() -> None:
     """#8: 媒体下载落 $HERMES_HOME/plugin-data/onebot-platform/media/。"""
     import plugins.platforms.onebot.adapter as adapter_module
 
-    adapter = _make_adapter(admin_users=[1])
+    _make_adapter(admin_users=[1])
     d = adapter_module._ensure_media_dir()
     assert d == Path(os.environ["HERMES_HOME"]) / "plugin-data" / "onebot-platform" / "media"
     assert d.is_dir()

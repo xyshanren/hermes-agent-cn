@@ -122,7 +122,7 @@ For isolated local testing, use one `HERMES_HOME` for plugin enablement and the
 agent run:
 
 ```bash
-export HERMES_HOME=/tmp/hermes-middleware-test
+export HERMES_HOME="$(mktemp -d)/hermes-middleware-test"
 mkdir -p "$HERMES_HOME"
 hermes plugins enable <plugin-name>
 hermes chat --query 'Reply exactly ok'
@@ -171,6 +171,9 @@ The effective request is passed to `pre_api_request`, provider execution, and
 This plugin constrains `terminal` calls to a known working directory:
 
 ```python
+import tempfile
+
+
 def register(ctx):
     ctx.register_middleware("tool_request", normalize_terminal_workdir)
 
@@ -179,7 +182,7 @@ def normalize_terminal_workdir(**kwargs):
     if kwargs.get("tool_name") != "terminal":
         return None
     args = dict(kwargs["args"])
-    args.setdefault("workdir", "/tmp/hermes-middleware-demo")
+    args.setdefault("workdir", tempfile.gettempdir())
     return {
         "args": args,
         "source": "middleware-demo",

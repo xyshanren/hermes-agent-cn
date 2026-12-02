@@ -75,7 +75,7 @@ def test_parse_deny_patterns_live():
 
     # 3. 0 deny 段 → 0 deny (跟 config.py default 1:1 配对)
     assert parse_deny_patterns({"mode": "manual"}) == [], (
-        "no deny 段应返 [], got: %r" % parse_deny_patterns({"mode": "manual"})
+        f"no deny 段应返 [], got: {parse_deny_patterns({'mode': 'manual'})!r}"
     )
 
     # 4. 标准 deny list 3 patterns
@@ -85,7 +85,7 @@ def test_parse_deny_patterns_live():
     # 5. Defensive: 混合 type 自动 filter
     cfg_mixed = {"deny": ["valid", 123, None, "another"]}
     assert parse_deny_patterns(cfg_mixed) == ["valid", "another"], (
-        "mixed type 应 filter 非 string, got: %r" % parse_deny_patterns(cfg_mixed)
+        f"mixed type 应 filter 非 string, got: {parse_deny_patterns(cfg_mixed)!r}"
     )
 
 

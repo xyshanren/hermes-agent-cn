@@ -79,6 +79,6 @@ def test_list_profiles_still_works_with_consent_gate(profiles_mod, tmp_path):
         with patch.object(profiles_mod, "_get_default_hermes_home", return_value=tmp_path):
             with patch.object(profiles_mod, "_get_wrapper_dir", return_value=tmp_path):
                 with patch.object(profiles_mod, "_get_profiles_root", return_value=tmp_path / "profiles"):
-                    profiles = profiles_mod.list_profiles()
+                    profiles_mod.list_profiles()
     # 0 named profiles → consent log 0 触发 (因为 0 named profiles 走 _log_profile_consent 路径)
     assert "[profile-consent]" not in captured.getvalue()

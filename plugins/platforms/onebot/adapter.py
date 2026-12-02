@@ -1220,7 +1220,7 @@ class OneBotAdapter(BasePlatformAdapter):
 
     def _load_nicknames(self) -> None:
         try:
-            with open(self._nicknames_file(), "r", encoding="utf-8") as f:
+            with open(self._nicknames_file(), "r", encoding="utf-8-sig") as f:
                 data = json.load(f)
             if isinstance(data, dict):
                 self._nicknames = {str(k): str(v) for k, v in data.items()}
@@ -1256,7 +1256,7 @@ class OneBotAdapter(BasePlatformAdapter):
         敏感：文件含申请者 QQ 号与验证消息原文，仅本机留存（0600）。
         """
         try:
-            with open(self._requests_file(), "r", encoding="utf-8") as f:
+            with open(self._requests_file(), "r", encoding="utf-8-sig") as f:
                 data = json.load(f)
         except Exception:
             data = None
@@ -2576,7 +2576,7 @@ class OneBotAdapter(BasePlatformAdapter):
         return resp.get("data") or {}
 
     async def get_chat_info(self, chat_id: str) -> dict[str, Any]:
-        kind, target = _split_chat_id(chat_id)
+        kind, _target = _split_chat_id(chat_id)
         return {"name": chat_id, "type": "group" if kind == "group" else "dm"}
 
     async def send_typing(self, chat_id: str, metadata=None) -> None:
@@ -3006,7 +3006,6 @@ async def _standalone_send(
 
         # 2. Media files (voice / image / document) — entries are
         # (path, is_voice) tuples per the Hermes media_files contract.
-        sent_any_media = False
         for mpath in media_files or []:
             if isinstance(mpath, (tuple, list)):
                 p = str(mpath[0]) if len(mpath) > 0 else ""
@@ -3034,7 +3033,6 @@ async def _standalone_send(
             else:
                 cq = f"[CQ:file,file={target}]"
             await _post(api, {key: target_int, "message": cq})
-            sent_any_media = True
 
         return {"success": True, "message_id": str(int(time.time() * 1000))}
     except Exception as e:

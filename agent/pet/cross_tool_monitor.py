@@ -111,14 +111,14 @@ def detect_agent_running(
                 # Windows: tasklist /FI "IMAGENAME eq <exe>.exe"
                 result = subprocess.run(
                     ["tasklist", "/FI", f"IMAGENAME eq {exe_name}.exe"],
-                    capture_output=True, text=True, timeout=5,
+                    capture_output=True, text=True, timeout=5, check=False,
                 )
                 output = result.stdout
             else:
                 # Unix/macOS: ps aux | grep <exe>
                 result = subprocess.run(
                     ["ps", "aux"],
-                    capture_output=True, text=True, timeout=5,
+                    capture_output=True, text=True, timeout=5, check=False,
                 )
                 output = result.stdout
 

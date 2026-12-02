@@ -48,7 +48,7 @@ def _run(tmp_path, *, chain):
         [sys.executable, "-c", textwrap.dedent(_DRIVER).format(
             register=textwrap.dedent(_REGISTER).format(path=str(dump), chain=chain)
         )],
-        capture_output=True, text=True, timeout=30,
+        capture_output=True, text=True, timeout=30, check=False,
     )
     return proc, (dump.read_text() if dump.exists() else "")
 

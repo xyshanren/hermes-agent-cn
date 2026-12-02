@@ -13,7 +13,8 @@ from hermes_agent.compat.paths import original_path
 
 # Master switch, honoured everywhere the ratchet runs (CI, `scripts/check`, the git hooks). It is
 # read from main, never from the branch under test, so a PR cannot relax its own check: CI reads
-# the merge commit's first parent; local runs read `origin/main` (falling back to the merge-base).
+# the merge commit's first parent; local runs read the mainline tip (`origin/cn` on the CN fork,
+# `origin/main` upstream; falling back to the merge-base).
 # A flip reaches an open PR on its next CI run (a re-run reuses the old merge commit). "blocking": findings fail;
 # "advisory": findings print, the run passes; "off": the ratchet is skipped. Flip it with a
 # one-line commit to main; a single rule can instead be demoted with ``blocking=False`` below.

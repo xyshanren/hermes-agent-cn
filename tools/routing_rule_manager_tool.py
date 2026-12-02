@@ -130,7 +130,7 @@ def _find_pending_patch(patch_id: str) -> Optional[Path]:
         if not path.name.endswith(".json") or path.name.startswith("."):
             continue
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
         except (OSError, json.JSONDecodeError):
             # A half-written or corrupted pending file is not a
             # match — skip it. The user can clean up with a manual
@@ -404,7 +404,7 @@ def routing_rule_manage(
                 ensure_ascii=False,
             )
         try:
-            record = json.loads(pending_path.read_text(encoding="utf-8"))
+            record = json.loads(pending_path.read_text(encoding="utf-8-sig"))
         except (OSError, json.JSONDecodeError) as exc:
             return json.dumps(
                 {

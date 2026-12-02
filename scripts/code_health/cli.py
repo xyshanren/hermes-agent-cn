@@ -142,9 +142,11 @@ def main(argv: list[str] | None = None) -> int:
             return run(repo, gitio.resolve_rev(repo, args.base), head, as_json=args.json)
         # Locally the base is the merge-base, which lags main; the switch comes from the main tip
         # so a flip on main reaches a branch without a rebase. The head never supplies it.
+        # CN fork: the mainline tip is origin/cn, tried first (origin/main is the upstream one).
         tip = gitio.commit_or_none(repo, args.head) if args.head else None
         base = gitio.default_base(repo, tip or "HEAD")
-        switch_rev = gitio.commit_or_none(repo, "origin/main") or base
+        switch_rev = (gitio.commit_or_none(repo, "origin/cn")
+                      or gitio.commit_or_none(repo, "origin/main") or base)
         return run(repo, base, head, as_json=args.json, switch_rev=switch_rev)
     except RuntimeError as exc:
         print(f"code health: {exc}", file=sys.stderr)

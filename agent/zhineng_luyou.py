@@ -162,7 +162,7 @@ class ModelTier(Enum):
     NONE = "none"           # 无可用的模型
 
     # 向后兼容
-    OLLAMA = "local"        # 废弃，等同于 LOCAL
+    OLLAMA = LOCAL          # 废弃别名，等同于 LOCAL（枚举别名：遍历成员时不出现）
 
 
 class TaskComplexity(Enum):
@@ -392,7 +392,7 @@ def _estimate_capability(params_b: int, context_length: int,
     if supports_tools:
         base += 0.5
 
-    return max(1, min(10, int(round(base))))
+    return max(1, min(10, round(base)))
 
 
 # -- 后端探测 ----------------------------------------------------------------
@@ -1022,7 +1022,7 @@ class SmartRouter:
             if req and self.cost_mode in (COST_STRATEGY_BALANCED, COST_STRATEGY_QUALITY):
                 info = self._get_model_cost_info(pid, mid)
                 if info:
-                    _inp, _out, ctx, vis = info
+                    _inp, _out, _ctx, vis = info
                     # 视觉任务: 跳过无视觉支持的
                     if req.needs_vision and not vis:
                         capability_match = False
@@ -1500,7 +1500,7 @@ class SmartRouter:
                     return
 
             line_count = 0
-            with open(log_path, "r", encoding="utf-8", errors="replace") as f:
+            with open(log_path, "r", encoding="utf-8-sig", errors="replace") as f:
                 for _ in f:
                     line_count += 1
 
@@ -1508,7 +1508,7 @@ class SmartRouter:
                 return
 
             # Read and keep last N lines
-            with open(log_path, "r", encoding="utf-8", errors="replace") as f:
+            with open(log_path, "r", encoding="utf-8-sig", errors="replace") as f:
                 lines = f.readlines()
             lines = lines[-ROUTE_LOG_TRUNCATE_TO:]
             with open(log_path, "w", encoding="utf-8") as f:

@@ -301,7 +301,7 @@ def main() -> int:
         return 0
     if not args.candidates:
         ap.error("--candidates or --local is required")
-    candidates = json.loads(args.candidates.read_text(encoding="utf-8"))
+    candidates = json.loads(args.candidates.read_text(encoding="utf-8-sig"))
     return build(candidates, args.out)
 
 

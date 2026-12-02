@@ -47,7 +47,7 @@ def _load_patch_records(directory: Path) -> list:
         if not path.name.endswith(".json") or path.name.startswith("."):
             continue
         try:
-            rec = json.loads(path.read_text(encoding="utf-8"))
+            rec = json.loads(path.read_text(encoding="utf-8-sig"))
         except (OSError, json.JSONDecodeError):
             continue
         records.append(rec)
@@ -144,7 +144,7 @@ def _action_show(args) -> None:
         return
     path = _find_pending_patch(patch_id)
     if path is not None:
-        rec = json.loads(path.read_text(encoding="utf-8"))
+        rec = json.loads(path.read_text(encoding="utf-8-sig"))
         print(f"\npatch_id:          {rec.get('patch_id', '?')}")
         print("status:            pending")
         print(f"rule_id:           {rec.get('rule_id', '?')}")
@@ -165,7 +165,7 @@ def _action_show(args) -> None:
     if applied_dir.exists():
         for cand in sorted(applied_dir.iterdir()):
             try:
-                rec = json.loads(cand.read_text(encoding="utf-8"))
+                rec = json.loads(cand.read_text(encoding="utf-8-sig"))
             except (OSError, json.JSONDecodeError):
                 continue
             if rec.get("patch_id") == patch_id:

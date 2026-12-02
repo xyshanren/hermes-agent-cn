@@ -50,12 +50,18 @@ def commit_or_none(repo: Path, rev: str) -> str | None:
 
 
 def default_base(repo: Path, tip: str = "HEAD") -> str:
-    """Merge-base of ``tip`` with origin/main (local runs); CI passes ``--base`` explicitly."""
-    for ref in ("origin/main", "main"):
+    """Merge-base of ``tip`` with the local mainline (local runs); CI passes ``--base`` explicitly.
+
+    CN fork: the mainline branch is ``cn`` (its remote ``origin/cn``), so it is tried first —
+    ``origin/main`` here is the UPSTREAM mainline, and merging against it would judge the whole
+    CN tree as newly written code. Upstream clones have no ``origin/cn`` and fall through
+    unchanged.
+    """
+    for ref in ("origin/cn", "origin/main", "main"):
         out = git(repo, "merge-base", tip, ref, check=False).strip()
         if out:
             return out
-    raise RuntimeError("no merge-base with origin/main or main; pass --base")
+    raise RuntimeError("no merge-base with origin/cn, origin/main or main; pass --base")
 
 
 @dataclass(frozen=True)

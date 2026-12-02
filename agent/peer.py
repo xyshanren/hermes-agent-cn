@@ -125,7 +125,7 @@ def peer_list(args: Optional[dict] = None, **_: Any) -> str:
         chat_path = peers_root / p / "chat.jsonl"
         msg_count = 0
         if chat_path.exists():
-            with open(chat_path, "r", encoding="utf-8") as f:
+            with open(chat_path, "r", encoding="utf-8-sig") as f:
                 msg_count = sum(1 for _ in f)
         lines.append(f"  - {p} ({msg_count} messages in chat history)")
     return "\n".join(lines)
@@ -145,7 +145,7 @@ def peer_history(args: dict, **_: Any) -> str:
         return f"No chat history for peer {peer_name!r} (0 ~/.hermes/peers/{peer_name}/chat.jsonl)."
 
     lines = [f"Chat history for {peer_name!r}:"]
-    with open(chat_path, "r", encoding="utf-8") as f:
+    with open(chat_path, "r", encoding="utf-8-sig") as f:
         for i, line in enumerate(f, 1):
             try:
                 entry = json.loads(line)

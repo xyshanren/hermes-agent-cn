@@ -218,7 +218,12 @@ From the repository root, `just tui` runs the same watch mode.
 
 Python tests: `tests/tui_gateway/` via `scripts/run_tests.sh`. TS tests: vitest in `ui-tui`. A
 Python test that asserts about `package.json` / `.ts` sources will not run on a JS-only PR — keep
-JS-side assertions in vitest (root testing rules). Root TypeScript style rules apply.
+JS-side assertions in vitest (root testing rules).
 
-Related: `web/AGENTS.md` (dashboard embeds this TUI over a PTY), `apps/desktop/AGENTS.md` (own
-renderer on the same backend).
+## TypeScript style rules
+
+Applies to `ui-tui/` (and to the desktop renderer where one exists): feature-owned nanostores
+over threaded state, thin route roots, narrow hooks and colocated action modules, `interface` for
+props and shared shapes, table-driven dispatch over condition ladders.
+
+Related: `web/AGENTS.md` (dashboard embeds this TUI over a PTY).

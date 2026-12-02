@@ -248,7 +248,7 @@ operations stay admin-only. The adapter enforces its own access policy
 Enforcement points:
 
 - member group messages get a `[受限用户:仅问答]` text prefix so the agent applies the soft restriction (quick Q&A only, no file/terminal/config/HA/cross-platform/cron actions; declared in the platform hint)
-- member slash commands (`/new`, `/model`, `/help`, …) are dropped before a `MessageEvent` is constructed; path-like text (`/tmp/x`) is not affected
+- member slash commands (`/new`, `/model`, `/help`, …) are dropped before a `MessageEvent` is constructed; path-like text (`/etc/x`) is not affected
 - member DMs are rejected
 - outbound replies to member chats are scanned against sensitive-intent keywords and logged with a WARNING (audit, not hard blocking)
 

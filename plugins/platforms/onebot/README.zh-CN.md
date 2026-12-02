@@ -228,7 +228,7 @@ base64 内嵌上报的大于 4 MiB 的帧会被拒收。生产传图以 URL（Na
 执行点：
 
 - member 群消息加 `[受限用户:仅问答]` 文本前缀，让 agent 套用软限制（只做快速问答/看图/群总结；不做文件/终端/配置/HA/跨平台/cron；已在平台提示里声明）
-- member 斜杠命令（`/new`、`/model`、`/help` 等）在构造 `MessageEvent` 前被丢弃；路径样文本（`/tmp/x`）不受影响
+- member 斜杠命令（`/new`、`/model`、`/help` 等）在构造 `MessageEvent` 前被丢弃；路径样文本（`/etc/x`）不受影响
 - member 私聊被拒
 - 发给 member 的出站回复按敏感意图关键词扫描并打 WARNING 日志（审计，非硬拦截）
 

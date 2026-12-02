@@ -68,6 +68,7 @@
    - `grep -rn 'hermes webhook' hermes_cli/` (0 命中 = 0 冲突)
    - `grep -rn 'webhook_subscriptions' hermes_cli/` (0 命中)
    - 读 `hermes_cli/middleware.py` (确认 middleware observer hook 边界)
+<!-- no-tmp: ok — 历史深潜归档: 当时操作记录原文, /tmp 是那次 cherry-pick 的临时落点 -->
 2. **cherry-pick dabe3c34c** (用 `git show dabe3c34c -- <file> > /tmp/file.patch` + `git apply`):
    - `hermes_cli/webhook.py` 全新 (0 split bug 风险)
    - `gateway/platforms/webhook.py` adapter 改 (跟 CN 现有 webhook platform 部分叠加, 1:1 兼容)

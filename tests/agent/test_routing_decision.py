@@ -377,7 +377,7 @@ class TestMathHelpersAreSound:
     def test_nan_compare_works(self):
         # Used in set_cost to detect NaN inputs; pin the contract here so
         # refactors don't silently break the check.
-        assert math.nan != math.nan  # NaN is never equal to itself
+        assert math.nan != math.nan  # noqa: PLW0177 -- the NaN inequality contract itself is the thing under test
         assert math.isnan(math.nan)
 
 

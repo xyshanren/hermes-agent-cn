@@ -89,7 +89,7 @@ def _read_all_pending() -> list[dict[str, Any]]:
         if not entry.is_file() or entry.suffix != ".json":
             continue
         try:
-            records.append(json.loads(entry.read_text(encoding="utf-8")))
+            records.append(json.loads(entry.read_text(encoding="utf-8-sig")))
         except (OSError, ValueError) as exc:
             # Defensive: a single corrupt record must not crash the
             # review. The curator's own scan is similarly tolerant.

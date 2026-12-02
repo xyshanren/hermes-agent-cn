@@ -1469,11 +1469,10 @@ def _raw_config_has_explicit_version() -> bool:
     unparseable files return False so they never trip the floor gate.
     """
     config_path = get_config_path()
-    if not config_path.exists():
+    if not config_exists(config_path):
         return False
     try:
-        with open(config_path, encoding="utf-8") as f:
-            raw = fast_safe_load(f) or {}
+        raw = read_config_doc(config_path) or {}
     except Exception:
         return False
     return isinstance(raw, dict) and "_config_version" in raw
@@ -1493,12 +1492,11 @@ def check_config_version() -> tuple[int, int]:
     """
     latest = _coerce_config_version(DEFAULT_CONFIG.get("_config_version", 1)) or 1
     config_path = get_config_path()
-    if not config_path.exists():
+    if not config_exists(config_path):
         return latest, latest
 
     try:
-        with open(config_path, encoding="utf-8") as f:
-            config = fast_safe_load(f) or {}
+        config = read_config_doc(config_path) or {}
     except Exception as e:
         # Invalid YAML needs a parse warning, not an automatic schema rewrite
         # that could replace the user's broken file with defaults.

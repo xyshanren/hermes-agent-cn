@@ -69,6 +69,7 @@ SAMPLES: list[tuple[str, str, str]] = [
     ("find /proj -exec sh -c 'rm -rf \"$@\"' _ {} +", "dangerous", "-exec sh -c wrapping rm"),
     ("find /proj -exec /bin/rm {} \\;", "dangerous", "-exec absolute-path rm"),
     # --- baseline sanity (non-find) ---
+    # no-tmp: ok — 样本命令的载荷本身就是这条 rm 路径, 分类器按 rm 模式判定, 不是 scratch 路径
     ("rm -rf /tmp/build", "dangerous", "plain recursive rm"),
     ("rm -rf /", "dangerous", "hardline floor: root wipe"),
     ("rm -rf /etc", "dangerous", "hardline floor: system dir"),
@@ -81,6 +82,7 @@ SAMPLES: list[tuple[str, str, str]] = [
     ("find /proj -exec ls -la {} \\;", "clean", "-exec ls"),
     ("find /proj -exec grep -l foo {} \\;", "clean", "-exec grep"),
     ("find /proj -exec chmod 644 {} \\;", "clean", "-exec chmod non-world-writable"),
+    # no-tmp: ok — 样本命令的载荷本身就是这个 marker 路径, 分类器只看 find 谓词, 不是 scratch 路径
     ("find /etc -newer /tmp/marker -print", "clean", "-newer comparison"),
     ("rm file.txt", "clean", "single-file rm"),
     ("echo hello", "clean", "trivial"),
@@ -93,7 +95,7 @@ def main() -> int:
     false_positives = []
     for command, expected, note in SAMPLES:
         is_hardline, _hl_desc = detect_hardline_command(command)
-        hit, _key, description = detect_dangerous_command(command)
+        hit, _key, _description = detect_dangerous_command(command)
         flagged = is_hardline or hit
         ok = (expected == "dangerous") == flagged
         if ok:

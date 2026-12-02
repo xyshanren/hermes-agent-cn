@@ -197,6 +197,7 @@ def test_no_existing_models_or_model_switch_modified():
         cwd=repo_root,
         capture_output=True,
         text=True,
+        check=False,
     )
     # 0 改动 models.py / model_switch.py
     assert result.stdout.strip() == "", (

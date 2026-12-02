@@ -1,9 +1,8 @@
 # Hermes Agent - Development Guide
 
 This root file is a hub: what applies everywhere, then a routing table. Each area's `AGENTS.md`
-loads automatically when you work in that directory; read it before editing there.
-`python scripts/check` caps this file at 12k chars and every root-to-area chain at 30k: long form
-goes in `website/docs/developer-guide/`.
+loads automatically when you work in that directory. `python scripts/check` caps this file at 12k
+chars and every root-to-area chain at 30k: long form goes in `website/docs/developer-guide/`.
 
 **Never give up on the right solution.**
 
@@ -11,6 +10,7 @@ goes in `website/docs/developer-guide/`.
 
 > hermes-agent-cn 是 upstream hermes-agent 的 CN 本地化分支。
 > 哲学："本地化 + 做减法"——边界清晰 > 功能完备，差异放 CN 端 > 污染 upstream。
+> 全文（工程化操作清单 + 开发期工作文档清单）：`docs/cn-fork-strategy.md`。
 
 ### 同步上游的核心原则（2026-06-11 立）
 
@@ -25,32 +25,11 @@ goes in `website/docs/developer-guide/`.
 3. **可维护性比功能完备更重要** —— 拒绝是工程化动作不是态度
 4. **收敛边界，加速迭代** —— 边界固定后差异化才能跑起来
 
-### 工程化操作清单
-
-5. **Selective absorption** —— upstream 出新功能 ≠ 全盘接受
-   每次评估 4 选 1：adopt / reimplement / reject / defer
-   记录在 `docs/upstream-decisions.md`
-6. **Borrow approach, not copy** —— 直接 merge 冲突大时借鉴思路自己重写
-7. **0 改 upstream 是策略不是禁令** —— 能少改就少改，但真要改允许
-8. **每次偏离 upstream 都记录** —— what / why / when-to-delete 必填
-9. **Verify before adopt** —— upstream 新功能先隔离 branch 试
-10. **Sprint 收尾必 verify** —— 0 regression + .env 保护 + push + tag + cron（如适用）
-11. **跨 project 教训落 mavis agent memory** —— 不散在项目里
-
 ### 配套文档（项目级，权威）
 
 - `docs/upstream-decisions.md` —— upstream 评估决策滚动 log
 - `docs/cn-divergences.md` —— CN 端差异类别 audit
-
-### 配套工作文档（开发期，notes dir，**不进版本控制**）
-
-- `~/projects/hermes-agent-cn-notes/UPSTREAM_CLASSIFICATION_REPORT.md` —— 2026-06-11 2125 commit 分类原始数据
-- `~/projects/hermes-agent-cn-notes/merge-plan-v*/` —— 各版本合入计划
-- `~/projects/hermes-agent-cn-notes/POSTMORTEM_*.md` —— postmortem
-- `~/projects/hermes-agent-cn-notes/ROADMAP.md` / `freeze/` / `research/` —— 阶段文档
-- `~/projects/hermes-agent-cn-notes/cross-pollination/` —— sprint retrospect / candidate pool / sparks
-
-任何时候觉得某份 working doc 应该"沉淀"成项目级 doc，promote 到 `docs/`。
+- `docs/cn-fork-strategy.md` —— 本节全文 + 工程化操作清单 + 工作文档清单
 
 ## What Hermes Is
 
@@ -69,14 +48,14 @@ Two invariants shape almost every design decision and are the lens for reviewing
   CLI command + skill, a service-gated tool, or a plugin — not as core surface.
 
 A change to the stock system prompt or `tools[]` fails `tests/ci/test_prompt_surface.py` until
-`scripts/ci/prompt_surface.py render` is committed with it, and that snapshot
-(`tests/fixtures/prompt_surface/`) needs a hermes-agent-core approval to merge.
+`scripts/ci/prompt_surface.py render` is committed with it (the snapshot
+`tests/fixtures/prompt_surface/` needs a hermes-agent-core approval to merge).
 
 ## Contribution rubric
 
-The project's intent layer, for contributors and for the triage sweeper (which may only close on
+The project's intent layer, for contributors and for the triage sweeper (close only on
 `implemented_on_main`, `cannot_reproduce` or `incoherent`; taste-based closes are a maintainer's
-call, and when in doubt a PR stays open). Long form with examples:
+call). Long form with examples:
 `website/docs/developer-guide/contributing.md` § Contribution rubric.
 
 **Wanted:** real bug fixes (repro on `main`, the exact line, the whole class incl. sibling paths);
@@ -93,8 +72,9 @@ change-detector tests; plugins that touch core files; third-party products in th
 standalone plugin repo).
 
 **Before you call it a bug,** verify the claim AND the intent (`git log -p -S "<symbol>"`): the
-isolation is often the design (profiles are islands on purpose), an absence can be load-bearing,
-and a fix that cannot point to the line where the bug manifests has an unverified premise.
+isolation is often the design, an absence can be load-bearing, and a fix that cannot point to the
+line where the bug manifests has an unverified premise
+(`website/docs/developer-guide/contributing.md` § Before you call it a bug).
 
 **Security:** `SECURITY.md` is the scope authority. A §3.1 finding goes private (GitHub Security
 Advisories or security@nousresearch.com), never into a public issue, PR, commit or comment; §3.2
@@ -110,11 +90,10 @@ otherwise).
 `source ./activate` (`activate.fish`, `activate.ps1`) provisions and activates the PM environment; pick an isolated `HERMES_HOME`/`HERMES_RUNTIME_DIR` first
 (`website/docs/reference/package-management.md#developer-workflow`). Tests need the separate test
 environment in `CONTRIBUTING.md`. **`python scripts/check`** (`just check`) runs every blocking
-lint check CI runs, with CI's pinned tools; `--install-hook pre-push` runs it on every push (re-run
-after pulling to refresh the hook). `just` lists every developer command (lefthook calls the same
-recipes); a new command is a `scripts/` file plus a recipe. The `HX0xx`/`PS-P0x` rules and their
-fixes are in `scripts/code_health/config.py`; `# noqa` does not waive a finding,
-`# health: allow <RULE> -- <why>` does.
+lint check CI runs, with CI's pinned tools; `--install-hook pre-push` runs it on every push. `just`
+lists every developer command; a new command is a `scripts/` file plus a recipe. The
+`HX0xx`/`PS-P0x` rules and their fixes are in `scripts/code_health/config.py`; `# noqa` does not
+waive a finding, `# health: allow <RULE> -- <why>` does.
 
 ## Project Structure
 
@@ -138,14 +117,9 @@ all profile-aware via `get_hermes_home()`.
 
 ### Packages and Python shape
 
-A topic that outgrows its file becomes a folder: `<stem>/__init__.py` is the **facade** (its
-docstring names each module's job, `__all__` is the surface, PEP 562 `__getattr__` only for a
-measured startup cost or import hazard it names; no behaviour; `tools/connectors/` is the model),
-`<stem>/<topic>.py` holds the code. Flat `<stem>_<topic>.py` siblings (`gateway/run.py`,
-`tools/mcp_tool.py`) stay until touched; add none unless an area AGENTS.md still prescribes one
-(`tui_gateway` RPC methods, `tools/` backends). A family folder keeps its ABC/Protocol, one module
-per variant and a name → variant table (`tools/environments/`, its table still in
-`terminal_tool_backends.py`). Tool folders register from `tool.py`; tests mirror folders.
+A topic that outgrew its file becomes a folder: `<stem>/__init__.py` is the **facade**, and
+`<stem>/<topic>.py` holds the code (long form: `website/docs/developer-guide/codebase-ownership.md`
+§ Package and Python shape).
 
 - **Find code by topic:** `search_files` for `def name` in `<stem>/` and `<stem>_*.py`, not the facade.
 - **Imports go at module top:** topic modules import one another, never the facade; a cycle means
@@ -178,10 +152,8 @@ per variant and a name → variant table (`tools/environments/`, its table still
 - **Dependencies carry upper bounds** (`>=floor,<next_major`; git URLs and Actions pinned to a SHA);
   after editing `pyproject.toml` run `hermes pm lock` and commit `uv.lock`; never mutate a Hermes
   environment with raw pip/uv.
-- **TypeScript (desktop, TUI):** feature-owned nanostores over threaded state, thin route roots,
-  narrow hooks and colocated action modules, `interface` for props and shared shapes, table-driven
-  dispatch over condition ladders; desktop keeps routes in `src/app`, atoms in `src/store`, pure
-  helpers in `src/lib`.
+- **TypeScript (TUI):** feature-owned nanostores over threaded state, thin route roots, narrow
+  hooks and colocated action modules (`tui_gateway/AGENTS.md` § TypeScript style rules).
 - **Don't add core/plugin crossings:** core never imports a specific bundled plugin, and plugins
   use only the published plugin API (`hermes_cli/data/plugin_api.json`, `ctx`). Existing crossings
   are baselined; `scripts/boundary_lint.py` fails the test suite (not `scripts/check`) on new ones.
@@ -205,7 +177,7 @@ per variant and a name → variant table (`tools/environments/`, its table still
 | `plugin-catalog/` | `plugin-catalog/README.md` | catalog admission rules (mirrored in the developer guide; keep identical) |
 | `tui_gateway/`, `ui-tui/` | `tui_gateway/AGENTS.md` | process model, JSON-RPC transport, slash flow |
 | `web/`, `hermes_cli/web_routers/` | `web/AGENTS.md` | dashboard embeds the real TUI |
-| `apps/desktop/` | `apps/desktop/AGENTS.md`, `apps/desktop/src/AGENTS.md` | state authority, gateway backend contract, slash palette, Bot Mode |
+| `apps/shared/` | `website/docs/developer-guide/shared-bundle-builds.md` | shared client/server contracts (gateway contract, protocol types) |
 | `skills/`, `optional-skills/`, `agent/curator*.py` | `skills/AGENTS.md` | frontmatter, authoring standards, curator |
 | `cron/`, kanban | `cron/AGENTS.md` | scheduler invariants, job fields, kanban dispatcher |
 | `tests/` | `tests/AGENTS.md` | runner, placement, OS markers, `wine2e`, banned test shapes |

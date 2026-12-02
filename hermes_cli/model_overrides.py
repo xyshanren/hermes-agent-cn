@@ -47,21 +47,22 @@ def _load_user_model_overrides() -> dict[str, dict[str, Any]]:
 
     hermes_home = Path(os.environ.get("HERMES_HOME", str(Path.home() / ".hermes")))
     config_path = hermes_home / "config.yaml"
-    if not config_path.exists():
-        return {}
 
     try:
-        # upstream 删掉了 pyyaml 依赖; 走仓库共享的 ruamel 封装 (YAML 1.1 policy),
-        # API 与 pyyaml 的 safe_load / YAMLError 一致.
-        import hermes_yaml as yaml
+        # upstream 删掉了 pyyaml 依赖; hermes_yaml 仅为 YAMLError 类型引用保留,
+        # 读取一律走 config_backend (config.yaml 只能经 backend 读).
+        import hermes_yaml
     except ImportError:
         # yaml 不是硬依赖 (CN 端 minimal install 可能没装), silently 0 加载
         return {}
+    from hermes_cli.config_backend import config_exists, read_config_doc
+
+    if not config_exists(config_path):
+        return {}
 
     try:
-        with open(config_path, "r", encoding="utf-8") as f:
-            data = yaml.safe_load(f) or {}
-    except (OSError, yaml.YAMLError) as exc:
+        data = read_config_doc(config_path) or {}
+    except (OSError, hermes_yaml.YAMLError) as exc:
         logger.warning("model_overrides: failed to load %s: %s", config_path, exc)
         return {}
 

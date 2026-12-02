@@ -778,7 +778,7 @@ from hermes_cli.main_dashboard import (  # frozen updater surface: update_cmd*.p
     _respawn_dashboard_processes,
 )
 from hermes_cli.main_routing_patches import cmd_routing_patches
-from hermes_cli.main_routing_patches import _fmt_unix as _fmt_unix  # re-export: CN import surface
+from hermes_cli.main_routing_patches import _fmt_unix as _fmt_unix  # noqa: PLC0414 -- the self-alias is load-bearing: deliberate CN re-export consumed by tests/test_routing_patches_cli.py
 from hermes_cli.main_provider_setup import (
     _GENERIC_API_KEY_PROVIDERS,
     _aux_config_menu,

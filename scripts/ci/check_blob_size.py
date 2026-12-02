@@ -74,15 +74,20 @@ def _git(repo: Path, *args: str, check: bool = True) -> str:
 
 
 def default_base(repo: Path, head: str | None) -> str:
-    """Merge-base of the judged commit (HEAD for a tree or the working tree) with origin/main."""
+    """Merge-base of the judged commit (HEAD for a tree or the working tree) with the mainline.
+
+    CN fork: the mainline is ``cn`` (remote ``origin/cn``), tried first — ``origin/main`` is the
+    UPSTREAM mainline, and every CN-owned blob would read as newly added. Upstream clones have no
+    ``origin/cn`` and fall through unchanged.
+    """
     tip = "HEAD"
     if head and _git(repo, "rev-parse", "--verify", "--quiet", f"{head}^{{commit}}", check=False).strip():
         tip = head
-    for ref in ("origin/main", "main"):
+    for ref in ("origin/cn", "origin/main", "main"):
         out = _git(repo, "merge-base", tip, ref, check=False).strip()
         if out:
             return out
-    raise GitError("no merge-base with origin/main or main; pass --base")
+    raise GitError("no merge-base with origin/cn, origin/main or main; pass --base")
 
 
 def _parse_raw(out: str) -> list[Change]:

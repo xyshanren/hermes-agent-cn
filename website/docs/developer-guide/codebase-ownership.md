@@ -32,3 +32,17 @@ A few conventions that fall out of this map:
 - **Changes should stay inside their subsystem.** A plugin that needs to edit core files is a design smell — widen the generic plugin surface instead (see the contribution rubric in the repository's `AGENTS.md`).
 - **Run the mirror test directory for every source directory you touch.** A change to `plugins/platforms/telegram/` needs `tests/plugins/platforms/` green, not just the test file you happened to think of.
 - **When two subsystems are involved, the narrower one owns the change.** Prefer a fix in an adapter or plugin over a branch in the agent core; the core is a narrow waist, and every addition there is paid for on every API call.
+
+## Package and Python shape
+
+The root `AGENTS.md` keeps the rules that bind every edit; the folder/facade conventions behind
+them live here.
+
+A topic that outgrew its file becomes a folder: `<stem>/__init__.py` is the **facade** (its
+docstring names each module's job, `__all__` is the surface, PEP 562 `__getattr__` only for a
+measured startup cost or import hazard it names; no behaviour; `tools/connectors/` is the model),
+`<stem>/<topic>.py` holds the code. Flat `<stem>_<topic>.py` siblings (`gateway/run.py`,
+`tools/mcp_tool.py`) stay until touched; add none unless an area AGENTS.md still prescribes one
+(`tui_gateway` RPC methods, `tools/` backends). A family folder keeps its ABC/Protocol, one module
+per variant and a name → variant table (`tools/environments/`, its table still in
+`terminal_tool_backends.py`). Tool folders register from `tool.py`; tests mirror folders.

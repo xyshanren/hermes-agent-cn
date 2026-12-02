@@ -389,7 +389,7 @@ def _cleanup_env() -> list[str]:
         if not env_path.exists():
             return changes
 
-        lines = env_path.read_text(encoding="utf-8").splitlines()
+        lines = env_path.read_text(encoding="utf-8-sig").splitlines()
         new_lines: list[str] = []
         seen_keys: set[str] = set()
         duplicate_keys: set[str] = set()
@@ -419,15 +419,12 @@ def _cleanup_env() -> list[str]:
                 last_idx = key_line_indices[key]
                 # 找到之前出现的该 KEY 的行并删除
                 new_lines2: list[str] = []
-                remove_next = False
                 for idx, line in enumerate(new_lines):
                     if idx == last_idx:
-                        remove_next = False
                         new_lines2.append(line)
                         continue
                     stripped = line.strip()
                     if "=" in stripped and stripped.split("=", 1)[0].strip() == key and idx < last_idx:
-                        remove_next = True
                         changes.append(f"删除重复 KEY: {key} (保留第 {last_idx} 行)")
                         continue
                     new_lines2.append(line)

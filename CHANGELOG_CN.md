@@ -45,7 +45,7 @@
 
 **注意**: 此阶段完整记录未归档（太老，cn.11 之前 git 历史可查）。如需重建可执行：
 ```bash
-git show 7fab46364:CHANGELOG_CN.md > /tmp/CHANGELOG_CN_pre_v015.md
+git show 7fab46364:CHANGELOG_CN.md > "$(mktemp -d)/CHANGELOG_CN_pre_v015.md"
 ```
 
 ---

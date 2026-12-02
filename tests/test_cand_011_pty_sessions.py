@@ -64,7 +64,7 @@ def test_cand_011_3_pty_session_ringbuffer_live():
     assert result["session_id"] == "rb-1"
     assert result["buffer_size"] == 3
     # capacity bound
-    rb_cap = pty_session_ringbuffer("rb-2", capacity=2)
+    pty_session_ringbuffer("rb-2", capacity=2)
     pty_session_ringbuffer("rb-2", line="a")
     pty_session_ringbuffer("rb-2", line="b")
     pty_session_ringbuffer("rb-2", line="c")  # 超出 capacity

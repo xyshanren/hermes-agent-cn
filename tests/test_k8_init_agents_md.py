@@ -103,7 +103,7 @@ def test_init_agents_md_does_not_overwrite_existing(tmp_path):
     existing = tmp_path / "AGENTS.md"
     existing.write_text("# EXISTING CONTENT, do not overwrite", encoding="utf-8")
 
-    agents_path, created = init_agents_md(tmp_path)
+    _agents_path, created = init_agents_md(tmp_path)
 
     assert created is False, "init_agents_md should NOT overwrite by default"
     assert existing.read_text(encoding="utf-8") == "# EXISTING CONTENT, do not overwrite", (

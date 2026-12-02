@@ -68,7 +68,7 @@ def synthetic_training_data_corpus_load(corpus_path: str = "",
     p = Path(corpus_path) if corpus_path else None
     if p and p.exists() and p.is_file():
         try:
-            with p.open("r", encoding="utf-8") as f:
+            with p.open("r", encoding="utf-8-sig") as f:
                 for i, line in enumerate(f):
                     if i >= max_lines:
                         break

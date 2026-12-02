@@ -117,7 +117,7 @@ def _emoji_bitmap(ch: str, target_h: int):
         w, h = img.size
         if h <= 0:
             return None
-        nw = max(1, int(round(w * target_h / h)))
+        nw = max(1, round(w * target_h / h))
         resized = img.resize((nw, target_h), Image.LANCZOS)
         result = (resized, nw, target_h)
     except Exception:
@@ -332,8 +332,8 @@ def _draw_runs(draw, xy, text, chain, fill, skip_emoji=False):
                 continue
             bm = _emoji_bitmap(ch, chain[0][0].size)
             if bm:
-                img, nw, nh = bm
-                draw._image.paste(img, (int(round(x)), int(round(y))), img)
+                img, nw, _nh = bm
+                draw._image.paste(img, (round(x), round(y)), img)
                 x += nw
                 i += 1
                 continue
@@ -646,7 +646,7 @@ class TableElement(MarkdownElement):
         return col_widths, row_h, cell_lines, n_cols
 
     def calculate_height(self, image_width, font_size, chain):
-        _, row_h, cell_lines, _ = self._layout(image_width, font_size, chain)
+        _, _row_h, cell_lines, _ = self._layout(image_width, font_size, chain)
         # 每行按最大单元格行数计算（行距 font_size+10 容纳 inline code 胶囊）
         total = 0
         for ri in range(len(cell_lines)):
@@ -835,8 +835,8 @@ def _draw_code_text(draw, x, y, text, chain, mono, fill):
         if _is_emoji(ch):
             bm = _emoji_bitmap(ch, code_size)
             if bm:
-                img, nw, nh = bm
-                draw._image.paste(img, (int(round(x)), int(round(y)) + cjk_dy), img)
+                img, nw, _nh = bm
+                draw._image.paste(img, (round(x), round(y) + cjk_dy), img)
                 x += nw
                 i += 1
                 continue
