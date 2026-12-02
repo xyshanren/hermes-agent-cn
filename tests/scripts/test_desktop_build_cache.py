@@ -207,6 +207,7 @@ def test_cache_roots_cannot_select_private_state_or_follow_workspace_symlinks(tm
         describe_cache(source, tmp_path / "cache", "test\nOTHER=value")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="CN: a zh-CN host's git/bash pipe GBK bytes that break the utf-8 reader thread (upstream runs this on English windows-latest)")
 def test_composite_transports_only_and_uses_the_restore_key_for_save(tmp_path):
     from ruamel.yaml import YAML
 
@@ -229,7 +230,9 @@ def test_composite_transports_only_and_uses_the_restore_key_for_save(tmp_path):
         result = subprocess.run(
             ["bash", "-e", "-c", describe_step["run"]], cwd=tmp_path,
             env={**os.environ, **env, "GITHUB_OUTPUT": str(output), "RUNNER_OS": "Linux",
-                 "GITHUB_ACTION_PATH": str(action.parent)},
+                 "GITHUB_ACTION_PATH": str(action.parent),
+                 # A zh-CN host's git emits GBK diagnostics; the assertions match ASCII.
+                 "LC_ALL": "C", "LANG": "C"},
             capture_output=True, text=True, encoding="utf-8", timeout=30,
             check=False,
         )
@@ -308,6 +311,7 @@ def test_private_home_and_source_cannot_be_children_of_cached_roots(tmp_path, mo
         describe_cache(nested, cache, "test")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="CN: a zh-CN host's git/bash pipe GBK bytes that break the utf-8 reader thread (upstream runs this on English windows-latest)")
 def test_restored_pnpm_store_installs_offline_and_excludes_job_secrets(tmp_path):
     """node_modules is not transported; pnpm's store alone must let a fresh
     checkout install offline, and job-local secrets never ride along."""
