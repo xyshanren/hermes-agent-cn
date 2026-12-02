@@ -670,6 +670,36 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 |---|---|---|---|
 | K-81 | scripts/check 基线归零（ruff / footguns / config-readers / health / blob-size / no-tmp / agents-md 七项） | CN 分支 scripts/check 自 bump 后全红；其中 health 与 blob-size 的失败根因是 upstream base 推导在 fork 拓扑下失真（假阳性），其余为 CN 自有代码存量债 | 基线约定失效或 CN 拓扑重回 upstream 单分支时 |
 
+---
+
+**运行时长尾清剿 + runner spawn 归因（2026-12-02，K-82）**：collection 面归零后（K-81 收尾批次），全树的**运行时**依赖面才暴露——测试能 import/collect，跑起来才撞上被裁的平台插件。
+
+**发现方法**：AST 扫描（`tests/**.py` 的 import / `importorskip` / 字符串补丁目标）+ 26 文件批次实测（collection 干净 → 运行期 108 failed + 18 errors + 20 skip）。运行时面必须实测：AST 只给候选，真假看跑起来的行为。**首轮平台清单不全**（漏 whatsapp / mattermost / signal / simplex / email / bluebubbles / google_meet / photon）——补扫后又在 8 个文件里挖出第二批（whatsapp 桥接 5 文件 + mattermost/signal/simplex/email 各自 1），裁掉。
+
+**处置三原则（按 CN 同步原则）**：
+
+- **被裁剪的不合**（测试主体就是被裁平台）：整文件或整用例裁掉——telegram/discord/google_chat 专属文件 5 个（`test_telegram_channel_posts` / `test_discord_allow_bots_yaml_config` / `test_google_chat_setup_files_authz` / `test_telegram_approval_refusal_expired_query` / e2e `test_discord_adapter`）、whatsapp 桥接 5 文件（auth / auth_listeners / env_scrub / log_rotation / session_permissions）、mattermost / signal / simplex / email / bluebubbles / google_meet 各自 1、buzz/whatsapp/photon/irc 专属用例、telegram 传输 hold 机制 2 个（`_hold_inbound_event` / `_held_inbound_events` 是 PTB 插件机制，core 里根本不存在）、messaging-gated 网关 6 文件（`test_native_*` / `test_session_terminal_cwd_restart`——CN 无 telegram/discord 适配器，永久 skip）、e2e 平台契约整棵子树（24 文件 + `tests/fakes/platforms/` 7 文件，自洽无外部引用）。
+- **真需要才合**（被测行为属 CN 保留面，被裁平台只是载体）：换载体，覆盖不丢——新建 `tests/gateway/adapter_stub.py`（`StubMessagingAdapter`：`BasePlatformAdapter` 子类，base 的通用 `handle_message` + 记录 send/edit），6 个枢纽文件（authority_lane / fifo / stop_owner / progress_topics / platform_reconnect / wake_drain）由 discord/telegram 插件适配器换成本地 stub + CN 保留平台标签；outbound 媒体投递 6 个用例由 buzz 换 wecom（`_CHUNKED_ROUTES` 里唯一走 live-adapter 媒体路径的 CN 平台），文本异常用例换 feishu（无 standalone policy 的通用文本路径）；e2e `make_adapter` 换同一 stub → 上游唯一 e2e 文件 `test_platform_commands.py`（10 例 × 3 平台）从"结构性不可跑"变 26 例全绿。
+- **契约优先于载体**（被测面是通用契约）：按契约重写，不按平台异常重写——cron 队列闸门改用投递状态契约（`delivery_state` 的 none/uncertain/partial），PTB 异常类型不再进测试；secret_scope 的 matrix 守卫去掉后测的是 CN 保留的 `get_scoped_secret`（原先 3 例永久 skip）。
+
+**核心死分支（生产面，随测试清出）**：`gateway/run_adapters.py` 的 listener claim 只认 photon（core 里唯一知道 sidecar 端口的平台）——photon 在 CN 已彻底不存在（core 与插件皆无，只剩 merge 残留的 `plugins/platforms/photon/sidecar/.npmrc`，本批删除），该分支在 CN 不可达；`gateway/authz_mixin.py` 的 `whatsapp_unpaired` 同理。**两处生产码未动**（属减法账，见 `docs/cn-divergences.md`）。
+
+**顺带发现（生产面，非测试，挂账）**：CN 的平台展示档位由插件注册面提供（`PlatformEntry.display_tier`），而 CN 的保留平台**都不声明** `display_tier`；被裁平台（slack/telegram）连档位都没有，于是 `tool_progress` 等落回全局默认。`test_slack_unsupported_card_destination_does_not_degrade_to_text_progress` 的失败即由此而来（前提"slack tier 默认 off"在 CN 不成立），按"被裁剪的不合"裁掉；**CN 保留平台缺失档位声明导致其默认档与上游不一致，是另一笔生产面欠账**（本次未改生产码）。另：`messaging` extra 仍装着被裁平台 SDK（python-telegram-bot / discord.py / slack-bolt / slack-sdk），但它同时是 **aiohttp 的唯一来源**——CN 的 api_server（core）与 feishu/qqbot/wecom/weixin/onebot 都 import aiohttp，而 `pm/extras.py` 的 extra 锚点把 `messaging` 绑在 telegram（已裁）上 → **默认安装是否装得上 aiohttp 需单独核**（本批只报告，未改打包面）。
+
+**runner 体验（同一批）**：
+
+1. **Windows 上 bytecode 预热整条失效**：`compileall ... -- $(git ls-files '*.py')` 的 argv 超过 Windows 32 KB 上限 → "Argument list too long"，被 `|| true` 静默吞掉 → 每个 per-file 子进程自己编译。改法：`git ls-files -z | xargs -0`（分批过 argv 上限）；并加闸门——显式路径的开发循环不再预热（12k 文件 stat 6.6 s 纯税），全量与 CI 照旧。
+2. **spawn 固定开销不可见**：runner 的时间分布只给 P50/P90，看不出"每文件固定开销 × 文件数"占全队多少。新增归因行（最快文件 ≈ 地板）+ 非 Linux 平台提示（Windows 无 fork server，每文件全额付；Linux CI 用 `HERMES_TEST_FORKSERVER=1` 共享 pytest 导入）。实测 Windows 地板 ≈ 0.7 s/文件（裸解释器 0.07 + pytest 0.20 + conftest 0.10 + 被测模块自身 import ≈ 0.43），全队 8,196 文件 → 固定开销约 5,700 CPU-s。
+3. **duration 缓存治理**：键统一正斜杠（Windows 写的反斜杠键在 POSIX 侧永远匹配不上）、保存时剪除文件已不存在的条目（本机实测剪掉 763 条 / 12,477 s 死重，缓存 8,778 → 8,012）。
+4. **`--files-from` 指向已删文件时 runner 直接 traceback 崩溃**（counter 读文件时 FileNotFoundError）→ 改为清晰报错并 exit 2（与"命名不存在的路径"同款处理）。裁测试文件后 CI 的显式文件列表会踩到这条。
+5. **CI 侧**：e2e job 的 "messaging-gated gateway cases" 步骤所列 6 个文件本批裁掉 → 步骤删除；e2e job 的 `messaging` extra 保留（它还带着 aiohttp——api_server 与 CN 自有平台都要），注释改为说明其真实用途。
+
+**基线对照（本次改动是否引入新失败）**：`tests/gateway/` 全目录 1,624 文件跑下来 337 failed / 65 errors（135 文件红）；stash 掉本批改动后重跑同一批 127 个红文件 → **335 failed / 65 errors**，失败集合逐文件比对只差 1 个且复跑即绿（flake）→ **本批零新增失败**，那 135 个红文件是 CN 既有失败（另批专项）。本批自身的红：只有 `tests/test_hermes_logging.py` 的 7 例（Windows 文件锁噪声，既有基线）。
+
+| ID | 裁面 | what / why | when-to-delete |
+|---|---|---|---|
+| K-82 | 运行时长尾清剿（被裁平台的运行时依赖面）+ runner spawn 归因 / 预热修复 / 缓存治理 | collection 面归零后剩下的运行时面：测试能收集、跑起来才撞被裁平台；处置按"被裁剪的不合裁 / 真需要才合换载体 / 契约优先重写"三条 | CN 重新引入任一被裁海外平台，或上游把平台适配器移回 core |
+
 **既有失败挂账清零（2026-12-02 续，遗留两点修复）**：
 - **K-7/K-8 注册面被吞（真功能回归，第 3 例 bump 吞保留面）**：上游 v0.23.5 把 ACP slash 面收进 `acp_adapter/commands.py::_COMMANDS` 单表（dispatch = `getattr(self, f"_cmd_{cmd}")`），CN 的 `/init` `/diff` `/focus` 三条只剩 handler、注册条目被吞——命令 advertise 不到也 dispatch 不到（落回 LLM 当普通消息）。修复：`_COMMANDS` 补三条注册 + `_cmd_init` 的 `state.cwd`（str）转 Path（真实会话里原实现直接 TypeError，是第二个被吞点）；`tests/test_k7_context_diff_focus.py` / `tests/test_k8_init_agents_md.py` 的 7 个 source-reading 断言改写为行为契约（注册表 ↔ handler 一致性 + 经 `_handle_slash_command` 真跑 dispatch），17 例全绿——顺带符合 tests/AGENTS.md 的 source-reading 禁令。
 - **docs-drift 孤儿检查器复活**：`scripts/ci/check_docs_drift.py` 此前不在 scripts/check 也不在任何 workflow，且 root AGENTS.md 引用的 `tests/ci/test_docs_drift.py` 在 CN 树里不存在。修复：① `agent.cost_aware_fallback.*` 4 键补文档（configuration.md 新增 Cost-Aware Fallback 段）；② baseline 收缩 20 条陈留（`--update`）；③ 检查器真缺陷修——ROOT 入 sys.path 原来只在 config_leaves() 函数内做，独立跑（CI step 方式）时 `_yaml_paths` 先于插入 import `hermes_yaml` 直接崩；④ 新增 `tests/ci/test_docs_drift.py` 3 例（新未文档化 key / stale baseline / exit-0 契约），检查器自此进入测试车道。

@@ -4,7 +4,7 @@ Once a chat has a committed human turn, ``deliver_wake`` commits a Kanban wake t
 authority's FIFO (``admit_route_wake``) instead of the classic adapter path the sibling file covers.
 That FIFO's admission gate already refuses during a drain, re-checked inside the write; these pin it
 so both routes keep the same contract: a refused wake carries ``runtime_draining``, which the
-notifier retries, and nothing is half-admitted. Real GatewayRunner, DiscordAdapter and
+notifier retries, and nothing is half-admitted. Real GatewayRunner, a stub adapter and
 SessionAuthority over SQLite.
 """
 
@@ -25,23 +25,23 @@ class Hold:
 
 
 async def authority_route(monkeypatch, executed, hold=None):
-    from gateway.config import GatewayConfig, Platform, PlatformConfig
+    from gateway.config import GatewayConfig, Platform
     from gateway.platforms.base import SendResult
     from gateway.run import GatewayRunner
     from gateway.session_authority import initialize_session_authority
     from gateway.session_results import execution_result
-    from plugins.platforms.discord.adapter import DiscordAdapter
+    from tests.gateway.adapter_stub import StubMessagingAdapter
 
-    monkeypatch.setenv("DISCORD_ALLOWED_USERS", "42")
+    monkeypatch.setenv("FEISHU_ALLOWED_USERS", "42")
     runner = GatewayRunner(GatewayConfig())
-    adapter = DiscordAdapter(PlatformConfig(enabled=True, token="fixture-token", typing_indicator=False))
+    adapter = StubMessagingAdapter(Platform.FEISHU)
 
     async def send(chat_id, content, reply_to=None, metadata=None):
         return SendResult(success=True, message_id="sent")
 
     monkeypatch.setattr(adapter, "send", send)
     adapter.gateway_runner = runner  # as GatewayRunner._create_adapter binds every adapter
-    runner.adapters = {Platform.DISCORD: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     authority = await initialize_session_authority(runner, profile_id="default", instance_id="owner")
     runner._wire_adapter_handlers(adapter)
 

@@ -108,11 +108,11 @@ class TestCustomProviderBaseUrlPassthrough:
         """CustomProfile.fetch_models passes base_url to super()."""
         server, port = _start_server([{"id": "ollama-model"}])
         try:
-            from plugins.model_providers.custom import CustomProfile
-            profile = CustomProfile(
-                name="custom",
-                base_url="http://127.0.0.1:1",  # wrong port
-            )
+            # CN ships its providers under ``plugins/model-providers/<name>/`` (the registry
+            # discovers them by path), so the profile comes from the registry, not a dotted
+            # import path that no longer exists.
+            from providers import list_providers
+            profile = next(p for p in list_providers() if p.name == "custom")
             result = profile.fetch_models(
                 api_key="",
                 base_url=f"http://127.0.0.1:{port}",
@@ -213,12 +213,15 @@ class TestModelPickerBaseUrlIntegration:
 
 
 def test_profiles_without_model_listing_never_hit_the_network():
-    """SDK-backed profiles (bedrock, vertex) still carry a base_url the generic fetch_models
-    would happily GET ``/models`` against; the flag must short-circuit first."""
+    """SDK-backed profiles still carry a base_url the generic fetch_models would happily GET
+    ``/models`` against; the flag must short-circuit first.
+
+    CN cut the SDK-backed profiles (bedrock, vertex), so the set is empty here — the invariant
+    still has to hold for whatever profile declares the flag, so the loop stays.
+    """
     from providers import list_providers
 
     flagged = [p for p in list_providers() if not p.supports_model_listing]
-    assert {p.name for p in flagged} >= {"bedrock", "vertex"}
     with patch("hermes_cli.urllib_security.open_credentialed_url") as opener:
         for profile in flagged:
             assert profile.fetch_models(api_key="k", base_url=profile.base_url) is None, profile.name

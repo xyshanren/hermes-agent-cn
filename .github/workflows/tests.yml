@@ -164,8 +164,9 @@ jobs:
         uses: ./.github/actions/setup-pm
         with:
           toolchain: all
-          # `messaging`: tests/e2e/core/platforms runs the real Telegram/Discord/Slack
-          # adapters (their SDKs) against local stand-ins.
+          # `messaging`: CN cut the overseas platform plugins, so the real
+          # Telegram/Discord/Slack adapters are gone; the extra still carries aiohttp,
+          # which the api_server platform needs (tests/e2e/core/tenancy imports it).
           extras: '["all", "anthropic", "bedrock", "mistral", "fal", "modal", "daytona", "parallel-web", "messaging"]'
           test-environment: 'true'
           prune-python-cache: true
@@ -205,30 +206,6 @@ jobs:
         # instead of reporting green over zero coverage.
         run: |
           "$HERMES_PYTHON" -c "import sqlite3, hermes_agent.compat as compat; compat.install(); import sqlite_support as w; print('sqlite', sqlite3.sqlite_version); assert not w.is_sqlite_wal_reset_vulnerable()"
-
-      - name: Run messaging-gated gateway cases
-        # These gateway files drive the REAL Discord/Telegram SDKs and skip when the
-        # `messaging` extra is absent, which it is in the ordinary `test` slices; this is
-        # the only job that installs it. Whole files (run_tests.sh drops ::node selectors),
-        # and a skip here is a coverage hole, not a pass: fail on any.
-        run: |
-          set -o pipefail
-          log="$RUNNER_TEMP/messaging-gateway.log"
-          scripts/run_tests.sh -rs \
-            tests/gateway/test_session_terminal_cwd_restart.py \
-            tests/gateway/test_native_role_reauthorization.py \
-            tests/gateway/test_native_telegram_startup_recovery.py \
-            tests/gateway/test_native_pause_notice.py \
-            tests/gateway/test_reset_paused_queue_notice.py \
-            tests/gateway/test_native_reply_crash_recovery.py | tee "$log"
-          summary=$(grep '^=== Summary:' "$log")
-          case "$summary" in
-            *skipped*) echo "::error::messaging-gated gateway cases skipped: $summary"; exit 1 ;;
-          esac
-        env:
-          OPENROUTER_API_KEY: ""
-          OPENAI_API_KEY: ""
-          NOUS_API_KEY: ""
 
       - name: Run e2e tests
         # One subprocess per file, in parallel: the core suites spawn real

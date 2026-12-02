@@ -379,8 +379,25 @@ cd "$REPO_ROOT"
 # Pre-building the bytecode cache once here (instead of each subprocess
 # compiling on first import) avoids redundant work across ~2000 processes.
 # Uses git to list tracked .py files (skips venv, node_modules, etc).
+# The list is piped through xargs: a whole-suite file list exceeds the OS
+# argv limit on Windows (~32 KB), which used to fail the whole prewarm
+# silently under the `|| true` — every per-file subprocess then paid the
+# compile cost it was meant to save.
+#
+# Gated: a full-suite run and every CI lane prewarm the tree. A run that
+# names explicit paths is a dev loop over a handful of files whose cache the
+# last full run already built — stat'ing 12k files there is a pure tax.
 echo "▶ pre-compiling bytecode cache"
-"$PYTHON" -m compileall -q -j 0 -- $(git ls-files '*.py') >/dev/null 2>&1 || true
+_prewarm=1
+for _a in "$@"; do
+  case "$_a" in
+    -*) ;;                       # flags (and flag values) don't name paths
+    *) _prewarm=0 ;;             # a positional path narrows the run
+  esac
+done
+if [ -n "${CI:-}" ] || [ "$_prewarm" = 1 ]; then
+  git ls-files -z '*.py' | xargs -0 "$PYTHON" -m compileall -q -j 0 -- >/dev/null 2>&1 || true
+fi
 
 echo "▶ launching test runner"
 exec env -i \

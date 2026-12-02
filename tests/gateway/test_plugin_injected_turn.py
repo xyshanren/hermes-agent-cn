@@ -9,8 +9,8 @@ Nor does an injected turn supersede the session's running background review and 
 way a person's turn does: it lets them finish first, for a bounded wait an interrupt ends early.
 
 Real plugin discovery, fork worker (``start_session_fork``), tool dispatch
-(``model_tools.handle_function_call``), plugin injection API, GatewayRunner, DiscordAdapter and
-SessionAuthority FIFO; the fork's model turn and the Discord transport are scripted.
+(``model_tools.handle_function_call``), plugin injection API, GatewayRunner, a stub adapter and
+SessionAuthority FIFO; the fork's model turn and the chat transport are scripted.
 """
 from __future__ import annotations
 
@@ -138,20 +138,20 @@ def _live_turn_dispatch(probe):
 
 @contextlib.asynccontextmanager
 async def _gateway_session(monkeypatch, probe):
-    """A started gateway (real runner, Discord adapter, authority, published injector) whose Discord
-    DM already holds a human turn and has gone idle. Its agent turn runs the live tool round for the
-    plugin's message."""
-    from gateway.config import GatewayConfig, Platform, PlatformConfig
+    """A started gateway (real runner, stub adapter, authority, published injector) whose
+    chat DM already holds a human turn and has gone idle. Its agent turn runs the live tool
+    round for the plugin's message."""
+    from gateway.config import GatewayConfig, Platform
     from gateway.platforms.base import SendResult
     from gateway.platforms.event import MessageEvent
     from gateway.run import GatewayRunner
     from gateway.session_authority import initialize_session_authority
     from gateway.session_results import execution_result
-    from plugins.platforms.discord.adapter import DiscordAdapter
+    from tests.gateway.adapter_stub import StubMessagingAdapter
 
-    monkeypatch.setenv("DISCORD_ALLOWED_USERS", "42")
+    monkeypatch.setenv("FEISHU_ALLOWED_USERS", "42")
     runner = GatewayRunner(GatewayConfig())
-    adapter = DiscordAdapter(PlatformConfig(enabled=True, token="fixture-token", typing_indicator=False))
+    adapter = StubMessagingAdapter(Platform.FEISHU)
 
     async def send(chat_id, content, reply_to=None, metadata=None):
         return SendResult(success=True, message_id="sent")
@@ -172,7 +172,7 @@ async def _gateway_session(monkeypatch, probe):
     monkeypatch.setattr(adapter, "send", send)
     monkeypatch.setattr(runner, "_handle_message_with_agent", turn)
     adapter.gateway_runner = runner
-    runner.adapters = {Platform.DISCORD: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     authority = await initialize_session_authority(runner, profile_id="default", instance_id="owner")
     runner._wire_adapter_handlers(adapter)
     runner._gateway_loop = asyncio.get_running_loop()

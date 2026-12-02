@@ -16,20 +16,12 @@ import pytest
 import hermes_cli.setup_platforms as setup_platforms_mod
 
 # (plugin module, primary env var the shared gate keys on)
+#
+# CN ships its own platforms; the overseas ones are cut (K-75) and their wizards are not
+# importable. These are the CN wizards that route their gate through the shared primitive.
 _WIZARDS = [
-    ("plugins.platforms.buzz.adapter", "BUZZ_RELAY_URL"),
     ("plugins.platforms.dingtalk.adapter", "DINGTALK_CLIENT_ID"),
-    ("plugins.platforms.discord.onboarding", "DISCORD_BOT_TOKEN"),
     ("plugins.platforms.feishu.adapter", "FEISHU_APP_ID"),
-    ("plugins.platforms.google_chat.adapter", "GOOGLE_CHAT_SUBSCRIPTION_NAME"),
-    ("plugins.platforms.irc.adapter", "IRC_SERVER"),
-    ("plugins.platforms.line.adapter", "LINE_CHANNEL_ACCESS_TOKEN"),
-    ("plugins.platforms.matrix.adapter", "MATRIX_PASSWORD"),
-    ("plugins.platforms.mattermost.adapter", "MATTERMOST_TOKEN"),
-    ("plugins.platforms.raft.adapter", "RAFT_PROFILE"),
-    ("plugins.platforms.simplex.adapter", "SIMPLEX_WS_URL"),
-    ("plugins.platforms.slack.adapter", "SLACK_BOT_TOKEN"),
-    ("plugins.platforms.teams.adapter", "TEAMS_CLIENT_ID"),
     ("plugins.platforms.wecom.adapter", "WECOM_BOT_ID"),
 ]
 

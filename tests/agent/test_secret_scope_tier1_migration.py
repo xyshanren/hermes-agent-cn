@@ -136,11 +136,16 @@ class TestAuthzAuthEnv:
         monkeypatch.setenv("GATEWAY_ALLOWED_USERS", "42")
         assert _auth_env("GATEWAY_ALLOWED_USERS") == "42"
 
-# ── Cluster B: matrix startup reads (Slack pattern) ────────────────────────
+# ── Cluster B: startup secret reads (Slack pattern) ────────────────────────
 
-class TestMatrixStartupSecret:
+class TestStartupSecret:
+    """The scoped-secret read a platform's startup performs.
+
+    CN cut the Matrix plugin (K-75), so the guard this cluster used to carry made it skip
+    forever; the behaviour under test is the shared core helper, which CN keeps.
+    """
+
     def _helper(self):
-        pytest.importorskip("plugins.platforms.matrix.adapter")
         from gateway.platforms._shared import get_scoped_secret
 
         return lambda name: (get_scoped_secret(name, "") or "").strip()

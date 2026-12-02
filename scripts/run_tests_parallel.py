@@ -157,7 +157,26 @@ _DEFAULT_FILE_RETRIES = 1
 # Duration cache: maps relative file paths to last-observed subprocess
 # wall-clock seconds. Used by ``--slice`` to distribute files across
 # CI jobs by estimated total time, so no one job gets all the slow files.
+# Keys are stored with forward slashes so a cache written on one OS reads on
+# another (a checkout shared between Windows and WSL would otherwise never
+# match); lookups normalize both sides.
 _DURATIONS_FILE = "test_durations.json"
+
+
+def _duration_key(file: Path, repo_root: Path) -> str:
+    return _format_file(file, repo_root).replace("\\", "/")
+
+
+def _prune_stale_durations(data: dict[str, float], repo_root: Path) -> dict[str, float]:
+    """Drop entries for files that no longer exist. The cache merges forever
+    otherwise: entries from renamed/deleted files and old branches accumulate
+    (763 stale entries / ~3.5 h of dead seconds on one checkout) and every
+    ``--slice`` estimate reads through them."""
+    kept: dict[str, float] = {}
+    for key, seconds in data.items():
+        if (repo_root / key).is_file():
+            kept[key] = seconds
+    return kept
 
 
 def _split_pathspec(value: str) -> list[str]:
@@ -269,6 +288,17 @@ def _select_files(
         files = [repo_root / f for f in _split_pathspec(args.files)]
     elif args.files_from:
         files = [repo_root / f for f in _read_files_from(args.files_from)]
+        # An explicit list that names a file that no longer exists (a branch
+        # switch, a cut test file) must say so instead of crashing the runner
+        # with a traceback from the counter.
+        missing = [f for f in files if not f.is_file()]
+        if missing:
+            print(
+                "error: no such test file: "
+                + ", ".join(str(f.relative_to(repo_root)) for f in missing),
+                file=sys.stderr,
+            )
+            sys.exit(2)
     else:
         # Resolve discovery roots: positional path args override --paths if any
         # were supplied, otherwise --paths (which itself defaults to 'tests').
@@ -527,7 +557,7 @@ def _effective_file_timeout(
     """
     if not durations:
         return file_timeout
-    cached = durations.get(_format_file(file, repo_root))
+    cached = durations.get(_duration_key(file, repo_root))
     if not cached:
         return file_timeout
     return max(file_timeout, float(cached) * 3.0)
@@ -906,18 +936,19 @@ def _print_inline_failure(
 def _load_durations(repo_root: Path) -> dict[str, float]:
     """Read the duration cache from the repo root.
 
-    Returns a dict mapping relative file paths (e.g.
-    ``tests/tools/test_code_execution.py``) to wall-clock seconds from
-    the last run. Missing or corrupt file → empty dict (safe fallback).
+    Returns a dict mapping repo-relative paths (forward slashes, e.g.
+    ``tests/tools/test_code_execution.py``) to wall-clock seconds from the
+    last run. Missing or corrupt file → empty dict (safe fallback).
     """
     path = repo_root / _DURATIONS_FILE
     if not path.is_file():
         return {}
     try:
-        return json.loads(path.read_text(encoding="utf-8-sig"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
     except (json.JSONDecodeError, OSError):
         print("[ERROR] Failed to load json durations file! {e}")
         return {}
+    return {k.replace("\\", "/"): v for k, v in data.items()}
 
 
 def _save_durations(
@@ -927,14 +958,13 @@ def _save_durations(
     """Write the duration cache so future ``--slice`` runs can use it.
 
     Merges with any existing cache so entries from files not in the
-    current run (e.g. from a different slice) are preserved. Keys are
-    repo-relative paths so the cache is portable across checkouts
-    and CI runners.
+    current run (e.g. from a different slice) are preserved, prunes
+    entries whose file no longer exists, and normalizes keys to forward
+    slashes so the cache is portable across checkouts and OSes.
     """
-    data: dict[str, float] = _load_durations(repo_root)
+    data: dict[str, float] = _prune_stale_durations(_load_durations(repo_root), repo_root)
     for f, t in file_times:
-        key = _format_file(f, repo_root)
-        data[key] = round(t, 3)
+        data[_duration_key(f, repo_root)] = round(t, 3)
     path = repo_root / _DURATIONS_FILE
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -944,7 +974,7 @@ _DEFAULT_FILE_DURATION = 2.0
 
 
 def _estimated_duration(file: Path, durations: dict[str, float], repo_root: Path) -> float:
-    return float(durations.get(_format_file(file, repo_root), _DEFAULT_FILE_DURATION))
+    return float(durations.get(_duration_key(file, repo_root), _DEFAULT_FILE_DURATION))
 
 
 def _compute_lpt_slices(
@@ -1732,6 +1762,21 @@ def main() -> int:
         print(f"  Total subprocess CPU-wall: {total_subproc:.1f}s  (runner wall: {elapsed:.1f}s, parallelism: {args.jobs}x)")
         print(f"  P50: {p50:.2f}s  P90: {p90:.2f}s  P95: {p95:.2f}s  P99: {p99:.2f}s  Max: {max_t:.2f}s")
         print(f"  <1s: {fast} files ({fast/len(times)*100:.0f}%)  <2s: {fast_2s} files ({fast_2s/len(times)*100:.0f}%)")
+        # Fixed spawn cost, attributed: the fastest observed file is essentially pure
+        # startup (interpreter + pytest import + conftest), so times that floor by the
+        # file count is the CPU-wall the per-file isolation model spends on spawning
+        # alone. Worth seeing before blaming the tests for a slow suite — and only
+        # meaningful once the distribution has enough files for the minimum to be a
+        # real floor rather than one file's total.
+        if len(times) > 20:
+            floor = times[0]
+            fixed = floor * len(times)
+            share = fixed / total_subproc * 100 if total_subproc else 0
+            print(f"  Spawn floor: ~{floor:.2f}s/file (fastest file) × {len(times)} ≈ {fixed:.0f}s "
+                  f"fixed ({share:.0f}% of subprocess CPU-wall)")
+            if sys.platform != "linux":
+                print("  No fork server on this platform — every file pays that floor in full; "
+                      "the Linux CI lane shares the pytest import via HERMES_TEST_FORKSERVER=1.")
         # Top 10 slowest files — likely the ones dragging the run.
         slowest = sorted(file_times, key=lambda x: x[1], reverse=True)[:10]
         print("  Top 10 slowest:")

@@ -62,18 +62,6 @@ class ProgressCaptureAdapter(BasePlatformAdapter):
         return {"id": chat_id}
 
 
-class DiscordProgressCaptureAdapter(ProgressCaptureAdapter):
-    """Capture sends while exercising Discord's real preview formatter."""
-
-    def __init__(self):
-        super().__init__(platform=Platform.DISCORD)
-
-    def format_tool_preview(self, preview, **kwargs):
-        from plugins.platforms.discord.adapter import DiscordAdapter
-
-        return DiscordAdapter.format_tool_preview(self, preview, **kwargs)
-
-
 class MediaCaptureProgressAdapter(ProgressCaptureAdapter):
     """Capture native image batches without contacting a platform API."""
 
@@ -349,28 +337,6 @@ class LongPreviewAgent:
 
     def run_conversation(self, message, conversation_history=None, task_id=None, **kwargs):
         self.tool_progress_callback("tool.started", "terminal", self.LONG_CMD, {})
-        time.sleep(0.35)
-        return {
-            "final_response": "done",
-            "messages": [],
-            "api_calls": 1,
-        }
-
-
-class UrlPreviewAgent:
-    URL = "https://hermes-agent.nousresearch.com/docs/gateway/discord/tool-progress"
-
-    def __init__(self, **kwargs):
-        self.tool_progress_callback = kwargs.get("tool_progress_callback")
-        self.tools = []
-
-    def run_conversation(self, message, conversation_history=None, task_id=None, **kwargs):
-        self.tool_progress_callback(
-            "tool.started",
-            "web_extract",
-            self.URL,
-            {"urls": [self.URL]},
-        )
         time.sleep(0.35)
         return {
             "final_response": "done",
@@ -834,59 +800,6 @@ def test_all_mode_respects_custom_preview_length(monkeypatch, tmp_path):
     assert len(preview_text) <= 120, f"Preview too long ({len(preview_text)}): {preview_text}"
 
 
-def test_discord_truncated_tool_url_links_to_full_destination(monkeypatch, tmp_path):
-    """The real gateway path must retain the URL beyond its visible cap."""
-    import hermes_yaml as yaml
-
-    monkeypatch.setenv("HERMES_TOOL_PROGRESS_MODE", "all")
-
-    fake_dotenv = types.ModuleType("dotenv")
-    fake_dotenv.load_dotenv = lambda *args, **kwargs: None
-    monkeypatch.setitem(sys.modules, "dotenv", fake_dotenv)
-
-    fake_run_agent = types.ModuleType("run_agent")
-    fake_run_agent.AIAgent = UrlPreviewAgent
-    monkeypatch.setitem(sys.modules, "run_agent", fake_run_agent)
-
-    (tmp_path / "config.yaml").write_text(
-        yaml.safe_dump({"display": {"tool_preview_length": 0}}),
-        encoding="utf-8",
-    )
-
-    adapter = DiscordProgressCaptureAdapter()
-    runner = _make_runner(adapter)
-    gateway_run = importlib.import_module("gateway.run")
-    monkeypatch.setattr(gateway_run, "_hermes_home", tmp_path)
-    monkeypatch.setattr(
-        gateway_run,
-        "_resolve_runtime_agent_kwargs",
-        lambda: {"api_key": "***"},
-    )
-
-    source = SessionSource(
-        platform=Platform.DISCORD,
-        chat_id="12345",
-        chat_type="dm",
-        thread_id=None,
-    )
-    result = asyncio.get_event_loop().run_until_complete(
-        runner._run_agent(
-            message="hello",
-            context_prompt="",
-            history=[],
-            source=source,
-            session_id="sess-discord-url",
-            session_key="agent:main:discord:dm:12345",
-        )
-    )
-
-    assert result["final_response"] == "done"
-    assert adapter.sent
-    visible = UrlPreviewAgent.URL[:37] + "..."
-    label = visible.removeprefix("https://")
-    assert f"[{label}](<{UrlPreviewAgent.URL}>)" in adapter.sent[0]["content"]
-
-
 class CommentaryAgent:
     def __init__(self, **kwargs):
         self.tool_progress_callback = kwargs.get("tool_progress_callback")
@@ -1311,34 +1224,6 @@ async def test_slack_operator_tool_progress_new_keeps_task_cards(monkeypatch, tm
     assert adapter.native_updates
     assert adapter.sent == []
     assert adapter.native_stops == 1
-
-
-@pytest.mark.asyncio
-async def test_slack_unsupported_card_destination_does_not_degrade_to_text_progress(
-    monkeypatch, tmp_path
-):
-    # Flat Slack DM, no operator config (tier default: tool_progress off). The connector cannot
-    # render a card without a thread anchor; that is a property of the destination, not a
-    # transient native failure, so the lane must NOT fall back to text tool progress the operator
-    # never asked for. Transient failures keep the fallback (see the test above).
-    adapter, result = await _run_with_agent(
-        monkeypatch,
-        tmp_path,
-        DuplicateNativeToolsAgent,
-        session_id="sess-native-unsupported-dest",
-        platform=Platform.SLACK,
-        chat_id="D1",
-        chat_type="dm",
-        thread_id=None,
-        adapter_cls=UnsupportedDestinationTaskCardAdapter,
-        user_id="U1",
-        scope_id="T1",
-    )
-
-    assert result["final_response"] == "done"
-    assert len(adapter.native_updates) == 1
-    assert adapter.sent == []
-    assert adapter.edits == []
 
 
 @pytest.mark.asyncio
