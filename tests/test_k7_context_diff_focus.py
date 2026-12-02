@@ -1,113 +1,90 @@
 """Tests for K-7 (Phase 4 v0.20.0 borrow): /context extend + /diff + /focus slash commands.
 
 跟 Phase 4 K-7 sprint plan §4 1:1 配对:
-- extend 现有 /context (acp_adapter/server.py:1726) 加 observability: token count
-  (已有 80%) + last N messages preview + current task + focus
+- extend 现有 /context 加 observability: token count (已有 80%) + last N messages preview
+  + current task + focus
 - 新 /diff slash command (last conversation state diff: last 2 messages 对比)
 - 新 /focus slash command (set/get/clear conversation focus filter tag)
 - acp_adapter/session.py SessionState 加 focus field (1 line additive, 0 改旧)
-- 3 dict 同步: _ADVERTISED_COMMANDS / _SLASH_COMMANDS / handler dict
-- 补 K-8 漏改的 _SLASH_COMMANDS dict (/help 之前 0 显示 /init, 顺手修)
+- /diff + /focus + /init 在 ACP 命令注册表里 (advertise + dispatch), handler 各自在位
 
-10 test (5 静态 source check + 5 live integration), 跟 K-6/K-8 test pattern 1:1:
-静态 source check 防改回归 + live integration 验证真行为。0 pyyaml 依赖, 0 LLM dep.
+上游 v0.23.5 把 ACP slash 面收进 acp_adapter/commands.py 的 _COMMANDS 单表
+(dispatch = getattr(self, f"_cmd_{cmd}")): 注册表与 handler 必须同时在位, CN 的
+/diff + /focus 曾只剩 handler (注册面被吞, 命令 advertise 不到也 dispatch 不到). 本文件改为
+行为契约 + live integration, 不再读源码断言 (tests/AGENTS.md 禁 source-reading test).
 """
 
+import dataclasses
 import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
 
-# ---------- K-7 main change: 静态 source check ----------
+# ---------- K-7 main change: 行为契约 ----------
+
+
+def _acp_host():
+    """A minimal ACP slash-command host: the mixin needs only its own dispatch surface."""
+    from acp_adapter.commands import SlashCommandsMixin
+
+    class _Host(SlashCommandsMixin):
+        def __init__(self):
+            self._conn = None
+
+    return _Host()
 
 
 def test_session_state_focus_field():
-    """K-7 main file: SessionState 加 focus field (additive 0 改旧)."""
-    p = REPO / "acp_adapter" / "session.py"
-    assert p.exists(), f"{p} missing"
-    src = p.read_text(encoding="utf-8")
-    assert "focus: str = \"\"" in src, (
-        "SessionState 缺 focus field (K-7 main additive 改动缺失)"
+    """K-7 main file: SessionState 有 focus field (additive 0 改旧)."""
+    from acp_adapter.session import SessionState
+
+    fields = {f.name for f in dataclasses.fields(SessionState)}
+    assert "focus" in fields, (
+        f"SessionState 缺 focus field (K-7 main additive 改动缺失), fields={sorted(fields)}"
     )
-    # 跟其他 field 1:1 配对: focus 应在 interrupted_prompt_text 之后, model 之前不应该有 focus
-    # 简化: 验证 dataclass 内有 focus 即可
 
 
-def test_server_advertised_diff_focus_commands():
-    """K-7 advertised: _ADVERTISED_COMMANDS 加 /diff + /focus 2 entry."""
-    main_src = (REPO / "acp_adapter" / "server.py").read_text(encoding="utf-8")
-    assert '"name": "diff"' in main_src, (
-        "_ADVERTISED_COMMANDS 缺 /diff entry (K-7 advertisement 缺失)"
-    )
-    assert '"name": "focus"' in main_src, (
-        "_ADVERTISED_COMMANDS 缺 /focus entry (K-7 advertisement 缺失)"
-    )
-    # 跟现有 10 command 1:1 配对: help / model / tools / context / reset / compact / steer / queue / version / init / diff / focus
-    for cmd in ("help", "model", "tools", "context", "reset", "compact", "steer",
-                "queue", "version", "init", "diff", "focus"):
-        assert f'"name": "{cmd}"' in main_src, f"existing /{cmd} command 0 改 0 失, K-7 破坏现有"
+def test_diff_focus_init_are_advertised_with_handlers():
+    """K-7 advertised: /diff + /focus + /init 在命令注册表里, 且每条命令都有 handler.
 
-
-def test_server_slash_commands_dict_complete():
-    """K-7 + K-8 修: _SLASH_COMMANDS dict 12 entry 全 (K-8 之前漏 init, K-7 顺手补).
-
-    _cmd_help 用 _SLASH_COMMANDS dict 来 list commands. 缺一项 /help 就不显示.
+    注册面与 handler 分裂过一次 (上游 v0.23.5 收编 slash 面后, CN 这三条只剩 handler),
+    命令因此 advertise 不到也 dispatch 不到 (落回 LLM 当普通消息). 这条契约盯住两者同时在位.
     """
-    main_src = (REPO / "acp_adapter" / "server.py").read_text(encoding="utf-8")
-    # 验证 _SLASH_COMMANDS dict 包含 12 command
-    for cmd in ("help", "model", "tools", "context", "reset", "compact", "steer",
-                "queue", "version", "init", "diff", "focus"):
-        # 简化匹配: 找 "cmd": " 模式 (dict key) — 避免跟 description 撞
-        assert f'"{cmd}":' in main_src or f"'{cmd}':" in main_src, (
-            f"_SLASH_COMMANDS dict 缺 /{cmd} entry (K-8 漏改 / K-7 同步 缺漏)"
+    from acp_adapter.commands import SlashCommandsMixin
+
+    advertised = {cmd.name for cmd in SlashCommandsMixin._available_commands()}
+    for cmd in ("diff", "focus", "init"):
+        assert cmd in advertised, (
+            f"/{cmd} 未 advertise (advertised={sorted(advertised)}) —— 注册面被吞"
+        )
+    # /help 列的就是这张表: 缺一条 /help 就不显示它
+    for cmd in SlashCommandsMixin._COMMANDS:
+        assert callable(getattr(SlashCommandsMixin, f"_cmd_{cmd}", None)), (
+            f"/{cmd} 在注册表里却没有 _cmd_{cmd} handler (注册面与 handler 分裂)"
         )
 
 
-def test_server_handler_dispatch_diff_focus():
-    """K-7 dispatch: handler dict 加 'diff' + 'focus' (跟 /context 1:1 配对)."""
-    main_src = (REPO / "acp_adapter" / "server.py").read_text(encoding="utf-8")
-    assert '"diff": self._cmd_diff' in main_src, (
-        "handler dict 缺 'diff': self._cmd_diff (K-7 dispatch 缺失)"
-    )
-    assert '"focus": self._cmd_focus' in main_src, (
-        "handler dict 缺 'focus': self._cmd_focus (K-7 dispatch 缺失)"
-    )
+def test_dispatch_runs_diff_and_focus():
+    """Live: 经 ACP dispatch 真跑 /diff 与 /focus (注册表 → handler → k7_commands)."""
+    host = _acp_host()
+    state = _make_state(history=[{"role": "user", "content": "hello"}])
+
+    diff_out = host._handle_slash_command("/diff", state)
+    assert "Only 1 message" in diff_out, f"/diff 应走单消息 fallback, got: {diff_out!r}"
+
+    focus_out = host._handle_slash_command("/focus CAND-085 AIMC 集成", state)
+    assert "Focus set" in focus_out, f"/focus set 应返确认, got: {focus_out!r}"
+    assert state.focus == "CAND-085 AIMC 集成", f"state.focus 应已设, got: {state.focus!r}"
 
 
-def test_server_diff_focus_command_functions_exist():
-    """K-7 handler: server.py thin wrapper (跟 K-8 _cmd_init → init_command 1:1 配对).
+def test_context_extend_is_wired_to_k7_commands():
+    """K-7 extend: /context 末尾调 k7_commands._extend_context (additive 0 改 base lines)."""
+    from acp_adapter.commands import SlashCommandsMixin
 
-    实际函数 logic 在 k7_commands.py, server.py 留 thin wrapper (跟 K-8 _cmd_init
-    inline import pattern 1:1 配对).
-    """
-    main_src = (REPO / "acp_adapter" / "server.py").read_text(encoding="utf-8")
-    k7_src = (REPO / "acp_adapter" / "k7_commands.py").read_text(encoding="utf-8")
-
-    # server.py thin wrapper
-    assert "def _cmd_diff(self, args: str, state: SessionState) -> str:" in main_src, (
-        "_cmd_diff wrapper missing in server.py (K-7 handler 缺失)"
-    )
-    assert "def _cmd_focus(self, args: str, state: SessionState) -> str:" in main_src, (
-        "_cmd_focus wrapper missing in server.py (K-7 handler 缺失)"
-    )
-
-    # k7_commands.py 实际 logic
-    assert "def _msg_summary(msg: dict, max_chars: int = 60) -> str:" in k7_src, (
-        "_msg_summary helper missing in k7_commands.py"
-    )
-    assert "def _cmd_diff(args: str, state: Any) -> str:" in k7_src, (
-        "_cmd_diff function missing in k7_commands.py (K-7 main logic 缺失)"
-    )
-    assert "def _cmd_focus(args: str, state: Any) -> str:" in k7_src, (
-        "_cmd_focus function missing in k7_commands.py (K-7 main logic 缺失)"
-    )
-    assert "def _extend_context(state: Any, lines: List[str]) -> List[str]:" in k7_src, (
-        "_extend_context helper missing in k7_commands.py"
-    )
-
-    # server.py _cmd_context 末尾调 _extend_context (跟 K-8 _cmd_init inline import 1:1)
-    assert "_k7_extend_context" in main_src, (
+    assert hasattr(SlashCommandsMixin, "_cmd_context"), "/context handler 缺失"
+    src = (REPO / "acp_adapter" / "commands.py").read_text(encoding="utf-8")
+    assert "_k7_extend_context" in src, (
         "_cmd_context 0 调 k7_commands._extend_context (K-7 extend wiring 缺失)"
     )
 

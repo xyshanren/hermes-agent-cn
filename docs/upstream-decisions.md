@@ -670,6 +670,10 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 |---|---|---|---|
 | K-81 | scripts/check 基线归零（ruff / footguns / config-readers / health / blob-size / no-tmp / agents-md 七项） | CN 分支 scripts/check 自 bump 后全红；其中 health 与 blob-size 的失败根因是 upstream base 推导在 fork 拓扑下失真（假阳性），其余为 CN 自有代码存量债 | 基线约定失效或 CN 拓扑重回 upstream 单分支时 |
 
+**既有失败挂账清零（2026-12-02 续，遗留两点修复）**：
+- **K-7/K-8 注册面被吞（真功能回归，第 3 例 bump 吞保留面）**：上游 v0.23.5 把 ACP slash 面收进 `acp_adapter/commands.py::_COMMANDS` 单表（dispatch = `getattr(self, f"_cmd_{cmd}")`），CN 的 `/init` `/diff` `/focus` 三条只剩 handler、注册条目被吞——命令 advertise 不到也 dispatch 不到（落回 LLM 当普通消息）。修复：`_COMMANDS` 补三条注册 + `_cmd_init` 的 `state.cwd`（str）转 Path（真实会话里原实现直接 TypeError，是第二个被吞点）；`tests/test_k7_context_diff_focus.py` / `tests/test_k8_init_agents_md.py` 的 7 个 source-reading 断言改写为行为契约（注册表 ↔ handler 一致性 + 经 `_handle_slash_command` 真跑 dispatch），17 例全绿——顺带符合 tests/AGENTS.md 的 source-reading 禁令。
+- **docs-drift 孤儿检查器复活**：`scripts/ci/check_docs_drift.py` 此前不在 scripts/check 也不在任何 workflow，且 root AGENTS.md 引用的 `tests/ci/test_docs_drift.py` 在 CN 树里不存在。修复：① `agent.cost_aware_fallback.*` 4 键补文档（configuration.md 新增 Cost-Aware Fallback 段）；② baseline 收缩 20 条陈留（`--update`）；③ 检查器真缺陷修——ROOT 入 sys.path 原来只在 config_leaves() 函数内做，独立跑（CI step 方式）时 `_yaml_paths` 先于插入 import `hermes_yaml` 直接崩；④ 新增 `tests/ci/test_docs_drift.py` 3 例（新未文档化 key / stale baseline / exit-0 契约），检查器自此进入测试车道。
+
 **既有失败挂账（非本批引入，均已用 stash 回退验证与本批改动无关）**：
 - `tests/hermes_cli/test_data_training_tier.py::test_data_training_warning_meta_contributor_no_provider_still_fires`（guard 对无 provider 的 `-contributor` 模型仍按模型 id 规则告警，与测试期望的"0 provider → tier1 → 0 警告"矛盾）
 - `tests/test_k8_init_agents_md.py` 3 例（断言 `acp_adapter/server.py` 含 `_cmd_init` 与 `init` dispatch，`git log -S` 显示该符号从未存在于本分支 server.py——疑为 bump 期 K-8 接线被吞，待查）

@@ -25,6 +25,11 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "website" / "docs"
 SLASH_PAGE = DOCS / "reference" / "slash-commands.md"
 BASELINE = Path(__file__).with_name("docs_drift_baseline.json")
+# The repo root carries the first-party modules this checker imports (hermes_yaml,
+# hermes_cli.config_defaults). Running it as a script puts scripts/ci on sys.path, not the
+# repo root, so the root goes in here — before the first import, not inside a helper.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 _FENCE = re.compile(r"```ya?ml[^\n]*\n(.*?)```", re.DOTALL)
 _DOTTED = re.compile(r"(?<![\w.])[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)+")
 _PLACEHOLDER = re.compile(r"(?<![\w.])((?:[a-z_][\w-]*\.)+(?:<[\w-]+>|\*)(?:\.(?:[a-z_][\w-]*|<[\w-]+>|\*))*)")

@@ -1418,6 +1418,42 @@ A rate limit that names its reset (`Retry-After` or a `retry_after` body field) 
 
 `agent.auto_recovery_cycles` is the safety net *after* both the retries and the fallback chain are spent. When the failure is a transient outage (HTTP 5xx, an `overloaded`/529 response, a connect or read timeout) and no answer text has reached you yet, Hermes does not end the turn with "API failed after N retries" — it waits and tries again, up to this many cycles (default `5`), with a jittered 15/30/60/60/60 s schedule. A provider `Retry-After` header wins over the schedule (honoured up to 120 s). Every surface shows the same line while it waits — `⏳ Provider temporarily unavailable — retrying automatically in 30s (cycle 2/5); press Esc to stop` on the CLI/TUI/Desktop, a status bubble on messaging platforms (`send /stop to cancel`), a `hermes.status` SSE event on the API server, and a log line for cron jobs. Pressing Esc (or `/stop`) cancels the wait immediately. Fallback still comes first: with a fallback chain configured, exhaustion moves to the next provider as before, and the ladder only engages once the chain has nothing left. Authentication, billing, request-format, entitlement, content-policy and account-policy errors never enter the ladder. Set `0` to disable it.
 
+## Cost-Aware Fallback
+
+`agent.cost_aware_fallback` puts a price tag on the turn: when one call, or the session as a whole,
+costs more than you budgeted, Hermes annotates the turn's routing decision so the surface can
+render a budget warning — and, with the `fallback` action, moves later turns off the provider that
+blew the budget. It is **off by default**, so an untouched config keeps the pre-S12 behaviour
+(nothing is measured, no annotation is produced).
+
+```yaml
+agent:
+  cost_aware_fallback:
+    enabled: true
+    per_request_max_usd: 0.05      # warn when one call's estimated cost exceeds this
+    per_session_max_usd: 1.00      # warn when the session's running total exceeds this
+    on_session_exceeded: warn      # 'warn' | 'fallback'
+```
+
+- `agent.cost_aware_fallback.enabled` — master switch. When `false` (the default) every check below
+  is a no-op. A malformed section also parses to "disabled" rather than to a half-armed policy.
+- `agent.cost_aware_fallback.per_request_max_usd` — USD ceiling for a **single** LLM call (main
+  agent and auxiliary calls alike). Over the ceiling, the turn's routing decision carries
+  `cost_threshold_exceeded` with reason `request_budget_exceeded`. `null` means no per-request
+  limit; a non-positive or unparsable value is treated as "no limit".
+- `agent.cost_aware_fallback.per_session_max_usd` — USD ceiling for the **conversation session's**
+  running total. Same annotation, reason `session_budget_exceeded`. `null` means no session limit.
+- `agent.cost_aware_fallback.on_session_exceeded` — what to do when the session budget is blown:
+  `warn` (default) annotates and logs, keeping the current provider; `fallback` additionally
+  activates the next `fallback_chain` entry, so subsequent turns leave the over-budget provider
+  on their own instead of waiting for it to fail. Anything other than `warn` / `fallback` falls
+  back to `warn`.
+
+Thresholds are compared against the **estimated** cost of a call and the session's accumulated
+estimate; a call whose cost is unknown (no pricing for the model, or an unparsable figure) is
+never counted as a breach. Exceeding a budget never fails the call by itself — Hermes annotates
+and, in the `fallback` case, re-points the next turn.
+
 ## Wall-Clock Run Budget
 
 Separate from the iteration budget, you can give each conversation run an optional **wall-clock** budget. This is designed for one-shot and eval-harness invocations that run under a hard external ceiling (e.g. a 900-second per-task limit): without it, a run can time out with the work essentially done — one generation short of emitting the final answer, or stuck in a single hung provider call.

@@ -67,6 +67,25 @@ class SlashCommandsMixin:
             "prompt to run next",
         ),
         "version": ("Show Hermes version", "Show Hermes version", None),
+        # CN K-7 / K-8: /diff, /focus, /init —— handlers 在本文件下方（_cmd_diff / _cmd_focus /
+        # _cmd_init）。注册表（advertise + dispatch）与 handler 必须同时在位：上游 v0.23.5 把
+        # _ADVERTISED_COMMANDS / handler dict 收进本表后，CN 这三条只剩 handler，注册面被吞，
+        # 命令 advertise 不到也 dispatch 不到（落回 LLM 当普通消息）。
+        "diff": (
+            "Show the last conversation state diff",
+            "Compare the last two conversation states",
+            None,
+        ),
+        "focus": (
+            "Set or show the conversation focus filter",
+            "Set, show, or clear the conversation focus tag",
+            "focus tag, or 'clear' to reset",
+        ),
+        "init": (
+            "Generate AGENTS.md for the current project",
+            "Generate an AGENTS.md from a scan of the current directory",
+            "--force to overwrite an existing AGENTS.md",
+        ),
     }
 
 
@@ -254,7 +273,9 @@ class SlashCommandsMixin:
 
         from acp_adapter.init_command import init_agents_md as _k8_init
 
-        cwd = state.cwd or _k8_path.cwd()
+        # SessionState.cwd 是 str（ACP 协议给的是路径字符串），init_agents_md 走 Path 运算，
+        # 这里必须转 Path，否则真实会话里 /init 直接 TypeError。
+        cwd = _k8_path(state.cwd) if state.cwd else _k8_path.cwd()
         force = args.strip().lower() in ("--force", "-f")
         try:
             agents_path, created = _k8_init(cwd, force=force)
