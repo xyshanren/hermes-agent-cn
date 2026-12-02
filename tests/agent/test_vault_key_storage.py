@@ -19,6 +19,8 @@ from pathlib import Path
 import keyring
 from cryptography.fernet import Fernet
 import pytest
+
+pytest.importorskip("keyring")
 from keyring.backend import KeyringBackend
 from keyring.backends import fail
 from keyring.errors import PasswordDeleteError

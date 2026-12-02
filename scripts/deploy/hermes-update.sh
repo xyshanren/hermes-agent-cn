@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # hermes-update.sh - 一键更新 Hermes 智能体 (CN 分支)
 #
 # 部署位置：WSL 的 ~/hermes-update.sh（从本仓库拷贝：

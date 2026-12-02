@@ -7,6 +7,8 @@ import argparse
 
 import keyring
 import pytest
+
+pytest.importorskip("keyring")
 from keyring.backend import KeyringBackend
 from keyring.backends import fail
 

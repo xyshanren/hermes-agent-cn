@@ -8,7 +8,6 @@ flock exactly where a probe holds it and boot through the real reserve.
 """
 import asyncio
 from contextlib import contextmanager
-import fcntl
 from pathlib import Path
 import subprocess
 import sys
@@ -17,6 +16,14 @@ import time
 from types import SimpleNamespace
 
 import pytest
+
+import sys as _sys
+
+if _sys.platform == "win32":
+    # flock (fcntl) is POSIX-only: these probes hold a real lock through the boot reserve.
+    pytest.skip("POSIX-only: the reserve probe holds a real flock (fcntl)", allow_module_level=True)
+
+import fcntl
 
 from gateway.run_bootstrap import _browse_reconcile_reserve_wait_s, _reserve_waiting_out_browse_reconcile
 from gateway.run_profile_reconcile import GatewayProfileReconcileMixin

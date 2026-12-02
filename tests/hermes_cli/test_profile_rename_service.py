@@ -8,11 +8,16 @@ from __future__ import annotations
 
 import os
 import platform
-import pwd
 import subprocess
 from pathlib import Path
 
 import pytest
+
+if os.name != "posix":
+    # the rename flow resolves the owning user through ``pwd``: POSIX-only
+    pytest.skip("POSIX-only: the profile rename flow resolves users via pwd", allow_module_level=True)
+
+import pwd
 
 from hermes_cli import gateway, profiles
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override

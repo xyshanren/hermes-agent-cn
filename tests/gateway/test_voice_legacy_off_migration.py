@@ -11,6 +11,8 @@ from unittest.mock import patch
 
 import pytest
 
+pytest.importorskip("keyring")
+
 from gateway.config import Platform
 from gateway.platforms.base import BasePlatformAdapter
 from tests.gateway.test_voice_command import _make_event, _make_runner
