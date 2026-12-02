@@ -2616,7 +2616,10 @@ def remove_legacy_hermes_units(interactive: bool = True, dry_run: bool = False) 
                 print(t("gateway.admin.legacy_remove_failed", path=path, e=e))
                 remaining.append(path)
                 if stopped:  # the failure came after the stop: say how to bring the gateway back
-                    print(f"    It was stopped; if no other gateway runs, start it again with: systemctl {'' if system else '--user '}start {name}")
+                    from agent.i18n import t
+
+                    print(t("gateway.admin.stopped_hint",
+                            prefix="" if system else "--user ", name=name))
         with contextlib.suppress(RuntimeError, subprocess.SubprocessError):
             _run_systemctl(["daemon-reload"], system=system, check=False, timeout=30)
 

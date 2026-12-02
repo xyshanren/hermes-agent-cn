@@ -167,9 +167,11 @@ def leave_restart_pending(pid: int, label: str, home: Optional[Path] = None, *, 
 def report_restart_left_pending(label: str, home: Optional[Path] = None, *, supervised: bool = True,
                                 emit: Callable[[str], None] = print) -> None:
     """The one line a caller prints instead of stopping a gateway whose wait ran out."""
+    from agent.i18n import t
+
     work = read_active_work(home)
     what = "; ".join(describe_active_work_unit(u, home) for u in work if isinstance(u, dict)) if work else ""
-    after = ("restarts itself on the new code once idle" if supervised else
-             "exits once idle (start it again with `hermes gateway run` if nothing relaunches it)")
-    emit(f"  ↻ {label}: still running live work{f' ({what})' if what else ''} — left running; it {after}. "
-         "`hermes update --force` stops it now.")
+    after = t("gateway.update.restart_left_supervised" if supervised
+              else "gateway.update.restart_left_unsupervised")
+    emit(t("gateway.update.restart_left_pending", label=label,
+           what=f" ({what})" if what else "", after=after))

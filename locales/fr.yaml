@@ -61,6 +61,23 @@ approval:
     second_one: "{count} seconde"
     second_other: "{count} secondes"
 gateway:
+  setup:
+    container_main_process: "Run hermes gateway run as the container main process; use a Docker restart policy for persistence."
+    no_service_manager: "No supported service manager found. Run: hermes gateway run"
+    no_service_installed: "No service installed. Run: hermes gateway run"
+    no_service_stop: "Without a service, messaging and scheduled jobs stop at logout/reboot; jobs cannot run while the host is off."
+    install_incomplete: "Gateway service install did not complete. Retry: hermes gateway install"
+    service_running: "Gateway service running (cron jobs + messaging platforms)."
+    systemd_unreachable: "Could not reach user systemd to start the gateway service:"
+    needs_root: "Gateway service needs root for this scope: {exc}"
+    setup_failed: "Gateway service setup failed: {exc}"
+    retry_manual: "You can retry manually: hermes gateway install"
+    declined_in_setup: "Gateway service skipped (declined in setup). Install it any time: hermes gateway install"
+    no_platform_connected: "No messaging platform connected, so no gateway service was installed. Connect one with: hermes setup gateway"
+    runtime_ready: "Gateway runtime ready; no service was installed."
+    runtime_state: "Gateway runtime: {state} ({reason}). Check: hermes gateway status"
+    run_later: "Run later: hermes gateway run. Install later: hermes gateway install"
+    prompt_start_now: "  Start the gateway now?"
   admin:
     verb_stop: "stop"
     verb_restart: "restart"
@@ -162,6 +179,7 @@ gateway:
     supervised_conflict: "A gateway is already running under {manager} for this profile."
     supervised_conflict_detail: "  Starting another one from a shell leaves an orphan dispatcher that\n  escapes the service, survives restarts, and writes to the same kanban\n  DB concurrently — which can corrupt it. Restart the supervised gateway\n  instead:"
     svc_already_installed: "✓ Gateway service already installed"
+    stopped_hint: "    It was stopped; if no other gateway runs, start it again with: systemctl {prefix}start {name}"
     to_start_foreground: "  hermes gateway run      # Run in foreground"
     to_start_header: "To start:"
     unable_list_profiles: "Unable to list profiles."
@@ -858,6 +876,9 @@ gateway:
     not_applicable: |-
       ✗ `hermes update` ne s'applique pas à cette installation ({method}).
       Mettez à jour avec : {command}
+    restart_left_unsupervised: "exits once idle (start it again with `hermes gateway run` if nothing relaunches it)"
+    restart_left_supervised: "restarts itself on the new code once idle"
+    restart_left_pending: "  ↻ {label}: still running live work{what} — left running; it {after}. `hermes update --force` stops it now."
   usage:
     rate_limits: "⏱️ **Limites de débit :** {state}"
     header_session: "📊 **Utilisation des jetons de session**"
@@ -4944,6 +4965,7 @@ sessions:
   repair_done_count: "✓ Repaired — {count} sessions recovered."
   repair_failed: "✗ Repair failed: {error}"
   repair_no_db: "No session database at {path} (nothing to repair)."
+  repair_needs_file_store: "hermes sessions repair needs a file-backed session store; this profile's store has no file."
   repair_not_clean: "✗ {path} does not open cleanly: {reason}"
   repair_opens_cleanly: "✓ {path} opens cleanly — no repair needed."
   repair_running: "Repairing (a backup copy is made first)…"
