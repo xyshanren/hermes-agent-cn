@@ -5,10 +5,11 @@ from __future__ import annotations
 
 import argparse
 
-import keyring
 import pytest
 
 pytest.importorskip("keyring")
+
+import keyring
 from keyring.backend import KeyringBackend
 from keyring.backends import fail
 
