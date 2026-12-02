@@ -14,7 +14,7 @@ Run:
     scripts/run_tests.sh tests/hermes_cli/test_quickstart_models_dir.py -q
 """
 
-import yaml
+import hermes_yaml as yaml
 
 
 def _patch_config(monkeypatch, cfg):

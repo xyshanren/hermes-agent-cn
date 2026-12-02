@@ -24,7 +24,7 @@ if _repo not in sys.path:
 # ---------------------------------------------------------------------------
 def _ensure_feishu_mocks():
     """Provide stubs for lark-oapi / aiohttp.web so the import succeeds."""
-    if importlib.util.find_spec("lark_oapi") is None and "lark_oapi" not in sys.modules:
+    if "lark_oapi" not in sys.modules and importlib.util.find_spec("lark_oapi") is None:
         mod = MagicMock()
         for name in (
             "lark_oapi", "lark_oapi.api.im.v1",

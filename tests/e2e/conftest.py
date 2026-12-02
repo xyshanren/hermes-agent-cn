@@ -11,6 +11,7 @@ No LLM, no real platform connections.
 
 import asyncio
 import importlib.util
+import os
 import sys
 import uuid
 from datetime import datetime, timezone, UTC
@@ -25,6 +26,72 @@ from gateway.platforms.event import MessageEvent
 from gateway.run import GatewayRunner
 from gateway.session import SessionEntry, SessionSource, build_session_key
 from hermes_cli.version_info import _reset_version_info_cache
+
+# POSIX-only harnesses: these reach for ``pwd``/``fcntl``/``termios`` at import time,
+# so a Windows host cannot even collect them (upstream runs the e2e lane on Linux).
+collect_ignore = [
+    "core/providers/test_native_acp_agent.py",
+    "core/providers/test_native_acp_agent_errors.py",
+    "core/providers/test_native_acp_agent_streaming.py",
+    "core/providers/test_native_codex_app_server_tui.py",
+    "core/security/test_approval_boundary.py",
+    "core/security/test_attach_handshake.py",
+    "core/security/test_secret_redaction.py",
+    "core/security/test_secret_redaction_gateway.py",
+    "core/security/test_store_traversal.py",
+    "core/security/test_workspace_escape.py",
+    "core/tenancy/test_routing_truth_table.py",
+    "core/terminal/test_terminal_transcript_pty.py",
+    "core/tui_pty/test_modals_resize.py",
+    "core/tui_pty/test_resize_ledger.py",
+    "core/tui_pty/test_resume_compress.py",
+    "core/tui_pty/test_wide_chars_interrupt.py",
+    "core/upgrade/git/test_foreign_state.py",
+    "core/upgrade/git/test_hostile_commit.py",
+    "core/upgrade/git/test_hostile_lock.py",
+    "core/upgrade/git/test_hostile_pause.py",
+    "core/upgrade/git/test_hostile_post.py",
+    "core/upgrade/git/test_killed_fetch_ref_lock.py",
+    "core/upgrade/git/test_local_modifications.py",
+    "core/upgrade/git/test_partial_clone.py",
+    "core/upgrade/git/test_shallow_install.py",
+    "core/upgrade/git/test_truthful_outcome.py",
+    "core/upgrade/handoff/test_handoff_from_head.py",
+    "core/upgrade/handoff/test_handoff_from_n1.py",
+    "core/upgrade/handoff/test_restart_pending_verdict.py",
+    "core/upgrade/handoff/test_update_network_failure.py",
+    "core/upgrade/hosts/test_hostile_pause_record.py",
+    "core/upgrade/hosts/test_libc_musl.py",
+    "core/upgrade/hosts/test_path_shapes.py",
+    "core/upgrade/hosts/test_paths.py",
+    "core/upgrade/hosts/test_paths_symlinked.py",
+    "core/upgrade/hosts/test_permissions.py",
+    "core/upgrade/network/test_git_server.py",
+    "core/upgrade/network/test_mirrors.py",
+    "core/upgrade/network/test_offline_and_flaky.py",
+    "core/upgrade/network/test_proxy_only_egress.py",
+    "core/upgrade/network/test_release_channel_records.py",
+    "core/upgrade/network/test_stable_update_from_release.py",
+    "core/upgrade/pm/test_configured_features.py",
+    "core/upgrade/pm/test_gateway_install_force.py",
+    "core/upgrade/pm/test_generation_gc.py",
+    "core/upgrade/pm/test_interpreter_hygiene.py",
+    "core/upgrade/pm/test_interrupted_update.py",
+    "core/upgrade/pm/test_restart_generations.py",
+    "core/upgrade/pm/test_stamps_and_doctor.py",
+    "core/upgrade/test_config_roundtrip_properties.py",
+    "core/upgrade/test_fresh_process_entrypoints.py",
+    "core/upgrade/test_install_fresh.py",
+    "core/upgrade/test_profile_update_cron.py",
+    "core/upgrade/test_update_userstate_import.py",
+    "core/upgrade/test_update_userstate_realistic.py",
+    "core/upgrade/test_upgrade_path.py",
+    "core/upgrade/test_upgrade_start_versions.py",
+    "core/security/test_profile_secret_scope.py",
+    "core/tenancy/test_file_leak_scanner.py",
+    "core/tenancy/test_two_tenant_desktop_backend.py",
+    "core/tenancy/test_two_tenant_gateway.py",
+] if os.name != "posix" else []
 
 # E2E tests compare against real hermes processes, which resolve the checkout's real
 # identity; drop the root conftest's seeded version so in-process lookups agree.
