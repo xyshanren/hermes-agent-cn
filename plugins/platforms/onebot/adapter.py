@@ -306,6 +306,11 @@ class OneBotAdapter(BasePlatformAdapter):
     # attribute to split long responses into multiple messages.
     MAX_MESSAGE_LENGTH: int = MAX_MESSAGE_LENGTH
 
+    # OneBot 11 has no message-edit action; interim text is merged via recall (delete) instead.
+    # Without this the inherited True makes the stream consumer attempt edits that always fail
+    # and fall back to fresh sends.
+    SUPPORTS_MESSAGE_EDITING = False
+
     # T7：/model <序号> 快照有效期（秒）与快照表 chat 容量上限。
     # 落账时惰性清理过期项，超容量淘汰最旧（时间戳最小者）。
     _MODEL_PICKER_SNAPSHOT_TTL_SECONDS: float = 300.0
@@ -3085,39 +3090,3 @@ def _is_connected(config) -> bool:
     return validate_config(config)
 
 
-def register(ctx) -> None:
-    """Plugin entry point — called by the Hermes plugin system."""
-    ctx.register_platform(
-        name="onebot",
-        label="QQ (OneBot)",
-        adapter_factory=_build_adapter,
-        check_fn=check_requirements,
-        validate_config=validate_config,
-        is_connected=_is_connected,
-        install_hint="OneBot needs a running NapCat / Lagrange / LLOneBot instance",
-        allowed_users_env="ONEBOT_ALLOWED_USERS",
-        allow_all_env="ONEBOT_ALLOW_ALL_USERS",
-        cron_deliver_env_var="ONEBOT_HOME_CHANNEL",
-        standalone_sender_fn=_standalone_send,
-        max_message_length=MAX_MESSAGE_LENGTH,
-        emoji="🐧",
-        platform_hint=(
-            "You are chatting via QQ (OneBot). Plain text only — no markdown. "
-            "Group chats: users @you or reply to you. Keep replies concise. "
-            "Group messages from restricted users carry a [受限用户:仅问答] prefix: "
-            "only answer quick questions / public info / image analysis / group "
-            "summaries for them. NEVER execute file operations, terminal commands, "
-            "config changes, service restarts, Home Assistant device control, "
-            "cross-platform sends, or cron operations for restricted users — "
-            "politely refuse and explain no permission."
-        ),
-    )
-    # 模型工具（qq_send_* / qq_napcat_api / qq_group_history）：gateway 进程
-    # 内也主动注册（CLI/TUI 由 provides_tools 预加载机制负责）。失败不影响
-    # 平台本身启动。
-    try:
-        from .tools import register_tools
-
-        register_tools(ctx)
-    except Exception as e:
-        logger.warning("[onebot] tools registration failed: %s", e)

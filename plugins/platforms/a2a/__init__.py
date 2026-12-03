@@ -111,6 +111,9 @@ def register(ctx) -> None:
             emoji="\U0001f9e9",  # puzzle piece
             allowed_users_env="A2A_ALLOWED_USERS", allow_all_env="A2A_ALLOW_ALL_USERS",
             cron_deliver_env_var="A2A_HOME_CHANNEL", allow_update_command=False, platform_hint=_PLATFORM_HINT,
+            # Batch delivery: send() fulfils only the final reply (metadata['notify']); every
+            # progress/preview send is dropped, so no tier surface buys anything.
+            display_tier="minimal",
         )
     except Exception:
         logger.warning("A2A: failed to register platform adapter", exc_info=True)

@@ -1088,7 +1088,6 @@ gateway:
     info_acting_model: "◆ 실행 모델 (이 실행의 비용이 청구되는 모델): {provider}:{model}"
     info_endpoint: "◆ 엔드포인트: {url}"
   proxy:
-    requires_aiohttp: "⚠️ 프록시 모드에는 aiohttp가 필요해요. 실행: {hint}"
     url_missing: "⚠️ 프록시 URL이 설정되지 않았어요 (GATEWAY_PROXY_URL 또는 gateway.proxy_url)"
     http_error: "⚠️ 프록시 오류 ({status}): {error}"
     closed_early: "⚠️ 응답이 완료되기 전에 프록시 연결이 닫혔어요"

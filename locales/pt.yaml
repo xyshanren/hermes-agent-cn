@@ -1088,7 +1088,6 @@ gateway:
     info_acting_model: "◆ Modelo em ação (cobrado pela execução): {provider}:{model}"
     info_endpoint: "◆ Endpoint: {url}"
   proxy:
-    requires_aiohttp: "⚠️ O modo proxy requer aiohttp. Execute: {hint}"
     url_missing: "⚠️ URL do proxy não configurada (GATEWAY_PROXY_URL ou gateway.proxy_url)"
     http_error: "⚠️ Erro do proxy ({status}): {error}"
     closed_early: "⚠️ A conexão do proxy foi encerrada antes de a resposta ser concluída"

@@ -516,7 +516,6 @@ async def test_transient_secret_hydrate_failure_retries_through_real_start_path(
     runner._sync_voice_mode_state_to_adapter = lambda *a: None
     runner._restore_secondary_completion_ledgers = lambda *a: None
     runner._adapter_credential_claim = lambda *a: None
-    runner._adapter_listener_claim = lambda *a: None
     runner._busy_text_modes_by_profile = {}
     runner._busy_input_modes_by_profile = {}
     connected = []

@@ -17,7 +17,6 @@ from typing import NamedTuple
 # branches, not registrations. Availability is decided here and by the
 # platform registry (a platform with no adapter is not offered).
 CN_DISABLED_PLATFORMS: frozenset[str] = frozenset({
-    "a2a",
     "bluebubbles",
     "buzz",
     "discord",

@@ -811,18 +811,14 @@ def _resolve_progress_thread_id(
     ``reply_in_thread=False`` (Slack): no synthetic-thread fallback, else the final flat reply inherits a thread.
     A source.thread_id equal to the event's message id is the adapter's synthetic session key: no thread.
 
-    See #18859.
+    See #18859. CN (2026-12-03): the Slack/Mattermost/Buzz fallback to the event message id is cut
+    with those platforms — kept platforms resolve a thread only from a real source thread id.
     """
-    platform_key = str(getattr(platform, "value", platform) or "").lower()
     if not reply_in_thread:
         if source_thread_id and event_message_id and str(source_thread_id) == str(event_message_id):
             return None
         return str(source_thread_id) if source_thread_id else None
-    if source_thread_id:
-        return str(source_thread_id)
-    if platform_key in {"slack", "mattermost", "buzz"} and event_message_id:
-        return str(event_message_id)
-    return None
+    return str(source_thread_id) if source_thread_id else None
 
 
 def _has_platform_display_override(user_config: dict, platform_key: str, setting: str) -> bool:
@@ -1863,13 +1859,8 @@ async def _discover_gateway_mcp_tools(config: object) -> None:
 
 def _platform_has_bot_credential(platform: "Platform", platform_config: "PlatformConfig") -> bool:
     """Return True when a token-authenticated platform has a usable bot credential; platforms not using
-    ``PlatformConfig.token`` (Signal session paths, port-binding HTTP adapters) always return True."""
+    ``PlatformConfig.token`` (port-binding HTTP adapters) always return True."""
     from gateway.config import PLATFORM_TOKEN_ENV_NAMES, Platform
-    if platform is Platform.WHATSAPP:
-        from hermes_constants import get_hermes_dir
-        session = Path(platform_config.extra.get(
-            "session_path", get_hermes_dir("platforms/whatsapp/session", "whatsapp/session")))
-        return (session / "creds.json").exists()
     if platform not in PLATFORM_TOKEN_ENV_NAMES:
         return True
     for attr in ("token", "api_key"):  # some adapters accept api_key as the primary credential

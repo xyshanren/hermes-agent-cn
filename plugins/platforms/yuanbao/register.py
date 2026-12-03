@@ -106,6 +106,7 @@ def register(ctx) -> None:
         setup_fn=interactive_setup, cron_deliver_env_var="YUANBAO_HOME_CHANNEL",
         standalone_sender_fn=_standalone_send, emoji="💎", allow_update_command=False,
         platform_hint=_PLATFORM_HINT,
+        display_tier="low",  # no edit_message implementation — progress streams would be permanent messages
         env_overrides=gateway_env.ENV_OVERRIDES,
         env_enable_credentials=gateway_env.ENV_ENABLE_CREDENTIALS, **gateway_env.AUTHZ,
     )

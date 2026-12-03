@@ -1088,7 +1088,6 @@ gateway:
     info_acting_model: "◆ Робоча модель (оплачується за цей запуск): {provider}:{model}"
     info_endpoint: "◆ Кінцева точка: {url}"
   proxy:
-    requires_aiohttp: "⚠️ Режим проксі потребує aiohttp. Виконайте: {hint}"
     url_missing: "⚠️ URL проксі не налаштовано (GATEWAY_PROXY_URL або gateway.proxy_url)"
     http_error: "⚠️ Помилка проксі ({status}): {error}"
     closed_early: "⚠️ З'єднання з проксі закрито до завершення відповіді"

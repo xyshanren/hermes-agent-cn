@@ -2596,14 +2596,14 @@ class YuanbaoAdapter(BasePlatformAdapter):
     PLATFORM = Platform.YUANBAO
     MAX_TEXT_CHUNK: int = 4000  # Yuanbao single message character limit
     splits_long_messages = True  # send() auto-chunks via truncate_message(MAX_TEXT_CHUNK)
+    SUPPORTS_MESSAGE_EDITING = False  # no edit_message implementation; edits would always fail
     MEDIA_MAX_SIZE_MB: int = 50
     DM_MAX_CHARS = 10000
     _active_instance: ClassVar[Optional[YuanbaoAdapter]] = None
     # Per Hermes home: a multiplexed gateway runs one Yuanbao adapter per profile, and the tools /
     # send_message read "the" adapter from inside a profile-scoped turn, so last-wins would route
-    # profile B's sends through profile A's bot. Registration and lookup both key on the ambient
-    # override (connect/reconnect tasks inherit the profile's Context); the slot above serves the
-    # unscoped path.
+    # profile B's sends through profile A's bot. Both key on the ambient override (connect/reconnect
+    # tasks inherit the profile's Context); the slot above serves the unscoped path.
     _active_instances: ClassVar[dict[str, YuanbaoAdapter]] = {}
 
     @classmethod

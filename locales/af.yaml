@@ -1088,7 +1088,6 @@ gateway:
     info_acting_model: "◆ Handelende model (gefaktureer vir die lopie): {provider}:{model}"
     info_endpoint: "◆ Eindpunt: {url}"
   proxy:
-    requires_aiohttp: "⚠️ Instaanmodus vereis aiohttp. Voer uit: {hint}"
     url_missing: "⚠️ Instaan-URL nie opgestel nie (GATEWAY_PROXY_URL of gateway.proxy_url)"
     http_error: "⚠️ Instaanfout ({status}): {error}"
     closed_early: "⚠️ Instaanverbinding is gesluit voordat die antwoord voltooi is"

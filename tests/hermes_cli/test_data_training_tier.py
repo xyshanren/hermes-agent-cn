@@ -137,14 +137,18 @@ def test_data_training_warning_meta_contributor_fires(fresh_guard, fresh_catalog
 def test_data_training_warning_meta_contributor_no_provider_still_fires(
     fresh_guard, fresh_catalog,
 ):
-    """0 provider + -contributor model id → 仍然警告 (跟 upstream 1:1 配对)."""
+    """0 provider + `-contributor` model id → 仍然警告.
+
+    v0.22 bump（a43a3da90e）改判：上游规则按**模型 id** 判定（Meta `-contributor` 后缀），
+    比 provider 分档准——CN tier 目录按 provider 分档会把经自定义端点/gateway 接入的
+    Meta 训练免费档误吞。所以 0 provider（tier 默认 1）时规则表照走，id 命中即警告；
+    只有 tier 0（国产厂商）才整体跳过。"""
     fresh_catalog.reset_cache()
-    # 0 provider 时 guard 默认走 tier=1, 0 警告 (跟 mavis "UX 倒退审计" 1:1)
     result = fresh_guard.data_training_warning("muse-spark-1.2-contributor")
-    # 0 provider → tier=1 (默认) → 0 警告 (跟 mavis 4 件套 1:1 配对)
-    # 这是 CN 端相比 upstream 的 1 个差异: 0 provider 时 0 强制警告
-    # (跟 mavis 9-03 12:35 "0 改 happy path" 1:1 配对)
-    assert result is None
+    assert result is not None
+    assert "CONTRIBUTOR TIER" in result.message
+    assert result.model == "muse-spark-1.2-contributor"
+    assert result.provider == ""
 
 
 def test_data_training_warning_unknown_model_no_warning(fresh_guard, fresh_catalog):

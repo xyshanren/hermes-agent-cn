@@ -261,15 +261,9 @@ def test_live_adapter_exception_is_bounded() -> None:
     assert len(result["error"]) <= 1024
 
 
-def test_photon_e164_target_is_explicit() -> None:
-    chat_id, thread_id, is_explicit = _parse_target_ref("photon", "+15551234567")
-
-    assert chat_id == "+15551234567"
-    assert thread_id is None
-    assert is_explicit is True
-
-
 def test_e164_target_still_requires_phone_platform() -> None:
+    # CN: the phone platforms are cut, so no target resolves as explicit via the E.164 branch;
+    # the assert is the surviving half of the contract (a '+' target on a kept platform is not explicit).
     assert _parse_target_ref("matrix", "+15551234567")[2] is False
 
 

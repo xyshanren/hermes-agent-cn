@@ -784,13 +784,10 @@ class TestConfigVersionDetection:
             assert check_config_version() == (0, DEFAULT_CONFIG["_config_version"])
 
     _LATEST = DEFAULT_CONFIG["_config_version"]
-    # (bytes, strict match, tolerant return): tolerant malformed YAML keeps
-    # the historical latest/latest fallback; a parseable non-mapping root is
-    # reported as legacy (0).
+    # (bytes, strict match, tolerant return): tolerant malformed YAML keeps the historical
+    # latest/latest fallback; a parseable non-mapping root is reported as legacy (0).
     _INVALID_CONFIG_CASES = [
-        pytest.param(
-            b"model: [unterminated\n", "not valid YAML", (_LATEST, _LATEST), id="malformed-yaml"
-        ),
+        pytest.param(b"model: [unterminated\n", "not valid YAML", (_LATEST, _LATEST), id="malformed-yaml"),
         pytest.param(b"- just_a_list\n", "must be a mapping", (0, _LATEST), id="list-root"),
         pytest.param(b"[]\n", "must be a mapping", (0, _LATEST), id="empty-list-root"),
     ]
@@ -1361,8 +1358,7 @@ class TestEnvWriteDenylist:
         ],
     )
     def test_exec_influence_keys_are_not_writable(self, protected_key):
-        """Every member of the subprocess-execution class is refused, including the
-        unbounded GIT_CONFIG_KEY_n / GIT_CONFIG_VALUE_n pairs and loader prefixes."""
+        """Every member of the subprocess-execution class is refused, incl. the unbounded GIT_CONFIG_KEY_n pairs."""
         with pytest.raises(ValueError, match="denylist"):
             save_env_value(protected_key, "1")
 
@@ -1374,19 +1370,23 @@ class TestEnvWriteDenylist:
             # Non-exec git env names a user may legitimately persist.
             "GIT_COMMITTER_NAME", "GIT_AUTHOR_NAME", "GIT_TERMINAL_PROMPT",
             "GIT_EDITOR_WIDE",  # near-miss: not the real GIT_EDITOR
-            # POSIX case: lowercase exec names are different, inert variables.
-            "git_config_parameters", "ld_preload",
         ],
     )
     def test_non_exec_near_misses_still_writable(self, allowed_key):
         save_env_value(allowed_key, "test-value-123")
-        env = load_env()
-        assert env[allowed_key] == "test-value-123"
+        assert load_env()[allowed_key] == "test-value-123"
+
+    @pytest.mark.platforms("posix")
+    @pytest.mark.parametrize("allowed_key", ["git_config_parameters", "ld_preload"])
+    def test_posix_lowercase_exec_names_are_inert_variables(self, allowed_key):
+        """POSIX names are case-sensitive: a lowercase denied name is a different, inert variable.
+        Windows refuses it — its env names are case-insensitive, so lowercase IS the denied name."""
+        save_env_value(allowed_key, "test-value-123")
+        assert load_env()[allowed_key] == "test-value-123"
 
     @pytest.mark.parametrize("protected_key", ["Ld_Preload", "Git_Config_Parameters"])
     def test_windows_policy_denies_mixed_case_exec_names(self, protected_key, monkeypatch):
-        """Windows env names are case-insensitive, so the writer must refuse the mixed-case
-        spelling of a denied exec-influence name too."""
+        """Windows env names are case-insensitive: the writer refuses the mixed-case spelling too."""
         import hermes_cli.config as config_mod
 
         monkeypatch.setattr(config_mod, "_IS_WINDOWS", True)

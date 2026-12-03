@@ -1088,7 +1088,6 @@ gateway:
     info_acting_model: "◆ 实际执行模型（本次运行计费）：{provider}:{model}"
     info_endpoint: "◆ 端点：{url}"
   proxy:
-    requires_aiohttp: "⚠️ 代理模式需要 aiohttp。请运行：{hint}"
     url_missing: "⚠️ 未配置代理 URL（GATEWAY_PROXY_URL 或 gateway.proxy_url）"
     http_error: "⚠️ 代理错误（{status}）：{error}"
     closed_early: "⚠️ 代理连接在响应完成前已关闭"

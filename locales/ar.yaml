@@ -1088,7 +1088,6 @@ gateway:
     info_acting_model: "◆ النموذج الفعلي (المحاسَب عليه في هذا التشغيل): {provider}:{model}"
     info_endpoint: "◆ نقطة النهاية: {url}"
   proxy:
-    requires_aiohttp: "⚠️ يتطلب وضع وكيل الشبكة (proxy) حزمة aiohttp. شغّل: {hint}"
     url_missing: "⚠️ لم يُضبط عنوان وكيل الشبكة (proxy) (GATEWAY_PROXY_URL أو gateway.proxy_url)"
     http_error: "⚠️ خطأ في وكيل الشبكة (proxy) ({status}): {error}"
     closed_early: "⚠️ أُغلق اتصال وكيل الشبكة (proxy) قبل اكتمال الاستجابة"

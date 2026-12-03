@@ -1088,7 +1088,6 @@ gateway:
     info_acting_model: "◆ Etkin model (çalıştırma için faturalandırılan): {provider}:{model}"
     info_endpoint: "◆ Uç nokta: {url}"
   proxy:
-    requires_aiohttp: "⚠️ Proxy modu aiohttp gerektirir. Çalıştırın: {hint}"
     url_missing: "⚠️ Proxy URL'si yapılandırılmamış (GATEWAY_PROXY_URL veya gateway.proxy_url)"
     http_error: "⚠️ Proxy hatası ({status}): {error}"
     closed_early: "⚠️ Proxy bağlantısı yanıt tamamlanmadan kapandı"

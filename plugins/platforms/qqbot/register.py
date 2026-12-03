@@ -153,6 +153,7 @@ def register(ctx) -> None:
         standalone_sender_fn=standalone_send,
         # QQ's dm/group policy is YAML-only (no env var); QQ_ALLOW_ALL_USERS is still the opt-in.
         platform_hint=_PLATFORM_HINT,
+        display_tier="low",  # QQ Bot API cannot edit sent messages — progress streams would be permanent messages
         env_overrides=gateway_env.ENV_OVERRIDES,
         env_enable_credentials=gateway_env.ENV_ENABLE_CREDENTIALS, **gateway_env.AUTHZ,
     )

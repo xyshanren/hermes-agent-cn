@@ -1449,66 +1449,6 @@ def get_custom_provider_context_length(
     return None
 
 
-def _coerce_config_version(value: Any) -> int:
-    """Return a safe integer config version, treating invalid values as legacy."""
-    if isinstance(value, bool):
-        return 0
-    try:
-        version = int(value)
-    except (TypeError, ValueError):
-        return 0
-    return max(version, 0)
-
-
-def _raw_config_has_explicit_version() -> bool:
-    """True when config.yaml exists, parses, and carries a ``_config_version`` key.
-
-    Distinguishes an ANCIENT config (explicit old version → refused by the
-    v12 support floor) from a fresh minimal/hand-written/cloned config with
-    no version key at all (→ migrated + stamped normally). Missing or
-    unparseable files return False so they never trip the floor gate.
-    """
-    config_path = get_config_path()
-    if not config_exists(config_path):
-        return False
-    try:
-        raw = read_config_doc(config_path) or {}
-    except Exception:
-        return False
-    return isinstance(raw, dict) and "_config_version" in raw
-
-
-def check_config_version() -> tuple[int, int]:
-    """
-    Check the raw on-disk config schema version.
-
-    ``load_config()`` deliberately starts from ``DEFAULT_CONFIG`` and deep-merges
-    the user's file, which is correct for runtime reads but wrong for deciding
-    whether the user's persisted schema has been migrated. A config file with no
-    raw ``_config_version`` must remain visible as legacy instead of inheriting
-    the latest default version in memory.
-
-    Returns (current_version, latest_version).
-    """
-    latest = _coerce_config_version(DEFAULT_CONFIG.get("_config_version", 1)) or 1
-    config_path = get_config_path()
-    if not config_exists(config_path):
-        return latest, latest
-
-    try:
-        config = read_config_doc(config_path) or {}
-    except Exception as e:
-        # Invalid YAML needs a parse warning, not an automatic schema rewrite
-        # that could replace the user's broken file with defaults.
-        _warn_config_parse_failure(config_path, e)
-        return latest, latest
-
-    if not isinstance(config, dict):
-        config = {}
-    current = _coerce_config_version(config.get("_config_version"))
-    return current, latest
-
-
 # =============================================================================
 # Config structure validation
 # =============================================================================

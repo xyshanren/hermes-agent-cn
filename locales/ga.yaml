@@ -1088,7 +1088,6 @@ gateway:
     info_acting_model: "◆ Samhail ghníomhach (billeáilte don rith): {provider}:{model}"
     info_endpoint: "◆ Críochphointe: {url}"
   proxy:
-    requires_aiohttp: "⚠️ Teastaíonn aiohttp le mód seachfhreastalaí. Rith: {hint}"
     url_missing: "⚠️ Níl URL an tseachfhreastalaí cumraithe (GATEWAY_PROXY_URL nó gateway.proxy_url)"
     http_error: "⚠️ Earráid seachfhreastalaí ({status}): {error}"
     closed_early: "⚠️ Dúnadh ceangal an tseachfhreastalaí roimh chríochnú an fhreagra"

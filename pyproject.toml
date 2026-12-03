@@ -181,6 +181,13 @@ dependencies = [
   # install rather than gating it behind an extra + a mid-session lazy install
   # (which deadlocked the CLI under prompt_toolkit — see #40490).
   "Pillow==13.0.0",
+  # CN (2026-12-03): core, not an extra. api_server / webhook / tcp_site / shared_ingress
+  # (gateway/platforms/api_server*.py, webhook*.py, tcp_site.py, shared_ingress.py) and the
+  # outbound delivery path (gateway/outbound/senders.py) are core surfaces that import it.
+  # Upstream reached it only through platform extras; CN's default install got it by accident
+  # through the cut sms platform's extra ([all] -> [sms]) — a carrier that had to go.
+  # aiohttp 3.14.5: prior CVEs + GHSA-9xw5-w5jj-pvcg/GHSA-2g87-pp6c-29x5/GHSA-5wr8-gcqf-gqf3 family
+  "aiohttp==3.14.5",
  # HEIF/HEIC/AVIF decode for the vision tools. iPhone photos and screenshots
   # are HEIC (frequently mislabeled .jpg by upload pipelines); Pillow has no
   # built-in HEIF codec, so without this the vision resolver rejects them as
@@ -265,15 +272,12 @@ modal = ["modal==1.6.2"]
 daytona = ["daytona==0.225.0"]
 vercel = ["vercel==0.12.0"]
 google-meet = ["playwright==1.64.0; sys_platform != 'android'", "websockets==15.0.1; sys_platform != 'android'"]
-messaging = [
-  "python-telegram-bot[webhooks]==22.8",
-  "discord.py[voice]==2.7.1",
-  "aiohttp==3.14.5",
-  "brotlicffi==1.2.1.0",
-  "slack-bolt==1.30.0",
-  "slack-sdk==3.45.0",
-  "qrcode==7.4.2",
-] # aiohttp 3.14.5: prior CVEs + GHSA-9xw5-w5jj-pvcg/GHSA-2g87-pp6c-29x5/GHSA-5wr8-gcqf-gqf3 family
+# CN (2026-12-03): the extra is slimmed to what CN's messaging surfaces still share. Upstream's
+# telegram/discord/slack SDKs and brotlicffi (Discord's brotli decoder, whose streaming bug CN
+# avoids by pinning gzip) are cut with their platforms. aiohttp moved into core dependencies —
+# api_server / webhook / tcp_site / shared_ingress / outbound senders are core surfaces that
+# import it, and the old carrier was the [sms] extra of a platform CN has cut.
+messaging = ["qrcode==7.4.2"]
 cron = [] # croniter is now a core dependency; this extra kept for back-compat
 slack = ["slack-bolt==1.30.0", "slack-sdk==3.45.0", "aiohttp==3.14.5"]
 # Matrix gateway deps. `mautrix[encryption]` pulls `python-olm`, whose
@@ -433,7 +437,9 @@ mcp = [
 # Backwards-compatible no-op alias. Relay is a core dependency on supported
 # wheel targets and intentionally unavailable on other platforms.
 nemo-relay = []
-sms = ["aiohttp==3.14.5"]
+# CN (2026-12-03): the sms extra is cut — the sms platform is one of the 22 removed
+# carriers, and aiohttp (the only reason [all] pulled [sms]) now ships in core
+# dependencies. CN's default install reaches aiohttp directly.
 teams = [
   "microsoft-teams-apps==2.1.1",
   "aiohttp==3.14.5",
@@ -480,9 +486,9 @@ termux-all = [
   # only includes extras that are not prepared on demand by PM.
   # Backends like telegram/slack/dingtalk/feishu lazy-install at
   # first use, so they're no longer eager-installed here.
+  # CN: no [sms] — the extra is cut with its platform; aiohttp is core.
   "hermes-agent[termux]",
   "hermes-agent[google]",
-  "hermes-agent[sms]",
   "hermes-agent[web]",
   "hermes-agent[pty]",
 ]
@@ -552,7 +558,8 @@ all = [
   "hermes-agent[pty]",
   "hermes-agent[mcp]",
   "hermes-agent[uvloop]",
-  "hermes-agent[sms]",
+  # CN: no [sms] — the extra is cut with its platform; aiohttp (the only thing it
+  # carried) now ships in core dependencies, so the default install still reaches it.
   "hermes-agent[acp]",
   "hermes-agent[google]",
   "hermes-agent[web]",

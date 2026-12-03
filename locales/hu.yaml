@@ -1100,7 +1100,6 @@ gateway:
     info_acting_model: "◆ Végrehajtó modell (a futást ez alapján számlázzák): {provider}:{model}"
     info_endpoint: "◆ Végpont: {url}"
   proxy:
-    requires_aiohttp: "⚠️ A proxy módhoz aiohttp szükséges. Futtasd: {hint}"
     url_missing: "⚠️ A proxy URL nincs beállítva (GATEWAY_PROXY_URL vagy gateway.proxy_url)"
     http_error: "⚠️ Proxyhiba ({status}): {error}"
     closed_early: "⚠️ A proxykapcsolat a válasz befejezése előtt bezárult"

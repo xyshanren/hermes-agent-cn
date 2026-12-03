@@ -1110,7 +1110,6 @@ gateway:
     info_endpoint: "◆ Endpoint: {url}"
 
   proxy:
-    requires_aiohttp: "⚠️ Proxy mode requires aiohttp. Run: {hint}"
     url_missing: "⚠️ Proxy URL not configured (GATEWAY_PROXY_URL or gateway.proxy_url)"
     http_error: "⚠️ Proxy error ({status}): {error}"
     closed_early: "⚠️ Proxy connection closed before the response completed"

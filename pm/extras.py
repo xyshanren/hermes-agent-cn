@@ -39,7 +39,10 @@ ANCHORS: dict[str, str | tuple[str, ...]] = {
     "wake-sherpa": "sherpa_onnx",
     "wake-porcupine": "pvporcupine",
     "fal": "fal_client",
-    "messaging": "telegram",
+    # CN (2026-12-03): the extra is slimmed to the shared onboarding dep (qrcode); its former
+    # anchor "telegram" was a cut platform's module that could never import, so the extra read
+    # as permanently unavailable and install_hint("messaging") pointed at dead SDKs.
+    "messaging": "qrcode",
     "telegram": "telegram",
     "discord": "discord",
     "slack": "slack_bolt",

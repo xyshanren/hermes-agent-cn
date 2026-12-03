@@ -29,16 +29,12 @@ class TestCredentialFingerprint:
 
     def test_claims_never_raise(self):
         """Unserve and a fatal teardown compute claims after the adapter left the map: a lone surrogate in a
-        token, or a non-finite port int() cannot take, must not raise there. Valid tokens hash as before."""
+        token must not raise there. Valid tokens hash as before."""
         import hashlib
 
         valid, odd = _FakeAdapter("tok"), _FakeAdapter("tok\ud800")
         assert GatewayRunner._adapter_credential_fingerprint(valid) == hashlib.sha256(b"hermes-mux:tok").hexdigest()[:16]
         assert GatewayRunner._adapter_credential_fingerprint(odd)
-        # CN cut the Photon platform (the only one whose listener claim the core knows), so the
-        # "no claim for a platform without a sidecar" case runs on a CN platform.
-        sidecar_like = types.SimpleNamespace(_sidecar_bind="0.0.0.0", _sidecar_port=float("inf"))
-        assert GatewayRunner._adapter_listener_claim(Platform.QQBOT, sidecar_like) is None
 
 
     def test_reads_photon_project_secret(self):

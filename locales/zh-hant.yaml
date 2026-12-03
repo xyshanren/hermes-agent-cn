@@ -1088,7 +1088,6 @@ gateway:
     info_acting_model: "◆ 實際執行模型（本次執行的計費對象）：{provider}:{model}"
     info_endpoint: "◆ 端點：{url}"
   proxy:
-    requires_aiohttp: "⚠️ Proxy 模式需要 aiohttp。請執行：{hint}"
     url_missing: "⚠️ 尚未設定 Proxy URL（GATEWAY_PROXY_URL 或 gateway.proxy_url）"
     http_error: "⚠️ Proxy 錯誤（{status}）：{error}"
     closed_early: "⚠️ Proxy 連線在回應完成前已關閉"

@@ -710,3 +710,17 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 - `tests/hermes_cli/test_config.py` 5 例 + `test_config_check_diagnostics.py` 2 例（strict-check 期望 `check_config_version(raise_on_parse_error=...)` 参数——生产函数从未有该参；platform toolsets 诊断一致性 2 例；env denylist near-miss 2 例）
 - `tests/scripts/test_code_health_cli.py` 4 例（Windows 平台语义：line-endings guard 在 hooks/ci-only 判定、msys 路径转换、hooks venv 选择）
 - `tests/agent/test_process_transport.py`、`tests/agent/test_delegation_switch_next_session.py`、`tests/tools/test_skill_provenance_external.py` 等 7 个文件的 fixture setup/teardown ERROR（Windows 长路径：provider 插件 staging 到深层 temp 目录时 `WinError 3`，属环境限制而非代码缺陷；回退到上一提交复测同样 13 errors）
+
+---
+
+**K-82 生产挂账四项核销（2026-12-03，K-83）**：display_tier 档位、messaging/aiohttp 打包面、core 死分支减法、K-81 既有失败存量——一次批次全部收口。细类已录 `docs/cn-divergences.md`（§1 死分支 / §3 档位），此处记跨类结论。
+
+1. **display_tier 档位拍板**（用户拍板"low/high/low/minimal"）：文档此前记"CN 保留平台全都没声明"已失真——feishu/medium、weixin/wecom/dingtalk/low 是上游插件文件自带声明，真正缺的只有 4 个 CN 自研平台。按能力事实定档：qqbot=low、yuanbao=low（无编辑能力，tool_progress=all 会把每次工具调用变成 QQ 群永久消息）、onebot=high（自有"interim 合并转发+撤回"机制以 gateway 的 interim/progress 消息为输入，high=显式化现状零行为变化）、a2a=minimal（send() 只认 final）。三个无编辑实现的适配器同时如实声明 `SUPPORTS_MESSAGE_EDITING=False`（此前继承基类 True，是能力谎报——用户开 streaming 时 stream consumer 会反复尝试必然失败的 edit 再回退重发）。守卫测试：所有注册平台必须声明档位。
+2. **aiohttp 归属**（用户拍板"进核心 dependencies"）：核实结论——默认安装**装得上** aiohttp，但路径是 `[all]`→`[sms]`→aiohttp，载体是已裁 sms 平台的 extra（`pm/extras.py` 里 sms 连锚点都没有，恒读作 unavailable）；`messaging` extra 锚在 `telegram`（已裁，永不可满足），内容还是 4 个被裁平台 SDK+brotlicffi。修复：aiohttp==3.14.5 进核心 dependencies（api_server/webhook/tcp_site/shared_ingress/outbound senders 全是 core 面，websockets/Markdown 已有同类先例）；裁 `sms` extra（[all]/[termux-all] 同步摘除）；`messaging` 精简为 `qrcode`（CN 平台 onboarding 共享依赖）+ 锚点改 qrcode；`gateway/run_turn.py` 代理路径的 `except ImportError`（aiohttp 入核心后不可达）与 `gateway.proxy.requires_aiohttp` i18n 键（17 语言）随删。uv.lock 重锁（清华源，diff 仅 49 行）。
+3. **core 死分支减法**（完整清单见 cn-divergences §1）：AST 全扫 + 可达性核验后裁掉 photon listener claim（claims 机制收敛为单凭据 1-tuple）、whatsapp 家族（`gateway/whatsapp_identity.py` 整模块 + 4 个 importer 的门控分支 + creds.json 凭据分支 + `whatsapp_unpaired` + `_ONE_PER_WAVE_PLATFORMS` + `--mention` + 孤儿 `web_whatsapp_session.py`）、buzz npub/bech32 栈、outbound 电话/slack 死分支。要点：whatsapp_identity 一族**全部平台门控**（伪死分支但不裁则永不可达），逐点核验无一处无条件作用于保留平台后才成批裁；上游仍活跃维护的平台分支（discord/telegram/matrix/voice/topics 等）按"enum 成员保留"政策不动，避免每 bump 制造冲突面。
+4. **顺带真缺陷**：`a2a` 在 `CN_DISABLED_PLATFORMS` 黑名单里但它是 CN 保留平台（K-72 恢复）→ 被 CLI/TUI 菜单与 dashboard Channels 页隐藏。移出。
+5. **K-81 既有失败存量清零**（12 处）：① `hermes_cli/config.py` 重复定义 `check_config_version()`（无参版）遮蔽上游重导出（带 `raise_on_parse_error` 版，config_version_stamp）——merge 吞了上游 81c2145c8d 重构的"移出"半边，`hermes config check`/`config migrate`/`hermes update` 迁移路径**运行时 TypeError**（真 bug，与 K-7/K-8 同类"bump 吞保留面"第 4 例）；删重复 def + 顺带删死代码 `_raw_config_has_explicit_version`（上游 16d700646d 已内联进 migrate_config）。② env denylist near-miss 2 例 = POSIX 大小写语义（Windows 下小写即真名，拒得对）→ 拆 posix 标记测试。③ data_training_tier 1 例 = 测试陈旧（v0.22 bump 已改判"模型 id 规则优先于 provider 分档"，测试名与断言自相矛盾）→ 断言对齐后置契约。④ toolset 诊断 1 例 = `hermes-teams` 在 CN 确实未知（teams 已裁）→ 期望集补入。⑤ code_health_cli 4 例 = 3 例符号链接特权（`@pytest.mark.require_symlinks`）+ 1 例 fixture CRLF（临时仓补 `* text=auto` 镜像真实仓）。
+
+| ID | 裁面 | what / why | when-to-delete |
+|---|---|---|---|
+| K-83 | display_tier 档位 + aiohttp 打包面 + core 死分支减法 + K-81 既有失败存量 | K-82 遗留的四类生产面欠账一次收口；aiohttp 入核心依赖、sms/messaging extra 重整、whatsapp/buzz/photon 死分支成批裁、config.py 遮蔽 bug 修 | CN 重新引入任一被裁海外平台（死分支与 extra 按上游原样恢复），或 CN 放弃平台分档位 |

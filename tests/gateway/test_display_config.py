@@ -251,3 +251,25 @@ class TestCleanupProgress:
                 }
             }
             assert resolve_display_setting(config, "telegram", "cleanup_progress") is True, val
+
+
+# ---------------------------------------------------------------------------
+# CN guardrail: every registered platform declares its display tier (K-82 follow-up)
+# ---------------------------------------------------------------------------
+
+def test_every_registered_platform_declares_display_tier():
+    """A platform without a ``display_tier`` silently falls back to the global defaults
+    (``tool_progress: all`` …), which for a non-editing platform means permanent progress
+    messages in the chat. CN's reduction cut the platforms whose upstream entries carried
+    tiers, so every entry CN ships must declare its own — a missing declaration is a
+    regression, not a default."""
+    from gateway.display_config import _TIERS
+    from gateway.platform_registry import platform_registry
+    from hermes_cli.plugins import discover_plugins
+
+    discover_plugins()
+    missing = sorted(
+        entry.name for entry in platform_registry.all_entries()
+        if str(getattr(entry, "display_tier", "") or "").lower() not in _TIERS
+    )
+    assert not missing, f"platforms without a display_tier declaration: {missing}"
