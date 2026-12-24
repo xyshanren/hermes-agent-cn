@@ -1,8 +1,11 @@
-# 十二月上游扫描（2026-12-21）— v0.23.5 → upstream/main
+# 十二月上游扫描（2026-12-21，2026-12-24 更新）— v0.23.5 → upstream/main
 
-> 阶段 0 前置分析原始结论，配套 `merge-plan-v9-upstream-v1.0.8.md`。
+> 阶段 0 前置分析原始结论，配套 `merge-plan-v9-upstream-v1.1.0.md`。
 > 基线：`cn` = `635dc0210d`（v0.23.5+cn.5，2026-12-03，工作树干净）
-> 上游：`git fetch upstream --tags` 于 2026-12-21 同步；`upstream/main` = `091fa308ad8`（2026-12-21）
+> 上游：`git fetch upstream --tags` 于 **2026-12-24** 再次同步；`upstream/main` = `062877be89e`（2026-12-23）
+> **2026-12-24 更新要点**：上游 12-23 发布新 release **`v1.1.0`**（`da0bc9ced4a`），推荐目标从 `v1.0.8` 上调至 `v1.1.0`；
+> `v0.23.5..v1.1.0` = **17,011 非 merge commits**（比 v1.0.8 多 2,092）；`v1.1.0..upstream/main` 仅 58 commits（canary）。
+> 详见文末「§8 2026-12-24 更新（v1.0.8 → v1.1.0）」；下文未标更新的数字仍是 12-21 口径（主结构结论对 v1.1.0 仍成立）。
 
 ## 0. 口径修正（三条，先看）
 
@@ -309,6 +312,46 @@ plugins/platforms/{a2a/protocol.py,feishu/adapter.py,qqbot/register.py,wecom/ada
 
 ## 7. 关联
 
-- 决策与执行计划：`archive/2026-12-21/merge-plan-v9-upstream-v1.0.8.md`
+- 决策与执行计划：`archive/2026-12-21/merge-plan-v9-upstream-v1.1.0.md`
 - 上次 bump 参考：`archive/2026-11-30/merge-plan-v8-upstream-v0.23.5.md`
 - 账簿：`docs/upstream-decisions.md`、`docs/cn-divergences.md`
+
+---
+
+## 8. 2026-12-24 更新（v1.0.8 → v1.1.0）
+
+上游在 12-21 之后又出了 2,092 个非 merge commits，并于 **2026-12-23 发布 `v1.1.0`**（`da0bc9ced4a`）；
+`upstream/main`（`062877be89e`）仅领先 v1.1.0 58 commits。**推荐目标上调为 `v1.1.0`**。
+
+### 8.1 更新后的量化
+
+- `v0.23.5..v1.1.0`：**17,011 非 merge commits**；文件状态 **7,171 A / 9,920 M / 2,040 D**
+- `v1.0.8..v1.1.0`：2,092 非 merge；**722 A / 5,111 M / 223 D**；`v1.0.8..upstream/main` 只多 34（`756 A / 5,178 M / 224 D`）
+- 冲突面（`merge-tree HEAD vs v1.1.0`）：**总 3,667**；**核心冲突 102**（v1.0.8 时 98）；
+  **CN 改过 ∩ 冲突 87**（v1.0.8 时 52）
+- 复活面（v0.23.5..v1.1.0，CN 已裁目录里上游新增）：apps/desktop **2,269**、tests/ci 50、
+  scripts/ci 35、tests/fixtures 11、optional-skills 10、discord 5、matrix 4、gateway/relay 4、
+  slack 3、bootstrap-installer 3、tests/docker 2、telegram 1、image_gen 1
+- `locales/en.yaml` v1.0.8..v1.1.0 再 +89/−5 行（approval/skills/plugin SDK 新文案）
+
+### 8.2 v1.0.8→v1.1.0 新增的重点面（按处置）
+
+| 类别 | 内容 | 处置 |
+|---|---|---|
+| **审批（扩面）** | 50 commits 触及 `approval/`（`gate.py` 28 条）；新模块 `approval/tool_policy.py`（`approvals.tools` 按工具 allow/ask/deny + strictest-wins）、`approval/preapproved.py`（preapproved-only 聊天模式）、`approval/expired_rules.py`（过期审批提示可存规则）、`approval/schedule_card.py`、`approval/boundary.py`、`approval/allowlist_file.py`；共享聊天审批语义（`bea5bf63e16`/`67ed59291f4`/`d4962d13847`）；`approvals.shared_chat_always` 新配置键 | D-05 shape 指纹重放目标仍是 `approval/gate.py`；以上随 merge 进（CN 有益/无害）；注意 `approvals` 配置新键 + docs-drift |
+| **plugin SDK（新包）** | 根级 `hermes_sdk/`（24 文件新包）+ `hermes_cli/plugin_sdk/`（26 文件）+ 大量 `feat(sdk)`（插件可读 sessions/cron/turn facts、终端/沙箱生命周期、平台声明/投递契约、profile-scoped secrets/media、TestHost offline） | 随 merge 进；**阶段 0/1 检查 CN `hermes_cli/data/plugin_api.json`、`scripts/gen_plugin_api_docs.py`、boundary lint 与新 SDK 的对齐**；CN 插件不强制迁移 |
+| **skills 源退役** | 上游**拒绝 skills.sh 与 ClawHub 的搜索/安装/更新**（`e8a7bb0800d`/`2ab4eebbda5`/`e3725fcb752` 吊销清单 `feat(skills): refuse revoked skills at install, update and load`）；新增 `hermes_cli/skill_catalog/` | 随上游进（上游判定两个 registry 不审核 skill）；CN 未改 skills hub 文件 → 自动合并；确认 CN 是否依赖这两个源（预期否） |
+| **ACP 进程内服务器删除** | `0c43b135941`（v1.1.0 内，65 文件 −7,689 行）：删 `acp_adapter/server.py`、`acp_adapter/commands.py`、`edit_approval.py` 中死代码，`entry.py` 直接构造 `GatewayACPAgent`；新增 `acp_adapter/history.py`。上游自述"`HermesACPAgent()` 无 session_manager 时本来就返回 `GatewayACPAgent`，进程内路径只有测试可达" | **新增决策 D-15**：CN 的 K-7/K-8 ACP slash（`acp_adapter/commands.py` `_COMMANDS` 里的 `/diff` `/focus` `/init` + `k7_commands.py` + `init_command.py`）正好挂在这条**已不可达**的 dead path 上（CN `server.py:__new__` 同样返回 `GatewayACPAgent`）→ 建议随上游删 dead path，若仍要 K-7/K-8 语义则另立单项把它们接回 gateway path（`gateway_commands.py`/`hermes_cli/commands.py`） |
+| **新冲突（CN 改过 ∧ 新增冲突）** | `acp_adapter/commands.py`、`acp_adapter/session.py`、`agent/turn_tool_validation.py`、`agent/turn_usage.py`（S12 usage 扩展面！）+ 一批 tests（`test_session.py`/`test_provider_catalog.py`/`test_api_key_providers.py`/`test_web_server_messaging_profiles.py` 等）+ 3 个 CN catalog 条目 | 阶段 1 逐文件（`turn_usage.py` 重点：S12 扩展 + 上游 usage 记账大改 12 commits） |
+| **其它新能力** | `video_gen` FAL 家族（Muse Video 2 / Kling / Seedance 等，外部服务）、`feat(models): Claude Opus 5.6/Sonnet 5.6`、live OAuth provider health 通知、`update` 只读 saved-state 兼容预检（HACORE-893）+ `persistence.state_compat_facts`、cron proactive 建议 + 模型任务按 capability tier 审批（`a6f629b9769`）、gateway control-socket drain verbs、`peer` 文件传递（web_routers/peer*）、`delegation` prompt-cache cohort stagger、skills 吊销清单 | 外部服务类按 D-08 裁（video_gen/Claude 模型不裁代码但由 provider 面口径决定）；其余默认 adopt |
+| **兼容窗口** | `hermes_state` shim 移除窗口改到 **v1.3.0**（`d2ad2d51dd5`：原 v0.27.0 因 v0.23.6→v1.0.0 跳号失效） | 记录：CN 的根级 shim 退役计划顺延到 v1.3.0 |
+| **依赖** | pyproject 仅 +`hermes_sdk` 打包 include（本地包，不是 PyPI 依赖）+ `quickjs-ng` no-build-package 配置；版本字段 v1.1.0 tag 处仍写 `1.0.6`（上游只在部分 release commit 更新） | 跟上游；CN pyproject version 按 D-02 设 `1.1.0` |
+| **有变化的 CN 敏感文件 churn（v1.0.8..v1.1.0）** | `approval/gate.py` 28、`gateway/slash_commands.py` 15、`hermes_cli/config_defaults.py` 13、`agent/turn_usage.py` 12、`hermes_cli/main.py` 6、`tools/toolsets.py` 4、`gateway/approval_actor.py` 3、`hermes_cli/setup.py` 1 | 阶段 0/1 对码 |
+
+### 8.3 五个重点事项复核（v1.1.0 口径）
+
+- ① 审批：结论不变（A2A 仍不在 `detached_fork_origin`/`_UNATTENDED_APPROVAL_PLATFORMS` 覆盖内；仍会阻塞超时 → CN 补丁仍需要）。上游 `approval/` 新增 6 模块（见 8.2），且 **`approvals.tools`/preapproved-only/共享聊天审批现已 ∈ v1.1.0**（不再是 v1.0.8 之后的 canary）。
+- ② A2A：无新增 a2a 关键改动（v1.0.8..v1.1.0 无 a2a scope commit；main +58 亦无）→ 维持 D-07 结论。
+- ③ Feishu：不变（left-core 五连 ∈ v0.23.6；无新变化）。
+- ④ slash 折叠：除 v0.23.6 外，v1.0.8..v1.1.0 无新折叠；但 **ACP dead path 删除（D-15）** 影响 CN K-7/K-8。
+- ⑤ billing/遥测：v1.1.0 无新增遥测裁剪变化；consent 两处仍在（main.py:1440 / setup.py:776）→ 仍按 D-12 重裁。
