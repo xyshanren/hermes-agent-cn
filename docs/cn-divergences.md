@@ -180,6 +180,10 @@
 - **`gateway/relay/obligation_replay.py` 保留特例**：CN 裁 relay 载具，但该模块是通用 delivery-obligation 重投递助手（仅依赖 `Platform` + delivery ledger），`gateway/run_startup.py` 在 v1.1.0 起依赖它——保留在 `gateway/relay/` 下，**When-to-delete**：CN 的 startup 不再做崩溃遗留 obligation 重投递时。
 - **D-08 深裁 deferred（K-86）**：voice 引擎族 / `hermes_cli/cloud_agents` / Nous credits / 新增遥测深模块保留上游代码（core 内部互相 import，本批只在入口/菜单/默认值层面不启用）；文件级裁需单独立项。
 
+### 1.2 风险接受记录（CN 审计留痕）
+
+- **`cli.py` quick_commands 的 `shell=True`（Mimosa S602 命令注入告警，接受）** — `cli.py:~1295` 的 `subprocess.run(exec_cmd, shell=True, ...)`：`exec_cmd` 是 **operator 在 `config.yaml` 自写的 `quick_commands` 片段**（`/q <name>` 别名，上游既有功能），不是用户消息/模型输出拼接；执行链还有 `run_elsewhere_refusal()`、`build_subprocess_env()` 环境清洗（进程持全部 API key）、30s timeout、输出 `redact_sensitive_text()` 脱敏，上游已标 `# noqa: S602 -- quick_commands are user-authored shell snippets from config, never model input`。**2026-12-24 v1.1.0 bump 复核**：bump 前基线 `930e5008700` 的 `cli.py:1262` 已有逐字相同调用，本轮 diff 仅 import 路径迁移（`tools.environments.local`→`terminal_backends.local`）+ 上游加 noqa 注释——**非本轮引入**，按上游同款判定接受。**When-to-delete**：上游放弃 shell 片段语义（如改为 argv 数组或沙箱执行）时随之更新。
+
 ---
 
 ## 跨引用
