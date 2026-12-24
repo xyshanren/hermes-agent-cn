@@ -724,3 +724,29 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 | ID | 裁面 | what / why | when-to-delete |
 |---|---|---|---|
 | K-83 | display_tier 档位 + aiohttp 打包面 + core 死分支减法 + K-81 既有失败存量 | K-82 遗留的四类生产面欠账一次收口；aiohttp 入核心依赖、sms/messaging extra 重整、whatsapp/buzz/photon 死分支成批裁、config.py 遮蔽 bug 修 | CN 重新引入任一被裁海外平台（死分支与 extra 按上游原样恢复），或 CN 放弃平台分档位 |
+
+---
+
+### 2026-12-24 — 12 月上游检查 + 拍板（bump v1.1.0，K-84 / K-85）
+
+> 阶段 0 扫描与 merge-plan：`archive/2026-12-21/upstream-scan-2026-12-21.md`、`archive/2026-12-21/merge-plan-v9-upstream-v1.1.0.md`（执行分支 `sync/upstream-v1.1.0-2026-12-24`，回滚锚点 `cn-pre-v1.1.0-bump`）。
+
+**上游状态（2026-12-24 同步）**：上游已从 v0.23.x 跳到 v1.0.x→v1.1.0 发版线——`v0.23.6`（12-01）、`v1.0.0`（12-08）… `v1.0.8`（12-20）、**`v1.1.0`（12-23，当前最新 release tag）**；`upstream/main` 仅领先 v1.1.0 **58** 非 merge commits（canary）。此前摸底误记的「617 commits / 最新 tag v0.23.6」已修正。
+
+**量化**：`v0.23.5..v1.1.0` 非 merge **17,011** commits（v0.23.6 2,533 / 至 v1.0.8 14,919 / v1.0.8→v1.1.0 2,092）；文件状态 7,171 A / 9,920 M / 2,040 D；`merge-tree HEAD vs v1.1.0` 总冲突 **3,667**（核心 102；CN 改过 ∩ 冲突 87）；复活面（CN 已裁目录里上游新增）apps/desktop 2,269、tests/ci 50、scripts/ci 35、tests/fixtures 11、optional-skills 10、discord 5、matrix 4、gateway/relay 4、slack 3、bootstrap-installer 3、tests/docker 2、telegram 1、image_gen 1。
+
+**结构断裂面（五项重点核实）**：
+1. **审批重组**（`074383f2189` ∈ v0.23.6）：`tools/approval.py` 82KB → `approval/` 包（43+ 文件，`gate.py` 113KB），`tools/approval.py` 缩为 1.6KB shim；v1.0.8→v1.1.0 再 +50 commits（新增 `approvals.tools` 按工具 allow/ask/deny + strictest-wins、preapproved-only 聊天模式、共享聊天审批语义、过期审批存规则、`approval/{tool_policy,preapproved,expired_rules,schedule_card,boundary,allowlist_file}.py`）。`17ce5d9af2`/`aad77673e5` detached fork 拒审只绑定 plugin_session_fork / side_question_request / background_review；`_UNATTENDED_APPROVAL_PLATFORMS = {webhook, msgraph_webhook, api_server}` **不含 a2a**，A2A 插件无 `send_exec_approval` ⇒ **A2A 非交互面撞审批仍会阻塞到 deadline（`[agent did not reply in time]`）**，用户提议的 CN 补丁仍需要、单独立项。CN shape 指纹（11ff07345b）需重放进 `approval/gate.py`。
+2. **五平台 left-core 真触发**（五连 ∈ v0.23.6）：feishu/weixin/wecom/dingtalk/qqbot 移出 core（upstream `Platform` 枚举已清六成员）；`left_core_migration.py` 拆包 10 文件且上游新增五平台行。**静默删除风险**：`hermes_cli/dingtalk_auth.py`（CN dingtalk adapter 仍 import）与 40 个 CN 平台测试文件上游删且 CN 未改（无冲突静默删）→ 护栏扩面。五平台 v0.23.5→删除间上游 0 改动（qqbot 仅 1 条 gateway 修复），无需 cherry-pick。
+3. **A2A 演进**（34 commits，∈ v0.23.6 起）：Agent Card 签名校验 A2A v1.0 §8.4（`card_signature.py`）、context owner/contextId 防越权、跨域重定向丢 bearer、URL 安全加固 → 按吸收原则取上游覆盖 CN（CN 仅留 K-83 的 display_tier minimal / SUPPORTS_MESSAGE_EDITING=False / health 注释 + 护栏）。
+4. **slash 折叠/退役**（`00c6b7bbf2`+`f2b19fd37c` ∈ v0.23.6）：`/focus`→`/verbose focus`、`/battery`/`/indicator`→`/statusbar …`、`/egress`→`/status`、`/codex-runtime`→`/model --runtime`、`/hatch`/`/generate-pet`→`/pet hatch`、`/subgoal`→`/goal …`、`/commands`→`/help`、`/topup`/`/subscription`/`/upgrade`→`/billing …`（`RETIRED_COMMANDS`）。CN CLI 命令表跟上游；CN ACP 侧 `/focus`（K-7/K-8 conversation focus filter）是另一条路径（见 K-85）。
+5. **billing/遥测**：共享聊天隐藏 `/billing` `/topup`、`/usage` 私有视图可随进；CN 遥测裁剪点（`main.py` / `setup.py` 两处 consent 问询，上游 v1.1.0 在 main.py:1440 / setup.py:776）merge 后重裁；上游窗口新增遥测面（off-default census / daily latch / group chat 计数等）按政策裁。
+
+**v1.1.0 新增面**：plugin SDK（根 `hermes_sdk/` 24 文件 + `hermes_cli/plugin_sdk/` 26 文件 + `feat(sdk)` 族）；skills.sh/ClawHub 拒绝 + 吊销清单（`e8a7bb0800d`/`2ab4eebbda5`/`e3725fcb752`，CN 未改 skills hub → 自动合并）；ACP 进程内服务器删除 `0c43b135941`（65 文件 −7,689 行，见 K-85）；video_gen FAL 家族 / Claude Opus·Sonnet 5.6（外部服务，按 D-08 裁留）；update 只读 saved-state 兼容预检 + `persistence.state_compat_facts`；cron proactive + capability-tier 审批；`hermes_state` shim 移除窗口顺延 **v1.3.0**（`d2ad2d51dd5`）；`agent/turn_usage.py` 12 条 usage 记账改动（与 CN S12 扩展冲突）。
+
+| ID | 拍板 | what / why | when-to-delete |
+|---|---|---|---|
+| K-84 | **bump 全量到 v1.1.0**（D-01/D-02 数值拍板） | 上游 stable tag v1.1.0（12-23）；含 v0.23.6 全部关键修复 + v1.0.x→v1.1.0 增量 2,092；main 仅 +58 不跟。发版口径：tag `v1.1.0+cn.1`、pyproject version `1.1.0`、`__release_date__` 2026.12.24、`_CN_TAG_RE` 兼容 1.x | bump 完成后本条即历史 |
+| K-85 | **ACP 进程内服务器随上游删 + K-7/K-8 归账**（D-15 选项 a） | 上游 `0c43b135941` 删 `acp_adapter/server.py`/`commands.py` 等（−7,689 行）；核实 CN `HermesACPAgent.__new__` 在 `session_manager is None` 时本就返回 `GatewayACPAgent`，K-7/K-8 `/diff` `/focus` `/init` 的 `_COMMANDS` 注册面在生产**已不可达**（K-81 的注册面修复实落在 dead path，只有测试可达）。随上游删 dead path；若要保留 K-7/K-8 语义另立单项接回 gateway path（`gateway_commands.py` / `hermes_cli/commands.py`），同步核销 `tests/test_k7_context_diff_focus.py` / `test_k8_init_agents_md.py` | 若另立项把 K-7/K-8 接回 gateway path 后，本条收窄为"进程内 server 已删" |
+
+**拍板清单（用户 2026-12-24 同意 D-01~D-15）**：D-03 五平台 K-74 延续 + `left_core_migration` 中和五平台行（yuanbao 行保留，CN 现有 `test_left_core_yuanbao.py` 为其契约）；D-04 上游 catalog 五平台条目（feishu/weixin/wecom/dingtalk/qqbot/onebot/yuanbao）不引入；D-05 审批取上游 `approval/` 包 + CN shape 指纹重放进 `approval/gate.py`；D-06 A2A 非交互面审批补丁**单独立项**（bump 阶段 3 复现取证）；D-07 A2A 取上游覆盖 CN；D-08 voice/cloud/Nous credits/遥测新增面裁，billing 隐私改进保留；D-09 slash 跟上游折叠/退役，CN ACP `/focus` 随 K-85 处置；D-10 v1.1.0 内新功能默认 adopt；D-11 依赖跟上游（`defusedxml`/`quickjs-ng`；`aiohttp`/`qrcode` 与 K-83 一致；CN `requires-python>=3.12`、extras 续命、清华源重锁）；D-12 consent 两处重裁 + `display.language: zh`；D-13 CN 保留面十类逐项守卫；D-14 阶段 1 冲突策略（裁面批量保裁 / core 102 / locales 17 union / ledger 重生成）。
