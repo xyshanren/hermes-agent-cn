@@ -167,6 +167,21 @@
 
 ---
 
+### 1.1 v1.1.0 bump 后重新落实减法（2026-12-24，K-84 执行记录）
+
+上游 v1.0.x/v1.1.0 把五平台 left-core 外移落地成真删除（v0.23.6 起），merge 会**无冲突静默删除** CN 未在窗口内改过的保留资产（护栏测试抓到）：
+
+- **五平台恢复**：`plugins/platforms/{feishu,weixin,wecom,dingtalk,qqbot}` 全目录、`hermes_cli/dingtalk_auth.py`、44 个五平台测试从 `930e5008700` 恢复；`Platform` 枚举补回 DINGTALK/FEISHU/WECOM/WECOM_CALLBACK/WEIXIN；pyproject `wecom`/`dingtalk`/`feishu` extras 续命；`tests/plugins/test_platform_cn_guardrail.py` 新增 dingtalk_auth/测试/`LEFT_CORE`/档位/approval shape/v1 tag 解析守卫（11 例）。
+- **`left_core_migration` 中和**：上游包化后新增的五平台 `LEFT_CORE` 行全部剔除（CN 平台是 bundled 的，不能被自动迁移到 catalog 插件）；yuanbao 行保留（`test_left_core_yuanbao.py` 契约）。对应上游 `tests/hermes_cli/test_left_core_{feishu,weixin,wecom,dingtalk,qqbot}.py` 随行一并裁掉（被裁剪的不合）。
+- **catalog 回基线**：上游新增 661 条裁掉，回到 **691**（CN 基线 698 − 上游窗口下架 7 条）。
+- **新增外部插件裁**：`plugins/video_gen/fal`、`plugins/cron_providers/chronos`、`plugins/web/xai`；被裁平台/channel/provider 目录与复活文件在阶段 1 已批量回裁。
+- **ACP 进程内 server（K-85）**：`acp_adapter/server.py`/`commands.py` 随上游删除；`tests/test_k7_context_diff_focus.py`/`test_k8_init_agents_md.py` 随 dead path 一并裁掉（K-7/K-8 若要保留语义需另立单项接回 gateway path）。
+- **CN 功能重放**：审批 shape 指纹全部进入 `approval/gate.py`（4 个门接 `command=`）；`toolsets.py` → `tools/toolsets.py` 的 yuanbao 迁移；`tools/builtin/files/state.py` 锁超时（`FileLockBusy`）；`tools/mcp/policy.py` mcp i18n（`approval.mcp.trust_tail_readonly` 17 语言键）；`_registry.py` 补 quickstart/routing 子命令；`gateway/slash_access.py` 去 whatsapp principal 依赖。
+- **`gateway/relay/obligation_replay.py` 保留特例**：CN 裁 relay 载具，但该模块是通用 delivery-obligation 重投递助手（仅依赖 `Platform` + delivery ledger），`gateway/run_startup.py` 在 v1.1.0 起依赖它——保留在 `gateway/relay/` 下，**When-to-delete**：CN 的 startup 不再做崩溃遗留 obligation 重投递时。
+- **D-08 深裁 deferred（K-86）**：voice 引擎族 / `hermes_cli/cloud_agents` / Nous credits / 新增遥测深模块保留上游代码（core 内部互相 import，本批只在入口/菜单/默认值层面不启用）；文件级裁需单独立项。
+
+---
+
 ## 跨引用
 
 - **上游 commit 分类原始数据**（2026-06-11 scout，2125 commit → SKIP 556 / MERGE 1396 / REVIEW 174）：`~/projects/hermes-agent-cn-notes/UPSTREAM_CLASSIFICATION_REPORT.md`

@@ -231,7 +231,9 @@ def render(out: Path) -> int:
         staging = Path(tmp) / "out"
         env = {
             "PATH": os.environ.get("PATH", ""), "HOME": str(home), "HERMES_HOME": str(home / ".hermes"),
-            "TZ": "UTC", "LANG": "C.UTF-8", "PYTHONHASHSEED": "0", "PYTHONPATH": str(ROOT),
+            "TZ": "UTC", "LANG": "C.UTF-8", "PYTHONHASHSEED": "0",
+            # CN: keep the caller's dependency path (PM environment venv) and add the checkout.
+            "PYTHONPATH": os.pathsep.join(p for p in (os.environ.get("PYTHONPATH", ""), str(ROOT)) if p),
             "TMPDIR": tmp, "PYTHONDONTWRITEBYTECODE": "1",
             # Windows resolves ``Path.home()`` from USERPROFILE, never HOME.
             "USERPROFILE": str(home),
