@@ -253,6 +253,12 @@ class Platform(Enum):
     WEBHOOK = "webhook"
     MSGRAPH_WEBHOOK = "msgraph_webhook"
     BLUEBUBBLES = "bluebubbles"
+    # CN (K-74): the five CN platforms stay bundled — upstream moved them out of core.
+    DINGTALK = "dingtalk"
+    FEISHU = "feishu"
+    WECOM = "wecom"
+    WECOM_CALLBACK = "wecom_callback"
+    WEIXIN = "weixin"
     QQBOT = "qqbot"
     # CN (K-40): yuanbao stays a bundled CN platform — upstream removed the member
     # when it moved Yuanbao to an external plugin; CN keeps it self-maintained.

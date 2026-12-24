@@ -4477,7 +4477,6 @@ account_usage:
 
 plan_usage:
   level_free: "免費"
-  level_top_tier: "大型"
   basis_line: "1× = {model} 的價格"
   resets_in: "{duration}後重設"
   resets_soon: "即將重設"

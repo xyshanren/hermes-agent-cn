@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.approval import detect_dangerous_command, detect_hardline_command
+from approval.gate import detect_dangerous_command, detect_hardline_command
 
 _SCRIPT = (
     Path(__file__).resolve().parents[2]

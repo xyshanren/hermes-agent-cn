@@ -18,8 +18,8 @@ contract asserted here:
   - legacy session approvals (no shape recorded) -> unchanged
 """
 
-import tools.approval as approval_module
-from tools.approval import (
+import approval.gate as approval_module
+from approval.gate import (
     _approval_shape,
     approve_permanent,
     approve_session,
@@ -28,7 +28,7 @@ from tools.approval import (
 )
 # The session-key context helpers moved to tools/approval_context in the v0.22
 # base bump; the CN shape feature they scope did not move with them.
-from tools.approval_context import reset_current_session_key, set_current_session_key
+from approval.context import reset_current_session_key, set_current_session_key
 
 PATTERN_KEY = "recursive delete"
 
