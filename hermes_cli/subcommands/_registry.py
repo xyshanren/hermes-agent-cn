@@ -54,6 +54,8 @@ class CliHandlers:
     cmd_project: Callable
     cmd_prompt_size: Callable
     cmd_proxy: Callable
+    cmd_quickstart: Callable
+    cmd_routing_patches: Callable
     cmd_security: Callable
     cmd_setup: Callable
     cmd_skills: Callable
@@ -76,6 +78,18 @@ RegisterFn = Callable[[argparse._SubParsersAction, argparse.ArgumentParser, CliH
 class SubcommandEntry(NamedTuple):
     names: tuple[str, ...]
     register: RegisterFn
+
+
+def _reg_routing(sp, _p, h: CliHandlers) -> None:
+    from hermes_cli.subcommands.routing import build_routing_parser
+
+    build_routing_parser(sp, cmd_routing_patches=h.cmd_routing_patches)
+
+
+def _reg_quickstart(sp, _p, h: CliHandlers) -> None:
+    from hermes_cli.subcommands.quickstart import build_quickstart_parser
+
+    build_quickstart_parser(sp, cmd_quickstart=h.cmd_quickstart)
 
 
 def _reg_model(sp, _p, h: CliHandlers) -> None:
@@ -505,6 +519,7 @@ def _reg_prompt_size(sp, _p, h: CliHandlers) -> None:
 
 SUBCOMMAND_ENTRIES: tuple[SubcommandEntry, ...] = (
     SubcommandEntry(("model",), _reg_model),
+    SubcommandEntry(("routing",), _reg_routing),
     SubcommandEntry(("moa",), _reg_moa),
     SubcommandEntry(("fallback",), _reg_fallback),
     SubcommandEntry(("worktree",), _reg_worktree),
@@ -517,6 +532,7 @@ SUBCOMMAND_ENTRIES: tuple[SubcommandEntry, ...] = (
     SubcommandEntry(("gateway", "proxy"), _reg_gateway),
     SubcommandEntry(("lsp",), _reg_lsp),
     SubcommandEntry(("setup",), _reg_setup),
+    SubcommandEntry(("quickstart",), _reg_quickstart),
     SubcommandEntry(("whatsapp",), _reg_whatsapp),
     SubcommandEntry(("whatsapp-cloud",), _reg_whatsapp_cloud),
     SubcommandEntry(("slack",), _reg_slack),

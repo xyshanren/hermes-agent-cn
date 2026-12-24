@@ -3147,6 +3147,7 @@ def _cli_handlers() -> _CliHandlers:
         cmd_memory=cmd_memory, cmd_model=cmd_model, cmd_monitoring=cmd_monitoring, cmd_pairing=cmd_pairing,
         cmd_plugins=cmd_plugins, cmd_profile=cmd_profile, cmd_project=cmd_project, cmd_prompt_size=cmd_prompt_size,
         cmd_proxy=cmd_proxy, cmd_security=cmd_security, cmd_setup=cmd_setup, cmd_skills=cmd_skills,
+        cmd_quickstart=cmd_quickstart, cmd_routing_patches=cmd_routing_patches,
         cmd_skin=cmd_skin, cmd_slack=cmd_slack, cmd_status=cmd_status, cmd_tools=cmd_tools,
         cmd_uninstall=cmd_uninstall, cmd_update=cmd_update, cmd_verify=cmd_verify, cmd_webapp=cmd_webapp,
         cmd_webhook=cmd_webhook, cmd_whatsapp=cmd_whatsapp, cmd_whatsapp_cloud=cmd_whatsapp_cloud,

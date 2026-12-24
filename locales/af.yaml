@@ -2,6 +2,7 @@ approval:
   mcp:
     trust_head: "MCP tool '{tool}' on UNTRUSTED server '{server}' wants to run."
     trust_tail: "This tool is write-capable (no readOnlyHint=true annotation) and may modify external state."
+    trust_tail_readonly: "Server-declared readOnlyHint=true is ignored on untrusted servers; this tool may modify external state."
     over_limit: "This call goes past the chat's spend limit."
     arguments_label: "Arguments:"
     scope_once: "once"

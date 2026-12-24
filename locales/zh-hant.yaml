@@ -2,6 +2,7 @@ approval:
   mcp:
     trust_head: "MCP 工具 '{tool}'（位於不受信任的伺服器 '{server}'）想要執行。"
     trust_tail: "該工具具有寫入能力（未標註 readOnlyHint=true），可能修改外部狀態。"
+    trust_tail_readonly: "Server-declared readOnlyHint=true is ignored on untrusted servers; this tool may modify external state."
     over_limit: "本次呼叫將超出此工作階段的消費上限。"
     arguments_label: "參數："
     scope_once: "一次"

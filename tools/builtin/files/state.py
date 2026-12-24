@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 import hashlib
+import logging
 import os
 import stat
 import threading
@@ -23,12 +24,39 @@ from typing import Callable, Iterable, Mapping, NewType, Optional
 
 from terminal_backends.hosted_scope import current_sandbox_key, hosted_scope
 
+logger = logging.getLogger(__name__)
+
 Version = NewType("Version", str)
 UNKNOWN = Version("")
 
 # Bounded so long sessions cannot accumulate unbounded state.
 _MAX_PATHS_PER_AGENT = 4096
 _MAX_GLOBAL_WRITERS = 4096
+
+#: Max seconds ``lock`` waits for a contended path lock. Writes held
+#: under the lock are short; a lock held longer than this means the holder
+#: is wedged, and failing loudly beats blocking the tool thread forever
+#: (an unbounded ``acquire()`` here turned wedged holders into silent,
+#: log-less tool hangs — dangling patch/write_file calls with no result).
+_LOCK_WAIT_TIMEOUT_S = 30.0
+
+
+class FileLockBusy(Exception):
+    """A per-path file lock stayed held longer than the lock's budget.
+
+    Tool layers surface ``str(e)`` to the model as a retryable error; the
+    holder thread name in the message is diagnostics for the operator.
+    """
+
+    def __init__(self, resolved: str, holder: str, waited_s: float):
+        self.resolved = resolved
+        self.holder = holder
+        self.waited_s = waited_s
+        super().__init__(
+            f"target file is locked by another operation ({holder}); "
+            f"waited {waited_s:.0f}s for {resolved} and gave up. Re-read "
+            f"the file and retry shortly, or work on a different file."
+        )
 
 
 class Refusal(Enum):
@@ -136,6 +164,8 @@ class FileLedger:
         self._seq = 0
         self._path_locks: dict[tuple[str, str], threading.Lock] = {}
         self._path_lock_users: dict[tuple[str, str], int] = {}
+        # key -> (holder thread name, monotonic acquire ts); guarded by _meta_lock.
+        self._lock_holders: dict[tuple[str, str], tuple[str, float]] = {}
         self._meta_lock = threading.Lock()
         self._state_lock = threading.Lock()
 
@@ -144,16 +174,44 @@ class FileLedger:
         return _current_scope_key() if scope is None else scope
 
     @contextmanager
-    def lock(self, resolved: str, *, scope: str | None = None):
-        """Per-``(scope, path)`` lock; dropped once the last holder/waiter exits."""
+    def lock(self, resolved: str, *, scope: str | None = None, timeout: float | None = _LOCK_WAIT_TIMEOUT_S):
+        """Per-``(scope, path)`` lock; dropped once the last holder/waiter exits.
+
+        The wait is bounded: a lock held past ``timeout`` raises ``FileLockBusy``
+        (naming the holder thread) instead of blocking forever. ``timeout=None``
+        restores the historical unbounded wait.
+        """
         key = (self._scope(scope), resolved)
         with self._meta_lock:
             lock = self._path_locks.setdefault(key, threading.Lock())
             self._path_lock_users[key] = self._path_lock_users.get(key, 0) + 1
-        lock.acquire()
+        if timeout is not None and timeout > 0:
+            acquired = lock.acquire(timeout=timeout)
+        else:
+            acquired = lock.acquire()
+        if not acquired:
+            with self._meta_lock:
+                users = self._path_lock_users.get(key, 1) - 1
+                if users:
+                    self._path_lock_users[key] = users
+                else:
+                    self._path_lock_users.pop(key, None)
+                    self._path_locks.pop(key, None)
+            holder = self._lock_holder_desc(key)
+            logger.warning(
+                "file_state: lock busy on %s — %s; gave up after %.1fs",
+                resolved, holder, timeout,
+            )
+            raise FileLockBusy(resolved, holder, timeout)
+        with self._meta_lock:
+            self._lock_holders[key] = (
+                threading.current_thread().name, time.monotonic(),
+            )
         try:
             yield
         finally:
+            with self._meta_lock:
+                self._lock_holders.pop(key, None)
             lock.release()
             with self._meta_lock:
                 users = self._path_lock_users[key] - 1
@@ -162,6 +220,14 @@ class FileLedger:
                 else:
                     self._path_lock_users.pop(key, None)
                     self._path_locks.pop(key, None)
+
+    def _lock_holder_desc(self, key: tuple[str, str]) -> str:
+        with self._meta_lock:
+            entry = self._lock_holders.get(key)
+        if not entry:
+            return "a thread that already released it"
+        name, since = entry
+        return f"thread {name!r}, held for {time.monotonic() - since:.0f}s"
 
     def _next_seq(self) -> int:
         self._seq += 1
@@ -446,6 +512,7 @@ class FileLedger:
         with self._meta_lock:
             self._path_locks.clear()
             self._path_lock_users.clear()
+            self._lock_holders.clear()
 
     # ── Compatibility methods (delegating to the pure ledger) ───────────────
 
@@ -537,8 +604,8 @@ def check_stale(task_id: str, resolved_or_path: str | Path) -> Optional[str]:
     return _ledger.check_stale(task_id, str(resolved_or_path))
 
 
-def lock_path(resolved_or_path: str | Path):
-    return _ledger.lock(str(resolved_or_path))
+def lock_path(resolved_or_path: str | Path, timeout: float | None = _LOCK_WAIT_TIMEOUT_S):
+    return _ledger.lock(str(resolved_or_path), timeout=timeout)
 
 
 def writes_since(exclude_task_id: str, since_ts: float, paths: Iterable[str | Path]) -> dict[str, list[str]]:

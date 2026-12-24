@@ -12,9 +12,7 @@ from typing import Callable
 
 from hermes_cli.left_core_migration.homes import _isolation_notice
 from hermes_cli.left_core_migration.platform_use import (
-    FEISHU_PRIVATE_ENV, _core_platforms_except, _dingtalk_notice, _feishu_notice, _feishu_override_notice,
-    _qqbot_notice, _wecom_notice, _weixin_notice, _yuanbao_notice, dingtalk_in_use, feishu_in_use,
-    homeassistant_in_use, qqbot_in_use, wecom_callback_in_use, wecom_in_use, weixin_in_use, yuanbao_in_use,
+    _core_platforms_except, _yuanbao_notice, homeassistant_in_use, yuanbao_in_use,
 )
 from hermes_cli.left_core_migration.feature_use import (
     agent_imports_in_use, camofox_in_use, google_meet_in_use, langfuse_in_use, singularity_in_use, spotify_in_use,
@@ -251,74 +249,7 @@ LEFT_CORE: tuple[LeftCoreFeature, ...] = (
         legacy_toolsets=("hermes-yuanbao", "hermes-gateway"),
         platform="yuanbao", enable_env=("YUANBAO_APP_ID", "YUANBAO_APP_SECRET"), notice=_yuanbao_notice,
     ),
-    LeftCoreFeature(
-        # The strip set is core's: CLIENT_SECRET as a secret, the rest as provider env (Tier 2), as on main.
-        plugin="dingtalk", label="DingTalk", in_use=dingtalk_in_use, plugin_key="platforms/dingtalk",
-        plugin_names=("dingtalk-platform",),
-        unchanged="DINGTALK_* settings, platforms.dingtalk and DINGTALK_HOME_CHANNEL are unchanged",
-        secret_env=("DINGTALK_CLIENT_SECRET",),
-        private_env=("DINGTALK_CLIENT_ID", "DINGTALK_ALLOWED_USERS", "DINGTALK_HOME_CHANNEL",
-                     "DINGTALK_HOME_CHANNEL_NAME", "DINGTALK_WEBHOOK_URL"),
-        platform="dingtalk", enable_env=("DINGTALK_CLIENT_ID", "DINGTALK_CLIENT_SECRET"), notice=_dingtalk_notice,
-        left_at=55, labs=True,  # a home that cannot prove it ran core's DingTalk is told the install command
-    ),
-    # One plugin ships both WeCom platforms, so two rows share ``plugin``: whichever a home uses installs
-    # it once (the install and v55 use markers are per plugin). ``hermes-wecom`` / ``hermes-wecom-callback`` carried
-    # only core tools, so there is no toolset scope to keep.
-    LeftCoreFeature(
-        plugin="wecom", label="WeCom", in_use=wecom_in_use, plugin_key="platforms/wecom",
-        plugin_names=("wecom-platform",),
-        unchanged="WECOM_* settings, platforms.wecom and WECOM_HOME_CHANNEL are unchanged",
-        secret_env=("WECOM_SECRET",),
-        private_env=("WECOM_BOT_ID", "WECOM_WEBSOCKET_URL", "WECOM_ALLOWED_USERS", "WECOM_HOME_CHANNEL"),
-        platform="wecom", enable_env=("WECOM_BOT_ID", "WECOM_SECRET"), notice=_wecom_notice,
-        left_at=55, labs=True,  # as DingTalk: a home that cannot prove it ran core's WeCom is told the command
-    ),
-    LeftCoreFeature(
-        plugin="wecom", label="WeCom callback", in_use=wecom_callback_in_use, plugin_key="platforms/wecom",
-        plugin_names=("wecom-platform",),
-        unchanged="WECOM_CALLBACK_* settings and platforms.wecom_callback are unchanged",
-        secret_env=("WECOM_CALLBACK_CORP_SECRET", "WECOM_CALLBACK_TOKEN", "WECOM_CALLBACK_ENCODING_AES_KEY"),
-        private_env=("WECOM_CALLBACK_CORP_ID", "WECOM_CALLBACK_AGENT_ID"),
-        platform="wecom_callback", enable_env=("WECOM_CALLBACK_CORP_ID", "WECOM_CALLBACK_CORP_SECRET"),
-        notice=_wecom_notice, left_at=55, labs=True,
-    ),
-    LeftCoreFeature(
-        plugin="weixin", label="Weixin", in_use=weixin_in_use, plugin_key="platforms/weixin",
-        plugin_names=("weixin-platform",),
-        unchanged="WEIXIN_* settings, platforms.weixin, WEIXIN_HOME_CHANNEL, the QR-login account files and "
-                  "`hermes gateway setup` are unchanged",
-        secret_env=("WEIXIN_TOKEN",),
-        private_env=("WEIXIN_ACCOUNT_ID", "WEIXIN_ALLOWED_USERS", "WEIXIN_ALLOW_ALL_USERS", "WEIXIN_BASE_URL",
-                     "WEIXIN_CDN_BASE_URL", "WEIXIN_DM_POLICY", "WEIXIN_GROUP_ALLOWED_USERS", "WEIXIN_GROUP_POLICY",
-                     "WEIXIN_HOME_CHANNEL", "WEIXIN_HOME_CHANNEL_NAME", "WEIXIN_SPLIT_MULTILINE_MESSAGES"),
-        platform="weixin", enable_env=("WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN"), notice=_weixin_notice,
-    ),
-    LeftCoreFeature(
-        # QQ_STT_API_KEY stays on local_env_policy's own short list, as core had it. QQ_* channel ownership
-        # stays profile_channels' ``qqbot`` alias prefix: no tool shares it.
-        plugin="qqbot", label="QQ Bot", in_use=qqbot_in_use, plugin_key="platforms/qqbot",
-        plugin_names=("qqbot-platform",),
-        unchanged="QQ_*/QQBOT_* settings, platforms.qqbot and QQBOT_HOME_CHANNEL are unchanged",
-        secret_env=("QQ_CLIENT_SECRET",),
-        private_env=("QQ_APP_ID", "QQ_ALLOWED_USERS", "QQ_GROUP_ALLOWED_USERS", "QQ_ALLOW_ALL_USERS",
-                     "QQBOT_HOME_CHANNEL", "QQBOT_HOME_CHANNEL_NAME", "QQBOT_HOME_CHANNEL_THREAD_ID",
-                     "QQ_MARKDOWN_SUPPORT", "QQ_SANDBOX", "QQ_PORTAL_HOST", "QQ_STT_BASE_URL", "QQ_STT_MODEL"),
-        platform="qqbot", enable_env=("QQ_APP_ID", "QQ_CLIENT_SECRET"), notice=_qqbot_notice,
-    ),
-    LeftCoreFeature(
-        # FEISHU_ENCRYPT_KEY / FEISHU_VERIFICATION_TOKEN stay on local_env_policy's own short list, as core had them.
-        plugin="feishu", label="Feishu / Lark", in_use=feishu_in_use, plugin_key="platforms/feishu",
-        plugin_names=("feishu-platform",),
-        unchanged=("FEISHU_* settings, platforms.feishu, FEISHU_HOME_CHANNEL and the feishu_doc_read / "
-                   "feishu_drive_* tool names are unchanged"),
-        secret_env=("FEISHU_APP_SECRET", "FEISHU_ENCRYPT_KEY", "FEISHU_VERIFICATION_TOKEN"),
-        private_env=FEISHU_PRIVATE_ENV,
-        toolsets=("feishu_doc", "feishu_drive"), own_platform_only=True,
-        legacy_toolsets=("hermes-feishu", "hermes-gateway"), native_on_own_platform=True,
-        platform="feishu", enable_env=("FEISHU_APP_ID", "FEISHU_APP_SECRET"), notice=_feishu_notice,
-        converted_notice=_feishu_override_notice,
-    ),
+
 )
 
 

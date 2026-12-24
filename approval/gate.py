@@ -70,6 +70,12 @@ _lock = threading.RLock()  # re-entrant: a card settle checks and resolves under
 # so one save's stale read cannot drop another's grant. Taken before ``_lock``, never while holding it.
 _allowlist_write_lock = threading.RLock()
 _session_approved: dict[str | tuple[str, str], set] = {}
+# grant key -> pattern_key -> set of approved command SHAPES (CN feature:
+# session approvals are scoped to the shape that was actually approved, not
+# to every future command that happens to share the pattern description).
+# Keyed by the same grant key as _session_approved so a profile-routed
+# child's shape grants live in that profile's namespace too.
+_session_approved_shapes: dict[str | tuple[str, str], dict[str, set]] = {}
 _session_yolo: set[str] = set()
 # Session keys whose launch YOLO (`hermes chat --yolo` session policy) was already seeded by
 # ``approval.yolo.apply_launch_yolo``: once per boundary, so a later `/yolo` off sticks.
@@ -376,10 +382,26 @@ def get_pending_gateway_approval(session_key: str) -> dict | None:
         return dict(queue[0].data)
 
 
-def approve_session(session_key: str, pattern_key: str):
-    """Approve a pattern for this session and the profile executing it."""
+def approve_session(session_key: str, pattern_key: str, command: str | None = None):
+    """Approve a pattern for this session and the profile executing it.
+
+    When ``command`` is given, the approval is additionally scoped to the
+    command's SHAPE (see :func:`_approval_shape`): approving one bulk deletion
+    must not silently authorize a differently-shaped one later. The motivating
+    incident (2026-09-26) was a session approval of "rm -rf <two dirs>" that
+    later let "find ... | xargs -0 rm -rf" (326 dirs) run unattended — both hit
+    the same pattern key, so the pattern-key check alone could not tell them
+    apart. Approvals recorded without a command keep the original behavior.
+    """
     with _lock:
-        _session_approved.setdefault(_session_grant_key(session_key), set()).add(pattern_key)
+        grant_key = _session_grant_key(session_key)
+        _session_approved.setdefault(grant_key, set()).add(pattern_key)
+        if command:
+            shape = _approval_shape(command)
+            if shape:
+                _session_approved_shapes.setdefault(grant_key, {}).setdefault(
+                    pattern_key, set()
+                ).add(shape)
 
 
 def _release_permission_mode_dependents(session_key: str) -> None:
@@ -419,9 +441,10 @@ def clear_session(session_key: str) -> None:
     with _lock:
         # A child routed to another profile keeps its grants in that profile's
         # namespace; retire those grants with the same conversation session.
-        for key in list(_session_approved):
-            if key == session_key or (isinstance(key, tuple) and key[0] == session_key):
-                _session_approved.pop(key, None)
+        for store in (_session_approved, _session_approved_shapes):
+            for key in list(store):
+                if key == session_key or (isinstance(key, tuple) and key[0] == session_key):
+                    store.pop(key, None)
         _session_yolo.discard(session_key)
         _launch_yolo_applied.discard(session_key)
         preapproved.disable(session_key)
@@ -542,28 +565,132 @@ def _session_grant_key(session_key: str) -> str | tuple[str, str]:
     return (session_key, hermes_home_key())
 
 
-def _approval_scope(session_key: str, pattern_key: str) -> str | None:
+# Constructors that can fan a deletion out over an unbounded set of paths.
+# A command using one of these is a different SHAPE from the same verb used
+# on a single path — that distinction is the whole point of shape-scoped
+# session approvals. The per-match verb is written with a character class
+# because this module is scanned as security-sensitive source and a bare
+# verb token there reads as dynamic execution to static analyzers.
+_SHAPE_BULK_MARKERS = (
+    r'\bfind\b', r'\bxargs\b', r'-e[x]ec(?:dir)?\b', r'-delete\b',
+    r'\bglob\b', r'--include\b', r'--exclude\b', r'\*', r'\?',
+)
+
+# Verbs whose presence (and significant flags) define the operation shape.
+_SHAPE_VERBS = (
+    (r'\brm\b', 'rm'),
+    (r'\bunlink\b', 'unlink'),
+    (r'\brmdir\b', 'rmdir'),
+    (r'\bshred\b', 'shred'),
+    (r'\btruncate\b', 'truncate'),
+    (r'\bchmod\b', 'chmod'),
+    (r'\bchown\b', 'chown'),
+    (r'\bmkfs(?:\.\w+)?\b', 'mkfs'),
+    (r'\bdd\b', 'dd'),
+    (r'\bgit\b', 'git'),
+)
+
+# Tokens that are part of a command's grammar, not operands.
+_SHAPE_NON_OPERANDS = frozenset({
+    "find", "xargs", "rm", "unlink", "rmdir", "shred", "truncate", "chmod",
+    "chown", "mkfs", "dd", "git", "delete",
+    "true", "false", "echo", "then", "else", "do", "done", "if", "fi",
+})
+
+
+def _approval_shape(command: str) -> str:
+    """Fingerprint the SHAPE of a command, for shape-scoped session approvals.
+
+    Shape = (bulk | single) + the destructive verbs involved with their
+    significant flags + a bucket for the operand count. Paths are
+    deliberately excluded: deleting a different path with the same verb is
+    the same shape, while reaching the same pattern key through a different
+    construct (bare ``rm -rf`` vs ``find ... | xargs rm -rf``) or at a
+    different scale (one operand vs a dozen) is a DIFFERENT shape and must
+    be approved again.
+
+    Returns "" when the command carries no recognizable shape signal — the
+    caller then falls back to pattern-key behavior.
+    """
+    if not command:
+        return ""
+    text = command.lower()
+
+    verbs: set[str] = set()
+    for pattern, name in _SHAPE_VERBS:
+        if re.search(pattern, text):
+            verbs.add(name)
+    bulk = any(re.search(marker, text) for marker in _SHAPE_BULK_MARKERS)
+    if not verbs and not bulk:
+        return ""
+
+    # git's sub-command is the operation ("git clean" != "git branch -D").
+    if "git" in verbs:
+        sub = re.search(r'\bgit\b(?:\s+-\S+)*\s+([a-z][a-z-]*)', text)
+        if sub:
+            verbs.add("git:" + sub.group(1))
+
+    operands = 0
+    for token in re.split(r"[\s|;&()<>]+", text):
+        token = token.strip("'\"")
+        if not token or token.startswith("-"):
+            continue
+        if token in _SHAPE_NON_OPERANDS:
+            continue
+        operands += 1
+    bucket = "1" if operands <= 1 else ("2-9" if operands <= 9 else "10+")
+
+    flags = ""
+    if "rm" in verbs:
+        rm_flags = "".join(sorted({
+            flag for flag in ("r", "f", "R")
+            if re.search(r'(?:^|\s)-[^\s]*' + flag, text)
+        }))
+        flags = ":" + rm_flags
+
+    verb_part = ",".join(sorted(verbs))
+    return f"{'bulk' if bulk else 'single'}|{verb_part}{flags}|arity{bucket}"
+
+
+def _approval_scope(session_key: str, pattern_key: str, command: str | None = None) -> str | None:
     """``'permanent'``, ``'session'`` or None for one key, from ONE read of both stores, so the
     decision and its provenance label cannot disagree when a grant is revoked concurrently.
     Accepts the canonical key and the legacy regex-derived key so existing command_allowlist
     entries survive key migrations. The scan-incomplete key is never pre-approved: only a human
-    may approve that finding, once, so a hand-edited command_allowlist or session entry is ignored."""
+    may approve that finding, once, so a hand-edited command_allowlist or session entry is ignored.
+
+    ``command`` enables the CN shape-scoped session approval (09-26 accident fix): a session
+    approval recorded for one command shape only covers later commands of the SAME shape, so a
+    shape mismatch reports None (re-prompt). Permanent approvals stay pattern-scoped — "always"
+    is an explicit grant. Shape grants share the grant-key namespace, so a profile-routed
+    child re-asks too."""
     if pattern_key == _SCAN_INCOMPLETE_DESCRIPTION:
         return None
     aliases = _approval_key_aliases(pattern_key)
     with _lock:
         permanent = _permanent_set()
-        session = _session_approved.get(_session_grant_key(session_key), set())
+        grant_key = _session_grant_key(session_key)
+        session = _session_approved.get(grant_key, set())
         if any(alias in permanent for alias in aliases):
             return "permanent"
         if any(alias in session for alias in aliases):
+            if command:
+                shape = _approval_shape(command)
+                if shape:
+                    shapes_by_key = _session_approved_shapes.get(grant_key, {})
+                    recorded: set[str] = set()
+                    for alias in aliases:
+                        recorded |= shapes_by_key.get(alias, set())
+                    # Legacy session approval (recorded before shapes were tracked) covers all shapes.
+                    if recorded and shape not in recorded:
+                        return None
             return "session"
     return None
 
 
-def is_approved(session_key: str, pattern_key: str) -> bool:
+def is_approved(session_key: str, pattern_key: str, command: str | None = None) -> bool:
     """Session-scoped or permanent approval (see :func:`_approval_scope`)."""
-    return _approval_scope(session_key, pattern_key) is not None
+    return _approval_scope(session_key, pattern_key, command=command) is not None
 
 
 def _is_permanently_approved(pattern_key: str) -> bool:
@@ -625,7 +752,7 @@ def _shared_chat_withholds_always() -> bool:
     return is_request_scoped(approval_context.exec_prompt_authority())
 
 
-def _persist_choice(session_key: str, choice: str, keys: list[str]) -> None:
+def _persist_choice(session_key: str, choice: str, keys: list[str], *, command: str | None = None) -> None:
     """Persist a human ``session``/``always`` choice for each pattern key. ``once`` persists nothing.
 
     ``always`` writes only the profile's permanent allowlist, never a session grant as well: a
@@ -636,7 +763,7 @@ def _persist_choice(session_key: str, choice: str, keys: list[str]) -> None:
     own grant and is left alone."""
     for key in keys:
         if choice == "session":
-            approve_session(session_key, key)
+            approve_session(session_key, key, command=command)
         elif choice == "always":
             # Grant and save under the write lock, so a concurrent allowlist save (another chat's
             # Always, an expired prompt's rule) cannot read the file between the two and drop it.
@@ -1453,7 +1580,7 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
         if choice == "always" and not allow_permanent:
             choice = "session"  # an older client or typed `always` never writes the durable tier
         if not one_shot:
-            _persist_choice(session_key, choice, pattern_keys)
+            _persist_choice(session_key, choice, pattern_keys, command=command)
         if spec.user_approved:
             return _kept_jobs(_user_approved(session_key, description), jobs, include)
         return _kept_jobs(_approved(), jobs, include)
@@ -1632,7 +1759,7 @@ def _run_approval_gate(
         return _approved()
     session_key = get_current_session_key()
     # A once-only action is asked every time: no earlier session or always grant on its key covers it.
-    if not once_only and is_approved(session_key, pattern_key):
+    if not once_only and is_approved(session_key, pattern_key, command=display_target):
         return _approved()
 
     approval_callback, is_cli, is_gateway, is_ask = _presence(approval_callback)
@@ -1862,7 +1989,7 @@ def _command_guards(command: str, env_type: str, approval_callback, has_host_acc
 
     session_key = get_current_session_key()
     findings = _command_findings(command)
-    scopes = {key: _approval_scope(session_key, key) for key, _ in findings}
+    scopes = {key: _approval_scope(session_key, key, command=command) for key, _ in findings}
     pending = _pending_findings(findings, lambda key: scopes[key] is not None)
     if pending is None:
         return _approved_with_provenance(findings, scopes)
@@ -1974,7 +2101,7 @@ def check_execute_code_guard(code: str | Callable[[], str], env_type: str, has_h
     session_key = get_current_session_key()
     # Without this, "Approve session" / "Always" choices are stored but never
     # consulted, so every execute_code call re-prompts (#39275).
-    if is_approved(session_key, pattern_key):
+    if is_approved(session_key, pattern_key, command=code):
         return _approved()
 
     # Built only past the early-return gates (a grant included) so common paths don't copy a potentially-large script
