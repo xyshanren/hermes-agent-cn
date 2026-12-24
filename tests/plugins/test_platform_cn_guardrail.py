@@ -119,3 +119,89 @@ def test_cn_platform_transport_traits_declared():
         # Defaults（未声明的键不在 kwargs 里）：不锚、MP3、不绑端口。
         assert entry.get("thread_reply_anchor", False) is False and entry.get("opus_voice", False) is False, name
         assert entry.get("binds_port_fn") is None and not entry.get("listen_port", ()), name
+
+
+# ---- 2026-12-21 v1.1.0 bump 阶段 0.1 扩面（K-84 / D-03 / D-13）--------------------
+# 上游 v0.23.6 的 left-core 外移对五平台是**静默删除**：hermes_cli/dingtalk_auth.py 与
+# 40 个 CN 平台测试文件上游删且 CN 未改（无冲突）——merge 会直接删掉，护栏必须钉住。
+# left_core_migration 拆包后上游又新增五平台迁移行（会自动给存量 home 装 catalog 版）。
+# CN 的 yuanbao 行**刻意保留**（CN 现有 tests/hermes_cli/test_left_core_yuanbao.py 为其
+# 契约，K-40），故不在禁用集里。
+
+_CN_FORBIDDEN_LEFT_CORE_PLATFORMS = frozenset({"weixin", "wecom", "feishu", "dingtalk", "qqbot", "onebot"})
+
+
+def test_dingtalk_auth_module_present():
+    """hermes_cli/dingtalk_auth.py 在位且可 import（CN dingtalk adapter:791 的 import 点）."""
+    path = _ROOT / "hermes_cli" / "dingtalk_auth.py"
+    assert path.is_file(), (
+        "hermes_cli/dingtalk_auth.py 缺失——上游 left-core 外移把它连带删了（CN dingtalk "
+        "adapter 仍 import dingtalk_qr_auth）。请按 D-03 从 v1.1.0 之前的树恢复。"
+    )
+    from hermes_cli.dingtalk_auth import dingtalk_qr_auth
+
+    assert callable(dingtalk_qr_auth)
+
+
+def test_cn_platform_behavior_tests_present():
+    """五平台 CN 测试套件在位（上游 left-core 静默删掉 40 个 CN 平台测试文件）."""
+    gateway_tests = _ROOT / "tests" / "gateway"
+    missing = [name for name in _CN_PLATFORM_DIRS if not any(gateway_tests.glob(f"test_{name}*.py"))]
+    if not (gateway_tests / "feishu_helpers.py").is_file():
+        missing.append("tests/gateway/feishu_helpers.py")
+    if not (_ROOT / "tests" / "hermes_cli" / "test_dingtalk_auth.py").is_file():
+        missing.append("tests/hermes_cli/test_dingtalk_auth.py")
+    assert not missing, (
+        "CN 平台测试缺失：{}。上游 left-core 外移把五平台测试一起删了（CN 未改 ⇒ merge "
+        "静默删除）——请按 D-03 从 v1.1.0 之前的树恢复。"
+    ).format(", ".join(missing))
+
+
+def test_left_core_migration_skips_bundled_cn_platforms():
+    """left_core_migration 不得含 CN 内置平台的迁移行（上游拆包后新增五平台行，D-03）."""
+    from hermes_cli.left_core_migration import LEFT_CORE
+
+    bad = sorted(
+        {
+            getattr(feature, "platform", "")
+            for feature in LEFT_CORE
+            if getattr(feature, "platform", "") in _CN_FORBIDDEN_LEFT_CORE_PLATFORMS
+        }
+    )
+    assert not bad, (
+        "left_core_migration.LEFT_CORE 含 CN 内置平台迁移行：{} —— 存量 home 会被自动"
+        "安装 catalog 版插件（CN 平台是 bundled 的）。请按 D-03 在合并上游包时剔除这些行。"
+    ).format(", ".join(bad))
+
+
+def test_cn_platform_display_tier_declared():
+    """五平台注册声明 display_tier（K-83 档位守卫；上游插件文件保留声明，merge 后不得丢）."""
+    import importlib
+
+    ctx = _RecordingCtx()
+    for name in _CN_PLATFORM_DIRS:
+        importlib.import_module(f"plugins.platforms.{name}").register(ctx)
+    missing = [name for name in _CN_PLATFORM_DIRS if not ctx.platforms[name].get("display_tier")]
+    assert not missing, f"五平台 display_tier 未声明：{', '.join(missing)}（K-83 / test_display_config 守卫）"
+
+
+def test_cn_approval_shape_tests_present():
+    """审批 shape 指纹测试在位（11ff07345b 资产；D-05 重放进 approval/gate.py 后仍须在）."""
+    missing = [
+        rel
+        for rel in (
+            "tests/tools/test_approval_session_shape.py",
+            "tests/tools/test_approval_find_family_samples.py",
+        )
+        if not (_ROOT / rel).is_file()
+    ]
+    assert not missing, f"CN 审批 shape 测试缺失：{', '.join(missing)}（11ff07345b / D-05）"
+
+
+def test_cn_release_tag_parsing_accepts_v1_line():
+    """CN 发版 tag 解析兼容 v1.x 线（K-84：v1.1.0+cn.1 必须可识别且胜过纯 core 版本）."""
+    from hermes_cli.version_info import _CN_TAG_RE, _release_sort_key
+
+    assert _CN_TAG_RE.fullmatch("v1.1.0+cn.1") is not None
+    assert _release_sort_key("1.1.0+cn.1") > _release_sort_key("1.0.8")
+    assert _release_sort_key("1.0.8+cn.1") > _release_sort_key("1.0.8")
