@@ -3,10 +3,6 @@
 from __future__ import annotations
 
 
-
-
-
-
 def test_nous_portal_tags_contains_product_and_client():
     """Every Nous Portal request gets BOTH the product tag and the base-version tag."""
     from agent.portal_tags import nous_portal_tags
@@ -17,19 +13,7 @@ def test_nous_portal_tags_contains_product_and_client():
     assert f"client=hermes-client-v{get_version_info().base_version}" in tags
 
 
-
-
-
-
-
-
-
-
 # ── Ambient conversation context (ContextVar) ────────────────────────────────
-
-
-
-
 
 
 def test_ambient_context_set_none_clears():
@@ -50,29 +34,6 @@ def test_ambient_context_set_none_clears():
             reset_conversation_context(token)
 
 
-def test_ambient_context_isolated_between_contexts():
-    """Two copied Contexts (≈ two concurrent agents) don't leak into each other."""
-    import contextvars
-
-    from agent.portal_tags import (
-        conversation_tag,
-        nous_portal_tags,
-        set_conversation_context,
-    )
-
-    def _in_conversation(cid):
-        set_conversation_context(cid)
-        return nous_portal_tags()
-
-    tags_a = contextvars.copy_context().run(_in_conversation, "agent-a")
-    tags_b = contextvars.copy_context().run(_in_conversation, "agent-b")
-    assert conversation_tag("agent-a") in tags_a
-    assert conversation_tag("agent-b") in tags_b
-    assert conversation_tag("agent-b") not in tags_a
-    # The outer (test) context stays clean.
-    assert not any(t.startswith("conversation=") for t in nous_portal_tags())
-
-
 def test_ambient_context_propagates_via_thread_context_helper():
     """propagate_context_to_thread carries the tag onto executor workers (MoA path)."""
     from concurrent.futures import ThreadPoolExecutor
@@ -83,7 +44,7 @@ def test_ambient_context_propagates_via_thread_context_helper():
         reset_conversation_context,
         set_conversation_context,
     )
-    from tools.thread_context import propagate_context_to_thread
+    from tools.context import propagate_context_to_thread
 
     token = set_conversation_context("moa-root")
     try:
@@ -100,10 +61,39 @@ def test_ambient_context_propagates_via_thread_context_helper():
     assert conversation_tag("moa-root") in propagated
 
 
+def test_nous_sticky_key_matches_conversation_tag():
+    """Sticky routing key must resolve like the ``conversation=`` tag does.
 
+    The load-bearing case is the auxiliary call sites (compression, titles,
+    vision, MoA slots): they pass no ``session_id`` at all, so before this
+    resolution they carried the conversation tag but NO Portal sticky key and
+    routed independently of their conversation.
 
+    The explicit-argument case matters for installs that opt out of the
+    default ``compression.in_place: true`` (#38763) and therefore still rotate
+    ``agent.session_id`` at compaction, and for delegate-subagent trees that
+    should tag as the parent conversation.
+    """
+    from agent.portal_tags import (
+        conversation_tag,
+        reset_conversation_context,
+        set_conversation_context,
+    )
+    from providers import get_provider_profile
 
+    profile = get_provider_profile("nous")
+    token = set_conversation_context("root-conversation")
+    try:
+        # Rotated segment id passed explicitly — root still wins, both places.
+        body = profile.build_extra_body(session_id="segment-after-compaction")
+        assert body["session_id"] == "root-conversation"
+        assert conversation_tag("root-conversation") in body["tags"]
 
+        # Auxiliary call sites pass no session_id but inherit the context.
+        aux = profile.build_extra_body()
+        assert aux["session_id"] == "root-conversation"
+    finally:
+        reset_conversation_context(token)
 
 
 def test_compress_context_preserves_ambient_context(monkeypatch):

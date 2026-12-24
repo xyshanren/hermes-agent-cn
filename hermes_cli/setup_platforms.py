@@ -4,6 +4,9 @@ helpers on hermes_cli.setup, so those are imported lazily per function."""
 
 import logging
 
+from hermes_cli.config import load_config
+from hermes_constants import profile_layout_name
+
 logger = logging.getLogger("hermes_cli.setup")
 
 _RULE = "━" * 50
@@ -136,7 +139,7 @@ def _warn_missing_home_channels() -> None:
     print_warning(f"No home channel set for: {', '.join(missing_home)}")
     _info("   Without a home channel, cron jobs and cross-platform",
           "   messages can't be delivered to those platforms.",
-          "   Set one later with /set-home in your chat, or:",
+          "   Set one later with /sethome in your chat, or:",
           *(f"     hermes config set {plat.upper()}_HOME_CHANNEL <channel_id>" for plat in missing_home))
 
 
@@ -192,7 +195,13 @@ def setup_gateway(config: dict):
     if not selected:
         print_info("No platforms selected. Run 'hermes setup gateway' later to configure.")
     for idx in selected or ():
-        _configure_platform(platforms[idx])
+        platform = platforms[idx]
+        try:
+            _configure_platform(platform)
+        finally:
+            # Back can leave the form after install and replay it as a non-catalog row.
+            if platform.get("_catalog_platform"):
+                config["plugins"] = load_config()["plugins"]
 
     # Any platform (built-in or plugin) configured in this pass — via ``_platform_status`` so
     # plugin platforms like IRC are counted without another hard-coded env-var list.

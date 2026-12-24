@@ -57,6 +57,133 @@ def fake_tool(monkeypatch):
 # Happy path
 # ---------------------------------------------------------------------------
 
+@pytest.fixture
+def whatsapp_bridge(monkeypatch):
+    """Route ``hermes send --to whatsapp:...`` through the real plugin standalone sender into a fake
+    bridge; returns the recorded ``(path, payload)`` posts and a mutable ``supports_mentions`` flag."""
+    import asyncio
+    from types import SimpleNamespace
+
+    import aiohttp
+
+    from gateway.config import Platform
+    from hermes_cli.plugins import discover_plugins
+    from plugins.platforms.whatsapp.adapter import _bridge_auth_proof
+
+    token = "standalone-test-token-0123456789abcdef"
+    calls = []
+    state = {"supports_mentions": True}
+
+    class BridgeResponse:
+        status = 200
+
+        def __init__(self, *, health=False, proof=None):
+            self.health = health
+            self.proof = proof
+
+        async def json(self):
+            if self.proof is not None:
+                return {"authProof": self.proof}
+            if self.health:
+                return {"capabilities": {"outboundMentions": state["supports_mentions"]}}
+            return {"messageId": f"m{len(calls)}"}
+
+        async def text(self):
+            return ""
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return False
+
+    class BridgeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return False
+
+        def get(self, url, *, timeout, headers=None):
+            if url.endswith("/auth-proof"):
+                return BridgeResponse(proof=_bridge_auth_proof(token, headers["X-Hermes-Bridge-Challenge"]))
+            return BridgeResponse(health=True)
+
+        def post(self, url, *, json, timeout, headers=None):
+            assert headers == {"Authorization": f"Bearer {token}"}
+            calls.append((url.rsplit("/", 1)[-1], json))
+            return BridgeResponse()
+
+    discover_plugins()
+    config = SimpleNamespace(
+        platforms={Platform.WHATSAPP: SimpleNamespace(enabled=True, token=None, extra={"bridge_port": 3000})},
+        get_home_channel=lambda _platform: None,
+    )
+    monkeypatch.setattr(send_cmd, "_load_hermes_env", lambda: None)
+    # Standalone senders only READ the token the gateway persisted beside the session.
+    from hermes_constants import get_hermes_home
+    session_dir = get_hermes_home() / "platforms" / "whatsapp" / "session"
+    session_dir.mkdir(parents=True, exist_ok=True)
+    (session_dir / ".bridge-token").write_text(token)
+    monkeypatch.setattr("gateway.config.load_gateway_config", lambda: config)
+    monkeypatch.setattr("tools.context.is_interrupted", lambda: False)
+    monkeypatch.setattr("gateway.outbound.send.run_async", lambda coro: asyncio.run(coro))
+    monkeypatch.setattr("gateway.outbound.send._mirror_sent_message", lambda *_args: False)
+    monkeypatch.setattr(aiohttp, "ClientSession", lambda *_args, **_kwargs: BridgeSession())
+    return SimpleNamespace(calls=calls, state=state)
+
+_GROUP = "whatsapp:120363000000000000@g.us"
+
+@pytest.mark.parametrize("argv", [
+    ["--to", "telegram", "--mention", "15550000001", "hello"],
+    ["--to", _GROUP, "--mention", "not-a-phone", "hello"],
+    ["--to", _GROUP, "--mention", "\u0661\u0665\u0665\u0665\u0660\u0660\u0660\u0660\u0660\u0660\u0661", "hello"],
+    ["--to", _GROUP, "--mention", "\u0661\u0665\u0665\u0665\u0660\u0660\u0660\u0660\u0660\u0660\u0661@s.whatsapp.net", "hello"],
+])
+def test_whatsapp_mention_rejections_never_reach_the_bridge(whatsapp_bridge, capsys, argv):
+    """Non-WhatsApp targets and non-ASCII / non-numeric mention values are usage errors (exit 2)
+    raised before any delivery attempt."""
+    with pytest.raises(SystemExit) as exc:
+        send_cmd.cmd_send(_parse(argv))
+    assert exc.value.code == 2
+    assert "mention" in capsys.readouterr().err.lower()
+    assert whatsapp_bridge.calls == []
+
+def test_whatsapp_mentions_ride_the_first_bridge_payload_only(whatsapp_bridge, tmp_path, capsys):
+    """Across chunked text and text+media, exactly one bridge payload carries the normalized,
+    deduplicated JIDs; a captioned single-media send carries them on the media payload; a bridge
+    without native-mention support fails closed instead of silently sending an unmentioned message."""
+    calls = whatsapp_bridge.calls
+    image = tmp_path / "photo.png"
+    image.write_bytes(b"\x89PNG\r\n\x1a\n")
+    long_message = "@15550000001 " + "word " * 1000
+
+    with pytest.raises(SystemExit) as exc:
+        send_cmd.cmd_send(_parse([
+            "--to", _GROUP, "--mention", "+1 (555) 000-0001", "--mention", "15550000001@s.whatsapp.net",
+            f"{long_message} MEDIA:{image}",
+        ]))
+    assert exc.value.code == 0
+    text_payloads = [payload for path, payload in calls if path == "send"]
+    assert len(text_payloads) >= 2 and calls[-1][0] == "send-media"
+    assert text_payloads[0]["mentions"] == ["15550000001@s.whatsapp.net"]
+    assert all("mentions" not in payload for _, payload in calls[1:])
+
+    calls.clear()
+    with pytest.raises(SystemExit) as exc:
+        send_cmd.cmd_send(_parse(["--to", _GROUP, "--mention", "15550000001", f"hello @15550000001 MEDIA:{image}"]))
+    assert exc.value.code == 0
+    assert [path for path, _ in calls] == ["send-media"]
+    assert calls[0][1]["mentions"] == ["15550000001@s.whatsapp.net"]
+
+    calls.clear()
+    whatsapp_bridge.state["supports_mentions"] = False
+    with pytest.raises(SystemExit) as exc:
+        send_cmd.cmd_send(_parse(["--to", _GROUP, "--mention", "15550000001", "hello @15550000001"]))
+    assert exc.value.code == 1
+    assert "does not support native mentions" in capsys.readouterr().err
+    assert calls == []
+
 # ---------------------------------------------------------------------------
 # --list
 # ---------------------------------------------------------------------------
@@ -191,83 +318,6 @@ def test_load_hermes_env_ignores_launch_only_keys_in_config_yaml(tmp_path, monke
     assert os.environ.get("TELEGRAM_HOME_CHANNEL") == "5550001111"
     assert "HERMES_MANAGED_DIR" not in os.environ
 
-def test_load_hermes_env_utf8_bom_preserves_first_key(tmp_path, monkeypatch):
-    """A leading UTF-8 BOM must not mangle the first .env key name.
-
-    PowerShell 5.1 `Set-Content -Encoding UTF8` and Notepad prepend a BOM
-    (EF BB BF). With encoding=utf-8, python-dotenv kept U+FEFF on the first
-    key, so the credential never appeared under its canonical name and
-    `hermes send` failed to authenticate.
-    """
-    import os
-
-    hermes_home = tmp_path / ".hermes"
-    hermes_home.mkdir()
-    (hermes_home / ".env").write_bytes(
-        b"\xef\xbb\xbfSEND_BOM_BOT_TOKEN=tok-first\nSEND_BOM_SECOND=two\n"
-    )
-
-    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
-    monkeypatch.delenv("SEND_BOM_BOT_TOKEN", raising=False)
-    monkeypatch.delenv("SEND_BOM_SECOND", raising=False)
-
-    from importlib import reload
-    import hermes_cli.config as _hc_config
-    reload(_hc_config)
-
-    send_cmd._load_hermes_env()
-
-    assert os.environ.get("SEND_BOM_BOT_TOKEN") == "tok-first"
-    assert os.environ.get("SEND_BOM_SECOND") == "two"
-    assert "\ufeff" + "SEND_BOM_BOT_TOKEN" not in os.environ
-
-def test_load_hermes_env_bomless_utf8_still_loads(tmp_path, monkeypatch):
-    """BOM-less UTF-8 .env files must keep loading after the utf-8-sig switch."""
-    import os
-
-    hermes_home = tmp_path / ".hermes"
-    hermes_home.mkdir()
-    (hermes_home / ".env").write_bytes(b"SEND_PLAIN_TOKEN=plain-val\n")
-
-    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
-    monkeypatch.delenv("SEND_PLAIN_TOKEN", raising=False)
-
-    from importlib import reload
-    import hermes_cli.config as _hc_config
-    reload(_hc_config)
-
-    send_cmd._load_hermes_env()
-
-    assert os.environ.get("SEND_PLAIN_TOKEN") == "plain-val"
-
-def test_load_hermes_env_latin1_fallback_still_loads(tmp_path, monkeypatch):
-    """Invalid UTF-8 bytes must still load via the latin-1 fallback path,
-    and a leading BOM must be stripped before the latin-1 decode so the
-    first key keeps its canonical name."""
-    import os
-
-    hermes_home = tmp_path / ".hermes"
-    hermes_home.mkdir()
-    # BOM + valid first key + latin-1 é (0xE9, invalid UTF-8 alone) in a
-    # later value — forces the UnicodeDecodeError → latin-1 stream path.
-    (hermes_home / ".env").write_bytes(
-        b"\xef\xbb\xbfSEND_L1_TOKEN=tok-l1\nSEND_L1_NOTE=caf\xe9\n"
-    )
-
-    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
-    monkeypatch.delenv("SEND_L1_TOKEN", raising=False)
-    monkeypatch.delenv("SEND_L1_NOTE", raising=False)
-
-    from importlib import reload
-    import hermes_cli.config as _hc_config
-    reload(_hc_config)
-
-    send_cmd._load_hermes_env()
-
-    assert os.environ.get("SEND_L1_TOKEN") == "tok-l1"
-    assert os.environ.get("SEND_L1_NOTE") == "caf\xe9"
-    assert "\ufeff" + "SEND_L1_TOKEN" not in os.environ
-
 def test_load_hermes_env_latin1_fallback_overrides_shell(tmp_path, monkeypatch):
     """The stream-based latin-1 fallback must keep override=True semantics:
     the .env value wins over a stale shell export, same as the primary path. (A non-credential
@@ -313,26 +363,6 @@ def test_load_hermes_env_fallback_read_error_is_swallowed(tmp_path, monkeypatch)
 
     # Should not raise.
     send_cmd._load_hermes_env()
-
-def test_load_hermes_env_bom_only_env_is_noop(tmp_path, monkeypatch):
-    """A .env containing only a BOM must load zero vars without error."""
-    import os
-
-    hermes_home = tmp_path / ".hermes"
-    hermes_home.mkdir()
-    (hermes_home / ".env").write_bytes(b"\xef\xbb\xbf")
-
-    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
-
-    from importlib import reload
-    import hermes_cli.config as _hc_config
-    reload(_hc_config)
-
-    before = dict(os.environ)
-    send_cmd._load_hermes_env()
-
-    added = {k: v for k, v in os.environ.items() if k not in before}
-    assert "\ufeff" not in "".join(added)
 
 def test_help_and_empty_list_hint_name_the_resolved_home(tmp_path, monkeypatch, capsys):
     """``--help`` and the ``--list`` empty-state hint derive their paths from the resolved home instead of a

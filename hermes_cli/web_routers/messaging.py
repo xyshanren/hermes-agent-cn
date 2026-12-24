@@ -36,8 +36,8 @@ from hermes_cli.web_server_messaging import (
     _messaging_platform_catalog,
 )
 from hermes_cli.web_routers._common import (
-    REDACTED_CREDENTIAL_WRITE_DETAIL, http_failure, is_redacted_credential_preview,
-    redacted_credential_preview,
+    REDACTED_CREDENTIAL_WRITE_DETAIL, config_write_allowed_or_409, env_write_allowed_or_409,
+    http_failure, is_redacted_credential_preview, redacted_credential_preview,
 )
 from hermes_cli.web_models import (
     MessagingCatalogInstall, MessagingPlatformUpdate,
@@ -83,6 +83,8 @@ _MESSAGING_ENV_FALLBACKS: dict[str, dict[str, Any]] = {
         ("FEISHU_VERIFICATION_TOKEN", "Feishu / Lark verification token", "Verification token", {"password": True}),
         ("DINGTALK_CLIENT_ID", "DingTalk client ID (App key)", "Client ID", {}),
         ("DINGTALK_CLIENT_SECRET", "DingTalk client secret (App secret)", "Client secret", {"password": True}),
+        ("QQ_APP_ID", "QQ Bot App ID from QQ Open Platform (q.qq.com)", "QQ App ID", {"url": "https://q.qq.com"}),
+        ("QQ_CLIENT_SECRET", "QQ Bot Client Secret from QQ Open Platform", "QQ Client Secret", {"password": True}),
     )
 }
 
@@ -166,12 +168,16 @@ def _platform_enablement(
             enabled, home_channel = False, None
         return enabled, configured, home_channel
     try:
-        from gateway.config import Platform, load_gateway_config
+        from gateway.config import Platform, _discovered_registry_entry, load_gateway_config
+        from gateway.config_env import seeded_platform_config
 
         gateway_config = load_gateway_config()
         platform = Platform(platform_id)
         platform_config = gateway_config.platforms.get(platform)
         enabled = bool(platform_config and platform_config.enabled)
+        if not enabled and (registered := _discovered_registry_entry(platform)) is not None \
+                and registered.is_connected_reads_config:
+            platform_config = seeded_platform_config(registered, platform_config)  # the load seeds only enabled ones
         configured = bool(platform_config and gateway_config._is_platform_connected(platform, platform_config))
         home_channel = platform_config.home_channel.to_dict() if platform_config and platform_config.home_channel else None
     except Exception:
@@ -411,6 +417,7 @@ async def update_messaging_platform(platform_id: str, body: MessagingPlatformUpd
 
     def _apply():
         with _profile_scope(target_profile):
+            config_write_allowed_or_409(f"save messaging platform {platform_id}")
             updates: dict[str, str] = {}
 
             # Validate the whole request before clearing or replacing anything.
@@ -425,6 +432,13 @@ async def update_messaging_platform(platform_id: str, body: MessagingPlatformUpd
                     raise HTTPException(status_code=400, detail=REDACTED_CREDENTIAL_WRITE_DETAIL)
                 _validate_messaging_env_value(env_value_rules, key, trimmed)
                 updates[key] = trimmed
+
+            # Every target `.env` key is checked before the first write, so a
+            # locked key refuses the whole update instead of a partial save.
+            for key in body.clear_env:
+                env_write_allowed_or_409(key, "remove")
+            for key in updates:
+                env_write_allowed_or_409(key, "set")
 
             for key in body.clear_env:
                 remove_env_value(key)

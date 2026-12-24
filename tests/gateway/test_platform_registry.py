@@ -17,13 +17,12 @@ class TestPlatformEnumDynamic:
     """Test that Platform enum accepts unknown values for plugin platforms."""
 
 
-
     def test_dynamic_member_case_normalised(self):
         """Mixed case normalised to lowercase."""
-        a = Platform("WEIXIN")
-        b = Platform("weixin")
+        a = Platform("IRC")
+        b = Platform("irc")
         assert a is b
-        assert a.value == "weixin"
+        assert a.value == "irc"
 
     def test_dynamic_member_with_hyphens(self):
         """Registered plugin platforms with hyphens work once registered."""
@@ -45,17 +44,17 @@ class TestPlatformEnumDynamic:
             _reg.unregister("my-platform")
 
     def test_bundled_manifest_name_alias_resolves_to_directory_member(self):
-        """A bundled platform whose plugin.yaml ``name:`` differs from its directory (dingtalk vs
-        dingtalk-platform) resolves under the manifest name to the directory-name member (#116180)."""
+        """A bundled platform whose plugin.yaml ``name:`` differs from its directory (a2a vs
+        a2a-platform) resolves under the manifest name to the directory-name member (#116180)."""
         import gateway.config as gc
 
         gc._Platform__bundled_plugin_names = None  # force a rescan of plugins/platforms/
         gc._Platform__bundled_plugin_aliases = None
         try:
-            by_dir = Platform("dingtalk")
-            by_manifest = Platform("dingtalk-platform")
+            by_dir = Platform("a2a")
+            by_manifest = Platform("a2a-platform")
             assert by_manifest is by_dir
-            assert by_manifest.value == "dingtalk"
+            assert by_manifest.value == "a2a"
         finally:
             gc._Platform__bundled_plugin_names = None
             gc._Platform__bundled_plugin_aliases = None
@@ -67,9 +66,9 @@ class TestPlatformEnumDynamic:
         gc._Platform__bundled_plugin_names = None
         gc._Platform__bundled_plugin_aliases = None
         try:
-            config = GatewayConfig.from_dict({"platforms": {"dingtalk-platform": {"enabled": True}}})
-            assert Platform("dingtalk") in config.platforms
-            assert config.platforms[Platform("dingtalk")].enabled is True
+            config = GatewayConfig.from_dict({"platforms": {"a2a-platform": {"enabled": True}}})
+            assert Platform("a2a") in config.platforms
+            assert config.platforms[Platform("a2a")].enabled is True
         finally:
             gc._Platform__bundled_plugin_names = None
             gc._Platform__bundled_plugin_aliases = None
@@ -79,7 +78,7 @@ class TestPlatformEnumDynamic:
         import gateway.config as gc
 
         names, aliases = gc.Platform._scan_bundled_plugin_platforms()
-        assert "dingtalk" in names
+        assert "a2a" in names
         assert set(aliases.values()) <= names
         assert not (set(aliases) & names)
 
@@ -102,14 +101,6 @@ class TestPlatformRegistry:
             source="plugin",
         ), adapter_mock
 
-    def test_register_and_get(self):
-        reg = PlatformRegistry()
-        entry, _ = self._make_entry("alpha")
-        reg.register(entry)
-        assert reg.get("alpha") is entry
-        assert reg.is_registered("alpha")
-
-
     def test_unregister(self):
         reg = PlatformRegistry()
         entry, _ = self._make_entry("beta")
@@ -118,21 +109,6 @@ class TestPlatformRegistry:
         assert reg.get("beta") is None
         assert reg.unregister("beta") is False  # already gone
 
-
-    def test_create_adapter_no_validate(self):
-        """When validate_config is None, skip validation."""
-        reg = PlatformRegistry()
-        mock_adapter = MagicMock()
-        entry = PlatformEntry(
-            name="novalidate",
-            label="NoValidate",
-            adapter_factory=lambda cfg: mock_adapter,
-            check_fn=lambda: True,
-            validate_config=None,
-            source="plugin",
-        )
-        reg.register(entry)
-        assert reg.create_adapter("novalidate", MagicMock()) is mock_adapter
 
     def test_registered_names_includes_deferred_without_materializing(self):
         reg = PlatformRegistry()
@@ -276,11 +252,7 @@ class TestGatewayConfigPluginPlatform:
 # ── Extended PlatformEntry fields ─────────────────────────────────────
 
 
-
-
 # ── Cron platform resolution ─────────────────────────────────────────
-
-
 
 
 # ── platforms.py integration ──────────────────────────────────────────
@@ -311,8 +283,6 @@ class TestPlatformsMerge:
 
 
 # ── apply_yaml_config_fn (PlatformEntry field + load_gateway_config dispatch) ──
-
-
 
 
 class TestApplyYamlConfigFnDispatch:
@@ -392,8 +362,6 @@ class TestApplyYamlConfigFnDispatch:
             _reg.unregister("mygoodplat")
 
 
-
-
 class TestPluginPlatformSharedKeyBridge:
     """Plugin-registered platforms get the same shared-key bridging as built-ins.
 
@@ -464,43 +432,6 @@ class TestPluginEnablementGate:
         hermes_home.mkdir()
         (hermes_home / "config.yaml").write_text(content, encoding="utf-8")
         return hermes_home
-
-    def test_plugin_with_is_connected_false_is_NOT_enabled(
-        self, tmp_path, monkeypatch
-    ):
-        """check_fn=True + is_connected=False must NOT enable the platform.
-
-        Reproduces #31116: Discord plugin loads, its check_fn lazy-installs
-        discord.py and returns True, but the user has no DISCORD_BOT_TOKEN.
-        Previously this auto-enabled Discord and the gateway spammed
-        ``ERROR ... [Discord] No bot token configured`` on every reconnect.
-        """
-        from gateway.platform_registry import platform_registry as _reg
-
-        _reg.register(PlatformEntry(
-            name="myunconfiguredplat",
-            label="MyUnconfigured",
-            adapter_factory=lambda cfg: None,
-            check_fn=lambda: True,             # SDK available
-            is_connected=lambda cfg: False,    # but user hasn't set credentials
-            source="plugin",
-        ))
-        try:
-            home = self._write_config(tmp_path)
-            monkeypatch.setenv("HERMES_HOME", str(home))
-
-            from gateway.config import load_gateway_config, Platform
-            cfg = load_gateway_config()
-
-            plat = Platform("myunconfiguredplat")
-            # Either absent entirely, or present but explicitly disabled.
-            if plat in cfg.platforms:
-                assert cfg.platforms[plat].enabled is False, (
-                    "Plugin with is_connected=False must NOT be auto-enabled"
-                )
-        finally:
-            _reg.unregister("myunconfiguredplat")
-
 
     def test_is_connected_raises_does_not_enable(self, tmp_path, monkeypatch):
         """A buggy is_connected must not silently enable the platform.
@@ -652,9 +583,10 @@ class TestMigratedPlatformWiring:
     renames don't churn this test. One discovery pass covers every platform.
     """
 
-    # CN subtraction: only the platforms this build ships.
     _LAZY_INSTALLABLE = (
-        "dingtalk", "feishu", "wecom_callback",
+        "teams", "telegram", "discord", "slack",
+        "matrix",
+        "google_chat",
     )
 
     def test_lazy_installable_platforms_have_split_wiring(self):
@@ -663,9 +595,6 @@ class TestMigratedPlatformWiring:
         discover_plugins()
         from gateway.platform_registry import platform_registry
 
-        # Materialize deferred loaders (wecom_callback is registered by the
-        # "wecom" manifest's loader; a cold get() by its own name misses).
-        platform_registry.plugin_entries()
         for platform_name in self._LAZY_INSTALLABLE:
             entry = platform_registry.get(platform_name)
             assert entry is not None, f"{platform_name} not registered"

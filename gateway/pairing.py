@@ -335,8 +335,9 @@ class PairingStore:
     def __init__(self, profile: Optional[str] = None):
         profile_home = None
         if profile:
-            root = get_default_hermes_root()
-            profile_home = root if profile == "default" else root / "profiles" / profile
+            # The name becomes a path component: resolve it through the validating helper.
+            from hermes_cli.profiles import get_profile_dir
+            profile_home = get_profile_dir(profile)
         self._dir = get_hermes_dir("platforms/pairing", "pairing", home=profile_home) if profile else _default_pairing_dir()
         self._dir.mkdir(parents=True, exist_ok=True)
         # Merge the alternate old/new layout so upgrades cannot split approvals.

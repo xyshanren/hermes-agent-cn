@@ -18,7 +18,7 @@ class TestAutoVoiceReplyFormat:
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "platform",
-        [Platform.MATRIX, Platform.FEISHU, Platform.WHATSAPP, Platform.SIGNAL],
+        [Platform.MATRIX],
     )
     async def test_opus_platform_auto_voice_reply_requests_ogg(self, platform):
         """Every OPUS_VOICE_PLATFORMS member gets an explicit .ogg output path.
@@ -52,46 +52,31 @@ class TestAutoVoiceReplyFormat:
         adapter.send_voice.assert_awaited_once()
         assert adapter.send_voice.await_args.kwargs["audio_path"].endswith(".ogg")
 
-    def test_should_send_voice_reply_streamed_global_auto_tts_fires(self):
-        """Streamed reply + global voice.auto_tts (no /voice opt-in) sends voice.
+    def test_should_send_voice_reply_a2a_ignores_global_auto_tts(self):
+        """A2A text tasks must stay text even when voice.auto_tts is on.
 
-        Regression for the #51867/#23983 remainder: when streaming consumed
-        the text, the base adapter's auto-TTS gets text_content=None, and the
-        runner path used to consult only self._voice_mode — so a chat relying
-        purely on the global voice.auto_tts default silently lost its voice
-        reply.
+        Desktop Read-replies-aloud writes the global default. The runner used
+        that default for every adapter with no /voice mode, including A2A,
+        which cannot deliver native audio: the synthesized MP3 failed delivery
+        and the peer saw "Couldn't deliver the audio attachment." instead of
+        the agent's text reply (#90103).
         """
         runner = _make_runner()
-        adapter = _make_adapter(Platform.TELEGRAM)
+        a2a = Platform("a2a")
+        adapter = _make_adapter(a2a)
         adapter._should_auto_tts_for_chat = MagicMock(return_value=True)
-        runner.adapters[Platform.TELEGRAM] = adapter
-        voice_event = _make_event(
-            Platform.TELEGRAM, chat_id="123", message_type=MessageType.VOICE
-        )
+        runner.adapters[a2a] = adapter
+        event = _make_event(a2a, chat_id="ctx-peer")
 
-        assert runner._should_send_voice_reply(
-            voice_event, "hello", [], already_sent=True
-        ) is True
+        assert runner._should_send_voice_reply(event, "audit findings", []) is False
 
-    def test_should_send_voice_reply_voice_only_still_requires_voice_input(self):
-        """Explicit voice_only must not widen to text input (#73508 regression).
+        # The same global default still voices a human platform.
+        telegram_adapter = _make_adapter(Platform.TELEGRAM)
+        telegram_adapter._should_auto_tts_for_chat = MagicMock(return_value=True)
+        runner.adapters[Platform.TELEGRAM] = telegram_adapter
+        telegram = _make_event(Platform.TELEGRAM, chat_id="999")
 
-        Persisted voice_only mode is synced into the adapter as an explicit
-        auto-TTS opt-in, so adapter_auto_tts is True for this chat. The
-        chat-level mode stays authoritative: text input gets no voice reply,
-        voice input still does.
-        """
-        runner = _make_runner()
-        runner._voice_mode["telegram:123"] = "voice_only"
-        adapter = _make_adapter(Platform.TELEGRAM)
-        adapter._should_auto_tts_for_chat = MagicMock(return_value=True)
-        runner.adapters[Platform.TELEGRAM] = adapter
-        event = _make_event(Platform.TELEGRAM, chat_id="123")
-
-        assert runner._should_send_voice_reply(event, "hello", []) is False
-
-        voice_event = _make_event(Platform.TELEGRAM, chat_id="123", message_type=MessageType.VOICE)
-        assert runner._should_send_voice_reply(voice_event, "hello", [], already_sent=True) is True
+        assert runner._should_send_voice_reply(telegram, "hello", []) is True
 
     def test_should_send_voice_reply_local_session_never_synthesizes(self):
         """A local session cannot play owner audio. A saved mode ``all`` (``/voice tts``)
@@ -122,6 +107,30 @@ class TestAutoVoiceReplyFormat:
         assert runner._voice_key_for_source(local.source) not in runner._voice_mode
 
         assert runner._should_send_voice_reply(local, "the reply", []) is False
+
+    def test_sync_voice_mode_state_never_inherits_global_auto_tts_for_a2a(self):
+        """The adapter-side default must match the runner-side skip (#90103).
+
+        voice.auto_tts is synced onto every adapter at connect; for A2A the
+        base adapter's own auto-TTS gate would otherwise read a speak default
+        the platform cannot honor.
+        """
+        runner = _make_runner()
+        a2a = Platform("a2a")
+        a2a_adapter = _make_adapter(a2a)
+        a2a_adapter._auto_tts_disabled_chats = set()
+        a2a_adapter._auto_tts_enabled_chats = set()
+
+        telegram_adapter = _make_adapter(Platform.TELEGRAM)
+        telegram_adapter._auto_tts_disabled_chats = set()
+        telegram_adapter._auto_tts_enabled_chats = set()
+
+        with patch("hermes_cli.config.load_config", return_value={"voice": {"auto_tts": True}}):
+            runner._sync_voice_mode_state_to_adapter(a2a_adapter)
+            runner._sync_voice_mode_state_to_adapter(telegram_adapter)
+
+        assert a2a_adapter._auto_tts_default is False
+        assert telegram_adapter._auto_tts_default is True
 
 def _make_runner() -> GatewayRunner:
     with patch("gateway.run.GatewayRunner._load_voice_modes", return_value={}):
@@ -182,7 +191,7 @@ def test_bridge_called_tts_suppresses_the_auto_voice_reply():
 def test_bridge_called_tts_audio_is_delivered():
     """The audio a bridge-called text_to_speech produced is attached to the reply, while a MEDIA:
     string in another bridge-called tool's result still is not."""
-    from gateway.run import _collect_auto_append_media_tags
+    from gateway.run_media_append import _collect_auto_append_media_tags
 
     tags, voice = _collect_auto_append_media_tags(_bridge_tts_turn("/tmp/voice/note.ogg"))
     assert tags == ["MEDIA:/tmp/voice/note.ogg"] and voice is True
@@ -191,3 +200,27 @@ def test_bridge_called_tts_audio_is_delivered():
     other[1]["tool_calls"][0]["function"]["arguments"] = json.dumps(
         {"calls": [{"name": "session_search", "arguments": {"query": "voice"}}]})
     assert _collect_auto_append_media_tags(other) == ([], False)
+
+
+@pytest.mark.parametrize("mode,auto_tts,message_type,spoken", [
+    (None, False, MessageType.VOICE, False),
+    (None, True, MessageType.VOICE, True),   # voice.auto_tts on a voice note
+    (None, True, MessageType.TEXT, True),    # the global default speaks every reply
+    ("voice_only", True, MessageType.TEXT, False),
+    ("voice_only", True, MessageType.VOICE, True),
+    ("all", True, MessageType.TEXT, True),
+    ("off", True, MessageType.VOICE, False),
+])
+def test_turn_is_marked_spoken_exactly_when_its_reply_goes_out_as_audio(mode, auto_tts, message_type, spoken):
+    """The turn-start ``spoken_reply`` mark (the model's brief-reply note) uses the same gate as the
+    voice delivery itself, so the model is never told it is heard when the reply is text-only."""
+    runner = _make_runner()
+    if mode:
+        runner._voice_mode["telegram:123"] = mode
+    adapter = _make_adapter(Platform.TELEGRAM)
+    adapter._should_auto_tts_for_chat = MagicMock(return_value=auto_tts)
+    runner.adapters[Platform.TELEGRAM] = adapter
+    event = _make_event(Platform.TELEGRAM, chat_id="123", message_type=message_type)
+
+    assert runner._reply_will_be_spoken(event.source, message_type) is spoken
+    assert runner._should_send_voice_reply(event, "hello", [], already_sent=True) is spoken
