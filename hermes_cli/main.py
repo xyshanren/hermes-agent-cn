@@ -1705,6 +1705,18 @@ cmd_auth = _forward_command("cmd_auth", "hermes_cli.auth_commands", "auth_comman
 cmd_status = _forward_command("cmd_status", "hermes_cli.status", "show_status", doc='Show status of all components.')
 cmd_cron = _forward_command("cmd_cron", "hermes_cli.cron", "cron_command", forward_return=True, doc='Cron job management.')
 cmd_webhook = _forward_command("cmd_webhook", "hermes_cli.webhook", "webhook_command", forward_return=True, doc='Webhook subscription management.')
+
+
+def cmd_gateway_enroll(args):
+    """CN: the relay connector (and `gateway enroll`) is cut; the command is not registered."""
+    raise SystemExit("`hermes gateway enroll` 不在 CN 分支支持范围（relay connector 已裁）")
+
+
+def cmd_slack(args):
+    """CN: Slack is cut; the command is not registered."""
+    raise SystemExit("`hermes slack` 不在 CN 分支支持范围（slack 平台已裁）")
+
+
 cmd_kanban = _forward_command("cmd_kanban", "hermes_cli.kanban", "kanban_command", forward_return=True, doc='Multi-profile collaboration board.')
 cmd_project = _forward_command("cmd_project", "hermes_cli.projects_cmd", "projects_command", forward_return=True, doc='Manage projects (named, multi-folder workspaces).')
 cmd_hooks = _forward_command("cmd_hooks", "hermes_cli.hooks", "hooks_command", doc='Shell-hook inspection and management.')

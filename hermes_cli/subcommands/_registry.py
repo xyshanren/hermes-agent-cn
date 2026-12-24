@@ -181,11 +181,6 @@ def _reg_whatsapp_cloud(sp, _p, h: CliHandlers) -> None:
     build_whatsapp_cloud_parser(sp, cmd_whatsapp_cloud=h.cmd_whatsapp_cloud)
 
 
-def _reg_slack(sp, _p, h: CliHandlers) -> None:
-    from hermes_cli.subcommands.slack import build_slack_parser
-
-    build_slack_parser(sp, cmd_slack=h.cmd_slack)
-
 
 def _reg_send(sp, _p, _h: CliHandlers) -> None:
     from hermes_cli.send_cmd import register_send_subparser
@@ -535,7 +530,6 @@ SUBCOMMAND_ENTRIES: tuple[SubcommandEntry, ...] = (
     SubcommandEntry(("quickstart",), _reg_quickstart),
     SubcommandEntry(("whatsapp",), _reg_whatsapp),
     SubcommandEntry(("whatsapp-cloud",), _reg_whatsapp_cloud),
-    SubcommandEntry(("slack",), _reg_slack),
     SubcommandEntry(("send",), _reg_send),
     SubcommandEntry(("login",), _reg_login),
     SubcommandEntry(("logout",), _reg_logout),

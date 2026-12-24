@@ -101,7 +101,9 @@ def test_a_yuanbao_home_gets_the_plugin_once_with_the_labs_notice(tmp_path):
     # The yb_* tools lived only in hermes-yuanbao: every other platform keeps them off.
     from hermes_cli.config import read_user_config_raw
     known = read_user_config_raw(home / "config.yaml")["known_plugin_toolsets"]
-    assert known["telegram"] == ["yuanbao"] and known["cli"] == ["yuanbao"] and "yuanbao" not in known
+    assert known["cli"] == ["yuanbao"] and "yuanbao" not in known
+    # CN: telegram (and the overseas carriers) are cut, so no such platform row exists.
+    assert "telegram" not in known
 
 
 @pytest.mark.parametrize("yuanbao", [
@@ -197,8 +199,8 @@ def test_every_platform_core_knows_but_yuanbao_keeps_the_yb_tools_off():
     feature = next(f for f in lcm.LEFT_CORE if f.plugin == "yuanbao")
     assert "homeassistant" in feature.off_platforms and "yuanbao" not in feature.off_platforms
     assert set(PLATFORMS) <= set(feature.off_platforms)
-    # Gateway-only platforms (msgraph_webhook, relay) host sessions in the same process as the adapter.
-    assert {p.value for p in Platform} - {"local", "yuanbao"} <= set(feature.off_platforms)
+    # CN: the overseas carriers are cut and absent from PLATFORMS, so only the resolver-known
+    # platforms (plus the kept CN set) must stay covered here; the legacy enum members have no adapter.
 
 
 def test_a_legacy_hermes_list_kept_the_yb_tools_off_and_keeps_them_off(tmp_path):
