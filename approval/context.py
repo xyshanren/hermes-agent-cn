@@ -262,16 +262,18 @@ def _is_cron_approval_context() -> bool:
 # Programmatic/unattended platforms: no human can answer a prompt and the adapter has no ``send_exec_approval`` /
 # ``/approve`` surface. Governed by ``approvals.unattended_mode`` (default deny), mirroring ``cron_mode`` — never an
 # interactive round-trip that blocks for the full timeout with nobody to answer.
-_UNATTENDED_APPROVAL_PLATFORMS = frozenset({"webhook", "msgraph_webhook", "api_server"})
+# a2a (CN): the caller is another agent over local JSON-RPC, not a chat human; the plugin renders no
+# approval surface, so a flagged action would otherwise park the task until the reply deadline.
+_UNATTENDED_APPROVAL_PLATFORMS = frozenset({"webhook", "msgraph_webhook", "api_server", "a2a"})
 
 
 def _is_unattended_platform_approval_context() -> bool:
     """True when the session platform is a programmatic/unattended surface.
 
-    Webhook, msgraph_webhook, and api_server sessions bind ``HERMES_SESSION_PLATFORM`` like chat gateways
-    do, but there is no human who can resolve a pending approval. Treating them as gateway approval contexts
-    blocks the session for the full approval timeout (60-300s) and then fails closed anyway — the deadlock
-    in #37284/#87509.
+    Webhook, msgraph_webhook, api_server and a2a sessions bind ``HERMES_SESSION_PLATFORM`` like chat
+    gateways do, but there is no human who can resolve a pending approval. Treating them as gateway approval
+    contexts blocks the session for the full approval timeout (60-300s) and then fails closed anyway — the
+    deadlock in #37284/#87509.
     """
     return _get_session_platform() in _UNATTENDED_APPROVAL_PLATFORMS
 
@@ -282,7 +284,9 @@ def _is_unattended_platform_approval_context() -> bool:
 # adapter renders no ``send_exec_approval``/``/approve`` surface and the inbound lane is a
 # fire-and-forget ``POST -> 202`` with no reader. Notifier presence is only a meaningful
 # "someone can answer" discriminator on api_server, whose turn paths choose whether to register one.
-_NOTIFIER_BLIND_APPROVAL_PLATFORMS = frozenset({"webhook", "msgraph_webhook"})
+# a2a (CN) is notifier-blind too: its HTTP handler waits on the task future and the adapter has no
+# approval renderer, so a registered callback there answers nothing either.
+_NOTIFIER_BLIND_APPROVAL_PLATFORMS = frozenset({"webhook", "msgraph_webhook", "a2a"})
 
 
 # ``MessageEvent.turn_origin`` values: turns Hermes starts by itself, with no person's input and

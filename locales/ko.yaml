@@ -1809,6 +1809,43 @@ platform:
     confirm_cancel: "취소"
     prompt_other: "✏️ 기타 (직접 입력)"
     prompt_expired: ⌛ 이 프롬프트는 더 이상 답변을 기다리지 않아요. 일반 메시지로 답변을 보내 주세요.
+  dingtalk:
+    emotion:
+      done: 🥳완료
+      thinking: 🤔생각 중
+  feishu:
+    approval:
+      action_always: 항상
+      action_session: 세션
+      resolved_by_user: "{icon} **{label}** — {user}"
+    media:
+      gif_downgraded: '[GIF를 파일로 전환했어요]'
+      gif_downgraded_caption: "[GIF를 파일로 전환했어요]\n{caption}"
+    update_prompt:
+      answer_no: ✗ 아니요
+      answer_yes: ✓ 예
+      answered_by: "**{user}**님이 답변했어요"
+      answered_title: "{icon} 업데이트 질문에 답변됨: {answer}"
+      default_hint: "\n\n기본값: `{default}`"
+      title: ☤ 업데이트에 입력이 필요해요
+      word_yes: 예
+      word_no: 아니요
+    clarify:
+      awaiting_typed: "{user}의 직접 입력을 기다리고 있어요…"
+      other: ✏️ 기타 (직접 입력)
+      title: Hermes가 입력을 기다리고 있어요
+    picker:
+      apply_error: "선택 적용 오류: {error}"
+  wecom:
+    media:
+      file_too_large: "파일 크기 {size_mb}MB가 WeCom의 20MB 한도를 넘어 보낼 수 없어요. 파일을 압축하거나 크기를 줄여 보세요."
+      size_downgraded: "{label} 크기 {size_mb}MB가 {cap} 한도를 넘어 대신 파일로 보냈어요."
+      voice_format_downgraded: "음성 형식 {content_type}은(는) 지원되지 않아요 (WeCom은 AMR만 허용). 대신 파일로 보냈어요."
+  weixin:
+    voice_as_attachment: '[음성 메시지 첨부]'
+  yuanbao:
+    owner_command_denied: "⚠️ {command} is only available to the creator in private chat mode"
+    slow_response_notice: This task is a bit involved — still working on it, please hang on...
 slash:
   folded:
     goal-add: "활성 목표에 추가 기준 추가 또는 관리"
@@ -4706,6 +4743,7 @@ sessions:
   prompts_cleared: "\nCleared {count} stored prompt(s); the next turn for each rebuilds and persists a healthy prompt."
   prune_done: "Deleted {deleted} never-active session(s) and {routing} stale routing entr(ies)."
   prune_none: "No never-active keyed sessions older than {days} day(s)."
+  pinned_note: "Note: {count} pinned session{suffix} also match these filters but will NOT be {verb} (pin is a keep flag). {optin}"
   prune_pinned_note: "Note: {count} pinned session(s) also match these filters but will NOT be {verb} (pin is a keep flag). {optin}"
   prune_skipped_locked: "Skipped {count} session(s) with a live turn or compression lock."
   pruned_db: "Pruned {count} session(s)."
@@ -5102,6 +5140,12 @@ uninstall:
   other_profile_row: "  • {name}{gateway}: {path}"
   other_profiles: "Other profiles detected:"
   partially_removed: "Hermes data was only partially removed. Surviving targets:"
+  inspect_failed: "Could not inspect {home}: {error}"
+  manual_remove_default_data: "You may need to manually remove its default-profile data"
+  default_profile_partial: "Default-profile data was only partially removed from {home}"
+  default_profile_removed: "Removed default-profile data from {home}"
+  profiles_preserved: "Preserved named profiles in {profiles}"
+  uninstall_incomplete: "Uninstall did not finish: Hermes data is still present in {home}"
   preserved_desktop: "  {path}  (desktop app data)"
   profiles_found: "Found {count} named profile(s): {names}"
   profiles_kept_note: "Other profiles will NOT be removed by default."

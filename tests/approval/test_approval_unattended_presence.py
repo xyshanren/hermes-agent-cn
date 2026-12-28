@@ -56,6 +56,22 @@ def test_api_server_asks_only_when_a_client_bridge_is_registered(unattended_sess
     assert approval_mod._presence()[3] is True
 
 
+@pytest.mark.parametrize("unattended_mode", ["deny", "approve"])
+def test_a2a_resolves_from_unattended_mode_even_with_turn_runner_notifier(
+        unattended_session, monkeypatch, unattended_mode):
+    # CN D-06: the A2A caller is a peer agent over local JSON-RPC, not a chat human, and the plugin
+    # renders no send_exec_approval surface. A flagged action must resolve from unattended_mode
+    # instead of parking the task until the A2A reply deadline.
+    unattended_session("a2a")
+    monkeypatch.setattr(approval_context, "_get_unattended_approval_mode", lambda: unattended_mode)
+    approval_mod.register_gateway_notify(SESSION, lambda data: pytest.fail("card sent to a platform nobody answers"))
+    result = approval_mod.check_all_command_guards("sudo systemctl restart nginx", "local")
+    assert result["approved"] is (unattended_mode == "approve")
+    if unattended_mode == "deny":
+        assert "approvals.unattended_mode" in result["message"]
+    assert approval_mod.check_execute_code_guard("print(1)", "local")["approved"] is (unattended_mode == "approve")
+
+
 @pytest.mark.parametrize("answer", ["once", "deny"])
 def test_api_server_execute_code_asks_the_registered_run_bridge(unattended_session, monkeypatch, answer):
     # unattended_mode: deny decides only runs nobody can answer; a /v1/runs client answers the card (#98728).

@@ -90,7 +90,7 @@ ZH_COMMAND_TEXT: dict[str, tuple[str, str]] = {
     "journey": ("打开学习旅程时间线", "[list|delete <id>|edit <id>]"),
     "steer": ("在下次工具调用后注入一条消息（不打断当前回合）", "<提示词>"),
     "goal": ("设定 Hermes 跨回合持续推进的目标",
-             "[文本 | -- <文本> | draft <文本> | show | gate add <命令> | pause | resume | clear | status | wait <pid> | unwait]"),
+             "[文本 | -- <文本> | draft <文本> | show | add <criterion> | remove <N|all> | subgoals | gate add <命令> | pause | resume | clear | status | wait <pid> | unwait]"),
     "heartbeat": ("设置周期性提示，空闲时重新进入本会话",
                   "[every <间隔> <提示词> | status | pause | resume | clear]"),
     "refine": ("立即复盘当前对话，把经验沉淀到 memory/skills", "[聚焦说明]"),

@@ -23,6 +23,10 @@ from collections.abc import Callable, Iterable
 #: child answers, and the state.db guard already finds a pytest ancestor.
 SUITE_OPT_OUTS: dict[str, str] = {
     "HERMES_DISABLE_LAZY_INSTALLS": "1",
+    # CN fork: the runtime default is zh (config_defaults display.language); upstream tests
+    # assert the English catalog, so a rebuilt child env pins the suite's language like
+    # conftest does for in-process tests. Language tests pass overrides last.
+    "HERMES_LANGUAGE": "en",
 }
 
 

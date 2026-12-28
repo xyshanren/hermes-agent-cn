@@ -1809,6 +1809,43 @@ platform:
     confirm_cancel: "取消"
     prompt_other: "✏️ 其他（輸入答案）"
     prompt_expired: ⌛ 該提示已不再等待回答。請以一般訊息傳送您的回覆。
+  dingtalk:
+    emotion:
+      done: 🥳完成
+      thinking: 🤔思考中
+  feishu:
+    approval:
+      action_always: 永久
+      action_session: 本次工作階段
+      resolved_by_user: "{icon} **{label}**，由 {user} 操作"
+    media:
+      gif_downgraded: '[GIF 已降級為檔案]'
+      gif_downgraded_caption: "[GIF 已降級為檔案]\n{caption}"
+    update_prompt:
+      answer_no: ✗ 否
+      answer_yes: ✓ 是
+      answered_by: "由 **{user}** 回答"
+      answered_title: "{icon} 更新提示已回答：{answer}"
+      default_hint: "\n\n預設：`{default}`"
+      title: ☤ 更新需要你的輸入
+      word_yes: 是
+      word_no: 否
+    clarify:
+      awaiting_typed: "等待 {user} 輸入回應…"
+      other: ✏️ 其他（輸入答案）
+      title: Hermes 需要你的輸入
+    picker:
+      apply_error: "套用選擇時發生錯誤：{error}"
+  wecom:
+    media:
+      file_too_large: "檔案大小 {size_mb}MB 超過 WeCom 的 20MB 上限，無法傳送。請嘗試壓縮檔案或縮小其大小。"
+      size_downgraded: "{label}大小 {size_mb}MB 超過 {cap} 上限；已改以檔案傳送。"
+      voice_format_downgraded: "不支援語音格式 {content_type}（WeCom 只接受 AMR）；已改以檔案傳送。"
+  weixin:
+    voice_as_attachment: '[語音訊息作為附件]'
+  yuanbao:
+    owner_command_denied: "⚠️ {command} is only available to the creator in private chat mode"
+    slow_response_notice: This task is a bit involved — still working on it, please hang on...
 slash:
   folded:
     goal-add: "為目前目標新增或管理額外條件"
@@ -4706,6 +4743,7 @@ sessions:
   prompts_cleared: "\n已清除 {count} 條儲存提示詞；各自的下個回合會重建並持久化健康提示詞。"
   prune_done: "已刪除 {deleted} 個從未活躍的會話和 {routing} 條過期路由條目。"
   prune_none: "沒有超過 {days} 天的從未活躍的鍵控會話。"
+  pinned_note: "注意：{count} 個置頂會話{suffix}也符合這些篩選條件，但不會被{verb}（置頂是保留標記）。{optin}"
   prune_pinned_note: "注意：{count} 個置頂會話也符合這些篩選條件，但不會被{verb}（置頂是保留標誌）。{optin}"
   prune_skipped_locked: "跳過 {count} 個有活躍回合或壓縮鎖的會話。"
   pruned_db: "已清理 {count} 個會話。"
@@ -5102,6 +5140,12 @@ uninstall:
   other_profile_row: "  • {name}{gateway}：{path}"
   other_profiles: "偵測到其他 profile："
   partially_removed: "Hermes 資料僅部分移除。存留目標："
+  inspect_failed: "無法檢查 {home}：{error}"
+  manual_remove_default_data: "你可能需要手動移除其預設 profile 資料"
+  default_profile_partial: "預設 profile 資料僅部分從 {home} 移除"
+  default_profile_removed: "已移除 {home} 的預設 profile 資料"
+  profiles_preserved: "已保留 {profiles} 中的命名 profile"
+  uninstall_incomplete: "解除安裝未完成：Hermes 資料仍在 {home} 中"
   preserved_desktop: "  {path}  （桌面應用資料）"
   profiles_found: "發現 {count} 個命名 profile：{names}"
   profiles_kept_note: "其他 profile 預設不會被移除。"

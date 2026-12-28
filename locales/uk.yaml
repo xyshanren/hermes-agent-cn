@@ -1809,6 +1809,43 @@ platform:
     confirm_cancel: "Скасувати"
     prompt_other: "✏️ Інше (ввести відповідь)"
     prompt_expired: ⌛ Цей запит більше не очікує відповіді. Надішліть відповідь звичайним повідомленням.
+  dingtalk:
+    emotion:
+      done: 🥳Готово
+      thinking: 🤔Думаю
+  feishu:
+    approval:
+      action_always: Завжди
+      action_session: На сеанс
+      resolved_by_user: "{icon} **{label}** — {user}"
+    media:
+      gif_downgraded: '[GIF надіслано як файл]'
+      gif_downgraded_caption: "[GIF надіслано як файл]\n{caption}"
+    update_prompt:
+      answer_no: ✗ Ні
+      answer_yes: ✓ Так
+      answered_by: "Відповів(ла) **{user}**"
+      answered_title: "{icon} Відповідь на запит оновлення: {answer}"
+      default_hint: "\n\nЗа замовчуванням: `{default}`"
+      title: ☤ Оновлення потребує вашої відповіді
+      word_yes: Так
+      word_no: Ні
+    clarify:
+      awaiting_typed: "Очікуємо текстову відповідь від {user}…"
+      other: ✏️ Інше (ввести відповідь)
+      title: Hermes потребує вашої відповіді
+    picker:
+      apply_error: "Помилка застосування вибору: {error}"
+  wecom:
+    media:
+      file_too_large: "Розмір файлу {size_mb} МБ перевищує ліміт WeCom у 20 МБ, тому надіслати його не можна. Спробуйте стиснути файл або зменшити його розмір."
+      size_downgraded: "{label}: розмір {size_mb} МБ перевищує ліміт {cap}; надіслано як файл."
+      voice_format_downgraded: "Формат голосу {content_type} не підтримується (WeCom приймає лише AMR); надіслано як файл."
+  weixin:
+    voice_as_attachment: '[голосове повідомлення як вкладення]'
+  yuanbao:
+    owner_command_denied: "⚠️ {command} is only available to the creator in private chat mode"
+    slow_response_notice: This task is a bit involved — still working on it, please hang on...
 slash:
   folded:
     goal-add: "Додати або керувати додатковими критеріями активної цілі"
@@ -4706,6 +4743,7 @@ sessions:
   prompts_cleared: "\nCleared {count} stored prompt(s); the next turn for each rebuilds and persists a healthy prompt."
   prune_done: "Deleted {deleted} never-active session(s) and {routing} stale routing entr(ies)."
   prune_none: "No never-active keyed sessions older than {days} day(s)."
+  pinned_note: "Note: {count} pinned session{suffix} also match these filters but will NOT be {verb} (pin is a keep flag). {optin}"
   prune_pinned_note: "Note: {count} pinned session(s) also match these filters but will NOT be {verb} (pin is a keep flag). {optin}"
   prune_skipped_locked: "Skipped {count} session(s) with a live turn or compression lock."
   pruned_db: "Pruned {count} session(s)."
@@ -5102,6 +5140,12 @@ uninstall:
   other_profile_row: "  • {name}{gateway}: {path}"
   other_profiles: "Other profiles detected:"
   partially_removed: "Hermes data was only partially removed. Surviving targets:"
+  inspect_failed: "Could not inspect {home}: {error}"
+  manual_remove_default_data: "You may need to manually remove its default-profile data"
+  default_profile_partial: "Default-profile data was only partially removed from {home}"
+  default_profile_removed: "Removed default-profile data from {home}"
+  profiles_preserved: "Preserved named profiles in {profiles}"
+  uninstall_incomplete: "Uninstall did not finish: Hermes data is still present in {home}"
   preserved_desktop: "  {path}  (desktop app data)"
   profiles_found: "Found {count} named profile(s): {names}"
   profiles_kept_note: "Other profiles will NOT be removed by default."

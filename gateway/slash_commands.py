@@ -301,6 +301,19 @@ class GatewaySlashCommandsMixin(
             return None, None
         return self._delivery_adapter_for(event.source), self._session_key_for_source(event.source)
 
+    def _telegramized_command_reply(self, event: MessageEvent, text: str) -> str:
+        """Rewrite slash-command mentions to Telegram-valid names; no-op on every other platform."""
+        platform = getattr(getattr(event, "source", None), "platform", None)
+        if getattr(platform, "value", platform) != "telegram":
+            return text
+        from hermes_cli.commands_platforms import _sanitize_telegram_name
+
+        def _replace(match: re.Match[str]) -> str:
+            sanitized = _sanitize_telegram_name(match.group(1))
+            return f"/{sanitized}" if sanitized else match.group(0)
+
+        return re.sub(r"(?<![\w:/])/([A-Za-z0-9][A-Za-z0-9_-]*)", _replace, text)
+
     def _checkpoint_manager(self, source=None):
         """A CheckpointManager from a local session's frozen policy, else gateway config; None when disabled."""
         from gateway.run import _checkpoint_agent_kwargs, _load_gateway_config

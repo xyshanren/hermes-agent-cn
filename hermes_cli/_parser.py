@@ -143,10 +143,26 @@ For more help on a command:
 """
 
 
+def _pre_override_text(key: str) -> str:
+    """Translated parser help before ``main._apply_profile_override`` has re-homed the process.
+
+    ``t()`` resolves the language through ``get_hermes_home()``, which prints the wrong-profile
+    fallback warning while the sticky ``active_profile`` is not applied yet; read the process home
+    explicitly instead (the same rule as ``_cfg_path``).
+    """
+    from agent.i18n import _load_catalog, _resolve_language
+    from hermes_constants import get_process_hermes_home
+
+    home = str(get_process_hermes_home())
+    target = _resolve_language(home)
+    value = _load_catalog(target, home).get(key)
+    if value is None and target != "en":
+        value = _load_catalog("en", home).get(key)
+    return value if value is not None else key
+
+
 def _add_top_level_flags(parser: argparse.ArgumentParser) -> None:
     """Top-level (pre-subcommand) flags; ``-m/--provider`` pair with ``-z`` without ``chat``."""
-    from agent.i18n import t as _t
-
     add, inherited = parser.add_argument, _inherited_flag
     add("--version", "-V", action="store_true", help="Show version and exit")
     add("-z", "--oneshot", metavar="PROMPT", default=None, help=(
@@ -160,7 +176,7 @@ def _add_top_level_flags(parser: argparse.ArgumentParser) -> None:
         "(estimated cost, token counts, model, api_calls) to PATH. "
         "The report is written even when the run fails, so pipelines "
         "can always account for spend. No effect outside -z/--oneshot."))
-    add("--cpu-profile", metavar="PATH", default=None, help=_t("cli.main.cpu_profile_help"))
+    add("--cpu-profile", metavar="PATH", default=None, help=_pre_override_text("cli.main.cpu_profile_help"))
     # --model / --provider are accepted at the top level so they can pair with -z without the
     # `chat` subcommand; if neither -z nor a subcommand consumes them, they fall through as None.
     inherited(parser, "-m", "--model", default=None, help=(
@@ -427,7 +443,7 @@ def _exit_invalid_profile_name(value: str) -> None:
     from hermes_cli.profiles import _invalid_profile_name_error
 
     print(t("cli.tui.error_prefix", error=_invalid_profile_name_error(value)), file=sys.stderr)
-    print(t("profile_list_hint"), file=sys.stderr)
+    print(t("startup.profile_list_hint"), file=sys.stderr)
     sys.exit(2)
 
 

@@ -1057,6 +1057,67 @@ def _rmtree_step(path: Path, *, indent: str = "", fully: bool = True) -> bool:
     return not (path.exists() or path.is_symlink())
 
 
+def _remove_default_data_preserving_profiles(hermes_home: Path) -> bool:
+    """Remove default-profile data while retaining ``profiles/``.
+
+    Return whether every targeted entry was removed so a partial full uninstall
+    cannot be reported as complete.  Named profiles stay in place even when a
+    sibling removal fails.
+    """
+    from agent.i18n import t
+
+    profiles_root = hermes_home / "profiles"
+    if not (profiles_root.exists() or profiles_root.is_symlink()):
+        return _rmtree_step(hermes_home)
+
+    try:
+        children = list(hermes_home.iterdir())
+    except OSError as e:
+        log_warn(t("uninstall.inspect_failed", home=hermes_home, error=e))
+        log_info(t("uninstall.manual_remove_default_data"))
+        return False
+
+    failed = False
+    for child in children:
+        if child == profiles_root:
+            continue
+        try:
+            # lstat, as remove_data does: a stale gateway socket or FIFO is neither a file nor a directory.
+            mode = child.lstat().st_mode
+            if is_junction(child):
+                child.rmdir()  # the link itself, never its target
+            elif child.is_symlink() or not stat.S_ISDIR(mode):
+                if _is_windows() and stat.S_ISREG(mode):
+                    os.chmod(child, stat.S_IWRITE)
+                child.unlink()
+            else:
+                _rmtree(child)
+        except OSError as e:
+            failed = True
+            log_warn(t("uninstall.log_remove_failed", fully="", path=child, error=e))
+    if failed:
+        log_warn(t("uninstall.default_profile_partial", home=hermes_home))
+    else:
+        log_success(t("uninstall.default_profile_removed", home=hermes_home))
+    log_info(t("uninstall.profiles_preserved", profiles=profiles_root))
+    return not failed
+
+
+def _remove_home(hermes_home: Path, *, remove_profiles: bool) -> None:
+    """The full wipe's last step; named profiles stay unless the user opted in."""
+    from agent.i18n import t
+
+    if not remove_profiles and _is_default_hermes_home(hermes_home):
+        removed_home = _remove_default_data_preserving_profiles(hermes_home)
+    else:
+        removed_home = _rmtree_step(hermes_home)
+    if not removed_home:
+        # The checkout and launchers are already gone: claiming success here
+        # would leave an orphaned home with no way to re-run the uninstall.
+        log_warn(t("uninstall.uninstall_incomplete", home=hermes_home))
+        raise SystemExit(1)
+
+
 def _macos_cache_leftover_dirs() -> list[Path]:
     """Cache dirs Electron/Chromium and the setup binary write OUTSIDE HERMES_HOME on
     macOS. Chromium splits the desktop app's HTTP/script caches under ``~/Library/Caches``

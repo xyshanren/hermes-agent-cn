@@ -438,7 +438,7 @@ def _profile_alias(args):
         if custom_name and not exists:  # orphan cleanup is `alias <alias> --remove`
             _die(_no_profile_error(name))
         if remove_wrapper_script(alias_name):
-            print(t("profile.alias_removed", alias=alias_name))
+            print(t("profile.alias_removed", alias_name=alias_name))
         elif not exists:
             _die(t("profile.alias_and_profile_missing", alias=alias_name, name=name))
         else:

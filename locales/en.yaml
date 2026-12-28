@@ -1876,6 +1876,43 @@ platform:
     confirm_cancel: "Cancel"
     prompt_other: "✏️ Other (type answer)"
     prompt_expired: "⌛ That prompt is no longer waiting for an answer. Send your reply as a normal message."
+  dingtalk:
+    emotion:
+      done: 🥳Done
+      thinking: 🤔Thinking
+  feishu:
+    approval:
+      action_always: Always
+      action_session: Session
+      resolved_by_user: "{icon} **{label}** by {user}"
+    media:
+      gif_downgraded: '[GIF downgraded to file]'
+      gif_downgraded_caption: "[GIF downgraded to file]\n{caption}"
+    update_prompt:
+      answer_no: ✗ No
+      answer_yes: ✓ Yes
+      answered_by: "Answered by **{user}**"
+      answered_title: "{icon} Update prompt answered: {answer}"
+      default_hint: "\n\nDefault: `{default}`"
+      title: ☤ Update Needs Your Input
+      word_yes: 'Yes'
+      word_no: 'No'
+    clarify:
+      awaiting_typed: "Awaiting typed response from {user}…"
+      other: ✏️ Other (type answer)
+      title: Hermes needs your input
+    picker:
+      apply_error: "Error applying selection: {error}"
+  wecom:
+    media:
+      file_too_large: "File size {size_mb}MB exceeds WeCom's 20MB limit and cannot be sent. Try compressing the file or reducing its size."
+      size_downgraded: "{label} size {size_mb}MB exceeds the {cap} limit; sent as a file instead."
+      voice_format_downgraded: "Voice format {content_type} is not supported (WeCom only accepts AMR); sent as a file instead."
+  weixin:
+    voice_as_attachment: '[voice message as attachment]'
+  yuanbao:
+    owner_command_denied: "⚠️ {command} is only available to the creator in private chat mode"
+    slow_response_notice: This task is a bit involved — still working on it, please hang on...
 slash:
   folded:
     goal-add: "Add or manage extra criteria on the active goal"
@@ -4766,7 +4803,7 @@ sessions:
   adopt_row: "{orphan_id}  ({source}, {count} messages)"
   adopt_stale: "✗ {orphan_id} was not adopted (the row changed since it was reported)"
   adopt_summary: "\nRepaired {repaired} of {total} session(s)."
-  archive_match_note: "Note: {count} matching session(s) still open — skipped because archive defaults to ended sessions. Use --include-open to archive them too."
+  archive_match_note: "Note: {count} matching sessions still open — skipped because archive defaults to ended sessions. Use --include-open to archive them too."
   archive_open_note: "Note: {count} open session(s) also match these filters but will be skipped because prune only deletes ended sessions. Use `hermes sessions delete <id>` to remove one explicitly."
   archive_refuse_all: "Refusing to archive every ended session: pass at least one filter (e.g. --newer-than 5h, --source cli, --title codex)."
   archived_done: "Archived {count} session(s). They're hidden from listings but fully recoverable (nothing was deleted)."
@@ -4819,6 +4856,7 @@ sessions:
   prompts_cleared: "\nCleared {count} stored prompt(s); the next turn for each rebuilds and persists a healthy prompt."
   prune_done: "Deleted {deleted} never-active session(s) and {routing} stale routing entr(ies)."
   prune_none: "No never-active keyed sessions older than {days} day(s)."
+  pinned_note: "Note: {count} pinned session{suffix} also match these filters but will NOT be {verb} (pin is a keep flag). {optin}"
   prune_pinned_note: "Note: {count} pinned session(s) also match these filters but will NOT be {verb} (pin is a keep flag). {optin}"
   prune_skipped_locked: "Skipped {count} session(s) with a live turn or compression lock."
   pruned_db: "Pruned {count} session(s)."
@@ -5215,6 +5253,12 @@ uninstall:
   other_profile_row: "  • {name}{gateway}: {path}"
   other_profiles: "Other profiles detected:"
   partially_removed: "Hermes data was only partially removed. Surviving targets:"
+  inspect_failed: "Could not inspect {home}: {error}"
+  manual_remove_default_data: "You may need to manually remove its default-profile data"
+  default_profile_partial: "Default-profile data was only partially removed from {home}"
+  default_profile_removed: "Removed default-profile data from {home}"
+  profiles_preserved: "Preserved named profiles in {profiles}"
+  uninstall_incomplete: "Uninstall did not finish: Hermes data is still present in {home}"
   preserved_desktop: "  {path}  (desktop app data)"
   profiles_found: "Found {count} named profile(s): {names}"
   profiles_kept_note: "Other profiles will NOT be removed by default."

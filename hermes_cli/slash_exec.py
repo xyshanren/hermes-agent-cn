@@ -243,7 +243,10 @@ EXECUTORS: dict[str, Callable[[CommandContext], CommandReply]] = {
     "profile": _exec_profile,
     "bundles": _exec_bundles,
     "autoprune": _exec_autoprune,
-    "gateway_help": _exec_help}
+    "gateway_help": _exec_help,
+    "context": _exec_context,
+    "diff": _exec_diff,
+    "focus": _exec_focus}
 
 
 def resolve_executor(cmd_def: Any) -> Callable[[CommandContext], CommandReply] | None:

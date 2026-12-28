@@ -1809,6 +1809,43 @@ platform:
     confirm_cancel: "取消"
     prompt_other: "✏️ 其他（输入回答）"
     prompt_expired: ⌛ 该提示已不再等待回答。请以普通消息发送您的回复。
+  dingtalk:
+    emotion:
+      done: 🥳完成
+      thinking: 🤔思考中
+  feishu:
+    approval:
+      action_always: 始终
+      action_session: 本会话
+      resolved_by_user: "{icon} **{label}**（由 {user}）"
+    media:
+      gif_downgraded: '[GIF 已降级为文件]'
+      gif_downgraded_caption: "[GIF 已降级为文件]\n{caption}"
+    update_prompt:
+      answer_no: ✗ 否
+      answer_yes: ✓ 是
+      answered_by: "由 **{user}** 回答"
+      answered_title: "{icon} 更新提示已回答：{answer}"
+      default_hint: "\n\n默认值：`{default}`"
+      title: ☤ 更新需要你的输入
+      word_yes: 是
+      word_no: 否
+    clarify:
+      awaiting_typed: "等待 {user} 输入回答…"
+      other: ✏️ 其他（输入回答）
+      title: Hermes 需要你的输入
+    picker:
+      apply_error: "应用所选项时出错：{error}"
+  wecom:
+    media:
+      file_too_large: "文件大小 {size_mb}MB 超过了企业微信允许的最大限制 20MB，无法发送。请尝试压缩文件或减小文件大小。"
+      size_downgraded: "{label}大小 {size_mb}MB 超过 {cap} 限制，已转为文件格式发送"
+      voice_format_downgraded: "语音格式 {content_type} 不支持，企微仅支持 AMR 格式，已转为文件格式发送"
+  weixin:
+    voice_as_attachment: '[语音消息作为附件]'
+  yuanbao:
+    owner_command_denied: "⚠️ {command} is only available to the creator in private chat mode"
+    slow_response_notice: 任务有点复杂，正在努力处理中，请耐心等待...
 slash:
   folded:
     goal-add: "为当前目标添加或管理附加标准"
@@ -4706,6 +4743,7 @@ sessions:
   prompts_cleared: "\n已清除 {count} 条存储提示词；各自的下个回合会重建并持久化健康提示词。"
   prune_done: "已删除 {deleted} 个从未活跃的会话和 {routing} 条过期路由条目。"
   prune_none: "没有超过 {days} 天的从未活跃的键控会话。"
+  pinned_note: "注意：{count} 个置顶会话{suffix}也匹配这些过滤条件，但不会被{verb}（置顶是保留标志）。{optin}"
   prune_pinned_note: "注意：{count} 个置顶会话也匹配这些过滤条件，但不会被{verb}（置顶是保留标志）。{optin}"
   prune_skipped_locked: "跳过 {count} 个有活跃回合或压缩锁的会话。"
   pruned_db: "已清理 {count} 个会话。"
@@ -5102,6 +5140,12 @@ uninstall:
   other_profile_row: "  • {name}{gateway}：{path}"
   other_profiles: "检测到其他 profile："
   partially_removed: "Hermes 数据仅部分移除。存留目标："
+  inspect_failed: "无法检查 {home}：{error}"
+  manual_remove_default_data: "你可能需要手动移除其默认 profile 数据"
+  default_profile_partial: "默认 profile 数据仅部分从 {home} 移除"
+  default_profile_removed: "已移除 {home} 的默认 profile 数据"
+  profiles_preserved: "已保留 {profiles} 中的命名 profile"
+  uninstall_incomplete: "卸载未完成：Hermes 数据仍在 {home} 中"
   preserved_desktop: "  {path}  （桌面应用数据）"
   profiles_found: "发现 {count} 个命名 profile：{names}"
   profiles_kept_note: "其他 profile 默认不会被移除。"

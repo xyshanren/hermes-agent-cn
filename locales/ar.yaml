@@ -1809,6 +1809,43 @@ platform:
     confirm_cancel: "إلغاء"
     prompt_other: "✏️ غير ذلك (اكتب الإجابة)"
     prompt_expired: ⌛ لم يعد هذا الطلب ينتظر إجابة. أرسل ردك كرسالة عادية.
+  dingtalk:
+    emotion:
+      done: 🥳تم
+      thinking: 🤔يفكّر
+  feishu:
+    approval:
+      action_always: دائمًا
+      action_session: الجلسة
+      resolved_by_user: "{icon} **{label}** بواسطة {user}"
+    media:
+      gif_downgraded: '[تم تحويل GIF إلى ملف]'
+      gif_downgraded_caption: "[تم تحويل GIF إلى ملف]\n{caption}"
+    update_prompt:
+      answer_no: ✗ لا
+      answer_yes: ✓ نعم
+      answered_by: "أجاب **{user}**"
+      answered_title: "{icon} تمت الإجابة على مطالبة التحديث: {answer}"
+      default_hint: "\n\nالافتراضي: `{default}`"
+      title: ☤ التحديث يحتاج إلى ردّك
+      word_yes: نعم
+      word_no: لا
+    clarify:
+      awaiting_typed: "بانتظار رد مكتوب من {user}…"
+      other: ✏️ غير ذلك (اكتب الإجابة)
+      title: Hermes يحتاج إلى ردّك
+    picker:
+      apply_error: "خطأ في تطبيق الاختيار: {error}"
+  wecom:
+    media:
+      file_too_large: "حجم الملف {size_mb} ميغابايت يتجاوز حد WeCom البالغ 20 ميغابايت ولا يمكن إرساله. جرّب ضغط الملف أو تقليل حجمه."
+      size_downgraded: "حجم {label} البالغ {size_mb} ميغابايت يتجاوز حد {cap}؛ أُرسل كملف بدلًا من ذلك."
+      voice_format_downgraded: "صيغة الصوت {content_type} غير مدعومة (WeCom يقبل AMR فقط)؛ أُرسل كملف بدلًا من ذلك."
+  weixin:
+    voice_as_attachment: '[رسالة صوتية كمرفق]'
+  yuanbao:
+    owner_command_denied: "⚠️ {command} is only available to the creator in private chat mode"
+    slow_response_notice: This task is a bit involved — still working on it, please hang on...
 slash:
   folded:
     goal-add: "إضافة معايير إضافية إلى الهدف النشط أو إدارتها"
@@ -4706,6 +4743,7 @@ sessions:
   prompts_cleared: "\nCleared {count} stored prompt(s); the next turn for each rebuilds and persists a healthy prompt."
   prune_done: "Deleted {deleted} never-active session(s) and {routing} stale routing entr(ies)."
   prune_none: "No never-active keyed sessions older than {days} day(s)."
+  pinned_note: "Note: {count} pinned session{suffix} also match these filters but will NOT be {verb} (pin is a keep flag). {optin}"
   prune_pinned_note: "Note: {count} pinned session(s) also match these filters but will NOT be {verb} (pin is a keep flag). {optin}"
   prune_skipped_locked: "Skipped {count} session(s) with a live turn or compression lock."
   pruned_db: "Pruned {count} session(s)."
@@ -5102,6 +5140,12 @@ uninstall:
   other_profile_row: "  • {name}{gateway}: {path}"
   other_profiles: "Other profiles detected:"
   partially_removed: "Hermes data was only partially removed. Surviving targets:"
+  inspect_failed: "Could not inspect {home}: {error}"
+  manual_remove_default_data: "You may need to manually remove its default-profile data"
+  default_profile_partial: "Default-profile data was only partially removed from {home}"
+  default_profile_removed: "Removed default-profile data from {home}"
+  profiles_preserved: "Preserved named profiles in {profiles}"
+  uninstall_incomplete: "Uninstall did not finish: Hermes data is still present in {home}"
   preserved_desktop: "  {path}  (desktop app data)"
   profiles_found: "Found {count} named profile(s): {names}"
   profiles_kept_note: "Other profiles will NOT be removed by default."

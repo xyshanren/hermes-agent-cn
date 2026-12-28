@@ -637,7 +637,7 @@ def _print_key_banner(key, label: str, warn_missing: bool = False) -> None:
     if source_label := credential_label(key):
         print(t("runtime.using_credentials", source=source_label))
     elif isinstance(key, str) and len(key) > 12:
-        print(t("runtime.using_key", label=label, key=f"{key[:8]}...{key[-4:]}"))
+        print(t("runtime.using_key").format(label=label, key=f"{key[:8]}...{key[-4:]}"))
     elif warn_missing:
         print(t("runtime.api_key_invalid_warning"))
 

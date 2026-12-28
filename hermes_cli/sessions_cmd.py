@@ -852,7 +852,8 @@ def _note_pinned_skipped(store, filters, action):
         optin = t("sessions.optin_prune")
     else:
         verb, optin = t("sessions.verb_archived"), t("sessions.optin_archive")
-    print(t("sessions.pinned_note", count=skipped, verb=verb, optin=optin))
+    print(t("sessions.pinned_note", count=skipped, suffix="" if skipped == 1 else "s",
+            verb=verb, optin=optin))
 
 
 def _cmd_prune_or_archive(args, action, *, persistence=None):

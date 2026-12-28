@@ -13,12 +13,13 @@ import threading
 
 
 def _pm_generation_dirs(prefixes) -> set[Path]:
-    """The PM generation dir (``<installs>/<key>/{environments,test-environment}/<gen>``) around
-    each prefix that is a generation's ``venv``."""
+    """The PM generation dir (``<installs>/<key>/{environments,test-environment}/<gen>`` or the
+    shared test pool ``<installs>/test-environments/<gen>``) around each prefix that is a
+    generation's ``venv``."""
     found = set()
     for prefix in prefixes:
         venv = Path(prefix).resolve()
-        if venv.name in ("venv", ".venv") and venv.parent.parent.name in ("environments", "test-environment"):
+        if venv.name in ("venv", ".venv") and venv.parent.parent.name in ("environments", "test-environment", "test-environments"):
             found.add(venv.parent)
     return found
 
