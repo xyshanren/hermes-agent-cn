@@ -23,6 +23,7 @@ from gateway.config import Platform
 from gateway.run_compression_hold import CompressionLockRead, compression_active_for_decision
 from gateway.platforms.base import EphemeralReply
 from gateway.platforms.event import MessageEvent, MessageType
+from gateway.turn_setup_io import ExecutorShutdownError, run_compression_probe_io
 from gateway.session import SessionSource
 from typing import Any, Dict, List, Optional, Tuple, Union
 

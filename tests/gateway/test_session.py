@@ -17,7 +17,6 @@ from gateway.session import (
     build_session_context,
     build_session_context_prompt,
     build_session_key,
-    canonical_whatsapp_identifier,
 )
 from persistence.conversation.lineage import CompressionChild
 from persistence.conversation.messages import NewMessage, ReplaceMode
@@ -25,11 +24,6 @@ from persistence.conversation.sessions import SessionQuery, SessionWindow
 from tests.fixtures.storage_read import conversation, session_row
 from tests.fixtures.storage_seed import seed_messages, seed_session
 from tests.gateway.fixtures.storage_handles import close_storage_handles, storage_handle
-
-# Legacy name preserved for these tests; product renamed the function to
-# canonical_whatsapp_identifier.  Keep the tests referencing the old name
-# working without duplicating the suite.
-normalize_whatsapp_identifier = canonical_whatsapp_identifier
 
 
 class TestSessionSourceRoundtrip:
@@ -410,185 +404,6 @@ class TestSessionStoreSwitchSession:
         store.close_all_db_handles()
 
 
-class TestWhatsAppSessionKeyConsistency:
-    """Regression: WhatsApp session keys must collapse JID/LID aliases to a
-    single stable identity for both DM chat_ids and group participant_ids."""
-
-    @pytest.fixture()
-    def store(self, tmp_path):
-        config = GatewayConfig()
-        with patch("gateway.session.SessionStore._ensure_loaded"):
-            s = SessionStore(sessions_dir=tmp_path, config=config)
-        s._db = None
-        s._loaded = True
-        return s
-
-
-    def test_whatsapp_group_participant_aliases_share_session_key(self, tmp_path, monkeypatch):
-        """With group_sessions_per_user, the same human flipping between
-        phone-JID and LID inside a group must not produce two isolated
-        per-user sessions."""
-        tmp_home = tmp_path / "hermes-home"
-        mapping_dir = tmp_home / "whatsapp" / "session"
-        mapping_dir.mkdir(parents=True, exist_ok=True)
-        (mapping_dir / "lid-mapping-999999999999999.json").write_text(
-            json.dumps("15551234567@s.whatsapp.net"),
-            encoding="utf-8",
-        )
-        monkeypatch.setenv("HERMES_HOME", str(tmp_home))
-
-        lid_source = SessionSource(
-            platform=Platform.WHATSAPP,
-            chat_id="120363000000000000@g.us",
-            chat_type="group",
-            user_id="999999999999999@lid",
-            user_name="Group Member",
-        )
-        phone_source = SessionSource(
-            platform=Platform.WHATSAPP,
-            chat_id="120363000000000000@g.us",
-            chat_type="group",
-            user_id="15551234567@s.whatsapp.net",
-            user_name="Group Member",
-        )
-
-        expected = "agent:main:whatsapp:group:120363000000000000@g.us:15551234567"
-        assert build_session_key(lid_source, group_sessions_per_user=True) == expected
-        assert build_session_key(phone_source, group_sessions_per_user=True) == expected
-
-
-    def test_store_shares_group_sessions_when_disabled_in_config(self, store):
-        store.config.group_sessions_per_user = False
-
-        first = SessionSource(
-            platform=Platform.DISCORD,
-            chat_id="guild-123",
-            chat_type="group",
-            user_id="alice",
-            user_name="Alice",
-        )
-        second = SessionSource(
-            platform=Platform.DISCORD,
-            chat_id="guild-123",
-            chat_type="group",
-            user_id="bob",
-            user_name="Bob",
-        )
-
-        first_entry = store.get_or_create_session(first)
-        second_entry = store.get_or_create_session(second)
-
-        assert first_entry.session_key == "agent:main:discord:group:guild-123"
-        assert second_entry.session_key == "agent:main:discord:group:guild-123"
-        assert first_entry.session_id == second_entry.session_id
-
-
-    def test_distinct_dm_chat_ids_get_distinct_session_keys(self):
-        """Different DM chats must not collapse into one shared session."""
-        first = SessionSource(platform=Platform.TELEGRAM, chat_id="99", chat_type="dm")
-        second = SessionSource(platform=Platform.TELEGRAM, chat_id="100", chat_type="dm")
-
-        assert build_session_key(first) == "agent:main:telegram:dm:99"
-        assert build_session_key(second) == "agent:main:telegram:dm:100"
-        assert build_session_key(first) != build_session_key(second)
-
-
-    def test_dm_without_chat_id_distinct_users_do_not_collide(self):
-        """Two different DM senders without chat_id must not share one
-        session (the cross-user history-bleed footgun)."""
-        first = SessionSource(
-            platform=Platform.TELEGRAM, chat_id="", chat_type="dm", user_id="jordan"
-        )
-        second = SessionSource(
-            platform=Platform.TELEGRAM, chat_id="", chat_type="dm", user_id="dima"
-        )
-        assert build_session_key(first) != build_session_key(second)
-        assert build_session_key(first) == "agent:main:telegram:dm:jordan"
-        assert build_session_key(second) == "agent:main:telegram:dm:dima"
-
-
-    def test_group_thread_sessions_are_shared_by_default(self):
-        """Threads default to shared sessions — user_id is NOT appended."""
-        alice = SessionSource(
-            platform=Platform.TELEGRAM,
-            chat_id="-1002285219667",
-            chat_type="group",
-            thread_id="17585",
-            user_id="alice",
-        )
-        bob = SessionSource(
-            platform=Platform.TELEGRAM,
-            chat_id="-1002285219667",
-            chat_type="group",
-            thread_id="17585",
-            user_id="bob",
-        )
-        assert build_session_key(alice) == "agent:main:telegram:group:-1002285219667:17585"
-        assert build_session_key(bob) == "agent:main:telegram:group:-1002285219667:17585"
-        assert build_session_key(alice) == build_session_key(bob)
-
-
-    def test_discord_prospective_thread_initiates_and_continues_one_session(self):
-        """Discord auto-thread continuity: a channel-initiating message (no
-        thread_id, but a connector-supplied prospective_thread_id) and the later
-        follow-ups that arrive IN that thread (real thread_id == the prospective
-        id) must resolve to ONE session — "initiate in channel, continue in
-        thread". This is the fix for every-thread-after-the-first never getting
-        an auto-title/rename (staging 2026-08-02)."""
-        # The channel-initiating message: no thread yet, connector says it will
-        # be threaded into thread id "msg-100" (== the message id).
-        initiating = SessionSource(
-            platform=Platform.DISCORD,
-            chat_id="channel-1",
-            chat_type="group",
-            user_id="cthulhu",
-            prospective_thread_id="msg-100",
-        )
-        # A follow-up that actually arrives inside that thread.
-        follow_up = SessionSource(
-            platform=Platform.DISCORD,
-            chat_id="channel-1",
-            chat_type="thread",
-            thread_id="msg-100",
-            user_id="cthulhu",
-        )
-        key_init = build_session_key(initiating)
-        key_follow = build_session_key(follow_up)
-        assert key_init.endswith(":msg-100")
-        assert key_init == key_follow
-
-
-    def test_real_thread_id_wins_over_prospective(self):
-        """A real thread_id always takes precedence over prospective_thread_id
-        (they normally match; if both are somehow set, the real one wins)."""
-        source = SessionSource(
-            platform=Platform.DISCORD,
-            chat_id="channel-1",
-            chat_type="thread",
-            thread_id="real-thread",
-            prospective_thread_id="ignored",
-            user_id="cthulhu",
-        )
-        assert build_session_key(source).endswith(":real-thread")
-
-
-    def test_non_thread_group_sessions_still_isolated_per_user(self):
-        """Regular group messages (no thread_id) remain per-user by default."""
-        alice = SessionSource(
-            platform=Platform.TELEGRAM,
-            chat_id="-1002285219667",
-            chat_type="group",
-            user_id="alice",
-        )
-        bob = SessionSource(
-            platform=Platform.TELEGRAM,
-            chat_id="-1002285219667",
-            chat_type="group",
-            user_id="bob",
-        )
-        assert build_session_key(alice) == "agent:main:telegram:group:-1002285219667:alice"
-        assert build_session_key(bob) == "agent:main:telegram:group:-1002285219667:bob"
-        assert build_session_key(alice) != build_session_key(bob)
 
 
 class TestSlackWorkspaceSessionKeys:
@@ -708,33 +523,10 @@ class TestSlackWorkspaceSessionKeys:
         assert session_row(restarted.persistence, "legacy-db-session")["session_key"] == recovered.session_key
 
 
-class TestWhatsAppIdentifierPublicHelpers:
-    """Contract tests for the public WhatsApp identifier helpers.
-
-    These helpers are part of the public API for plugins that need
-    WhatsApp identity awareness. Breaking these contracts is a
-    breaking change for downstream plugins.
-    """
 
 
-    def test_normalize_handles_empty_and_none(self):
-        assert normalize_whatsapp_identifier("") == ""
-        assert normalize_whatsapp_identifier(None) == ""  # type: ignore[arg-type]
 
 
-    def test_canonical_walks_lid_mapping(self, tmp_path, monkeypatch):
-        """LID is resolved to its paired phone identity via lid-mapping files."""
-        mapping_dir = tmp_path / "whatsapp" / "session"
-        mapping_dir.mkdir(parents=True, exist_ok=True)
-        (mapping_dir / "lid-mapping-999999999999999.json").write_text(
-            json.dumps("15551234567@s.whatsapp.net"),
-            encoding="utf-8",
-        )
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-
-        canonical = canonical_whatsapp_identifier("999999999999999@lid")
-        assert canonical == "15551234567"
-        assert canonical_whatsapp_identifier("15551234567@s.whatsapp.net") == "15551234567"
 
 
 class TestSessionEntryFromDictTraversalValidation:

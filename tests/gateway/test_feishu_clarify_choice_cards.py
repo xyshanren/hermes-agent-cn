@@ -20,7 +20,7 @@ if "lark_oapi" not in sys.modules and importlib.util.find_spec("lark_oapi") is N
 from gateway.config import PlatformConfig
 import plugins.platforms.feishu.adapter as feishu_module
 from plugins.platforms.feishu.adapter import FeishuAdapter
-from tools import clarify_gateway as cg
+from approval import clarify_gateway as cg
 
 CHAT = "oc_chat"
 

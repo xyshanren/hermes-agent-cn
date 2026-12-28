@@ -52,13 +52,6 @@ _RETRY_AFTER_CAP_S = 120.0
 _STOP_HINT_PLATFORMS = {"cli": "esc", "tui": "esc", "desktop": "esc", "api_server": "api", "cron": ""}
 
 
-def _stop_hint(platform: str) -> str:
-    from agent.i18n import t
-
-    suffix = _STOP_HINT_PLATFORMS.get(platform)
-    return t(f"runtime.stop_hint_{suffix}") if suffix else ""
-
-
 def auto_recovery_cycles(agent: Any) -> int:
     """Configured ``agent.auto_recovery_cycles`` (0 disables the ladder)."""
     return max(int(getattr(agent, "_auto_recovery_cycles", 0) or 0), 0)
@@ -76,7 +69,10 @@ def ladder_wait_seconds(cycle: int, api_error: Any) -> float:
 
 
 def _stop_hint(agent: Any) -> str:
-    return _STOP_HINTS.get(str(getattr(agent, "platform", "") or "").lower(), _DEFAULT_STOP_HINT)
+    from agent.i18n import t
+
+    suffix = _STOP_HINT_PLATFORMS.get(str(getattr(agent, "platform", "") or "").lower())
+    return t(f"runtime.stop_hint_{suffix}") if suffix else ""
 
 
 def _answer_streamed(agent: Any) -> bool:
