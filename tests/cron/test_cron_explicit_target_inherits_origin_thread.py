@@ -53,7 +53,7 @@ def test_telegram_chat_only_target_inherits_origin_topic_thread():
 
 def test_explicit_thread_in_target_wins_over_origin():
     """An explicit lane is never rewritten — the report goes where it was addressed."""
-    target = _resolved(_job("telegram:167384518:999", TELEGRAM_ORIGIN))
+    target = _resolved(_job("feishu:oc_167384518:999", TELEGRAM_ORIGIN))
     assert target["thread_id"] == "999"
 
 

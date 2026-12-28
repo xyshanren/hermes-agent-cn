@@ -31,6 +31,7 @@ CN_DISABLED_PLATFORMS: frozenset[str] = frozenset({
     "ntfy",
     "photon",
     "raft",
+    "relay",
     "signal",
     "simplex",
     "slack",

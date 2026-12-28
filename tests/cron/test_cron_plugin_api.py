@@ -20,8 +20,8 @@ from cron.scheduler import CronSchedulerRegistrationError
 from hermes_cli.plugin_validate import validate_plugin_dir
 from hermes_constants import get_hermes_home
 
-TELEGRAM_CHAT = "-100111222"
-DISCORD_CHAT = "987654321"
+DINGTALK_CHAT = "-100111222"
+WEIXIN_CHAT = "987654321"
 
 
 @pytest.fixture()
@@ -35,14 +35,14 @@ def registered(monkeypatch, make_cron_provider):
 
 @pytest.fixture()
 def home_channels(monkeypatch):
-    monkeypatch.setenv("TELEGRAM_HOME_CHANNEL", TELEGRAM_CHAT)
-    monkeypatch.setenv("DISCORD_HOME_CHANNEL", DISCORD_CHAT)
+    monkeypatch.setenv("DINGTALK_HOME_CHANNEL", DINGTALK_CHAT)
+    monkeypatch.setenv("WEIXIN_HOME_CHANNEL", WEIXIN_CHAT)
 
 
 @pytest.fixture()
 def caller_scope():
-    """The caller's own secret scope, holding a Telegram home channel."""
-    mapping = {"TELEGRAM_HOME_CHANNEL": TELEGRAM_CHAT, "REVIEW_SLOT": "caller"}
+    """The caller's own secret scope, holding a Dingtalk home channel."""
+    mapping = {"DINGTALK_HOME_CHANNEL": DINGTALK_CHAT, "REVIEW_SLOT": "caller"}
     token = set_secret_scope(mapping, profile_home=str(get_hermes_home()))
     try:
         yield mapping
@@ -52,10 +52,10 @@ def caller_scope():
 
 @pytest.fixture()
 def target(tmp_path):
-    """Another profile's home whose ``.env`` holds a Discord home channel."""
+    """Another profile's home whose ``.env`` holds a Weixin home channel."""
     home = tmp_path / "other-profile"
     home.mkdir()
-    (home / ".env").write_text(f"DISCORD_HOME_CHANNEL={DISCORD_CHAT}\nREVIEW_SLOT=owner\n", encoding="utf-8")
+    (home / ".env").write_text(f"WEIXIN_HOME_CHANNEL={WEIXIN_CHAT}\nREVIEW_SLOT=owner\n", encoding="utf-8")
     return home
 
 
@@ -67,7 +67,7 @@ def test_missing_job_is_created_once_with_the_given_fields(registered):
     other_case = jobs.create_job(prompt="other", schedule="every 1h", name="Follow-Up", paused=True)
 
     job = ensure_named_job(
-        "follow-up", prompt="check in", schedule="every 2h", repeat=3, deliver="telegram",
+        "follow-up", prompt="check in", schedule="every 2h", repeat=3, deliver="dingtalk",
         enabled_toolsets=["web"])
 
     [stored] = [j for j in _all_jobs() if j["id"] != other_case["id"]]
@@ -76,7 +76,7 @@ def test_missing_job_is_created_once_with_the_given_fields(registered):
     assert stored["prompt"] == "check in"
     assert stored["schedule_display"] == "every 120m"
     assert stored["repeat"]["times"] == 3
-    assert stored["deliver"] == "telegram"
+    assert stored["deliver"] == "dingtalk"
     assert stored["enabled_toolsets"] == ["web"]
     assert registered == [job["id"]]
 
@@ -199,7 +199,7 @@ def test_missing_home_is_refused_and_not_created(tmp_path, registered):
 def test_home_reads_that_profiles_home_channels_not_the_callers(target, caller_scope, registered):
     job = ensure_named_job("follow-up", prompt="check in", schedule="every 1h", deliver="all", home=target)
 
-    assert delivery_platforms(job["id"], home=target) == ("discord",)
+    assert delivery_platforms(job["id"], home=target) == ("weixin",)
     assert current_secret_scope() is caller_scope
 
 
@@ -322,11 +322,11 @@ def test_missing_home_answers_none_and_is_not_created(tmp_path):
 
 
 def test_no_job_id_inside_a_cron_run_answers_for_that_run(home_channels):
-    job = jobs.create_job(prompt="p", schedule="every 1h", name="run", deliver="telegram")
+    job = jobs.create_job(prompt="p", schedule="every 1h", name="run", deliver="dingtalk")
 
     token = enter_cron_execution(job, "exec-1", {"source": "direct"})
     try:
-        assert delivery_platforms() == ("telegram",)
+        assert delivery_platforms() == ("dingtalk",)
     finally:
         exit_cron_execution(token)
     assert delivery_platforms() is None
@@ -337,8 +337,8 @@ def test_firing_all_delivery_requires_job_id_for_explicit_home(target, caller_sc
     job = jobs.create_job(prompt="p", schedule="every 1h", name="run", deliver="all")
     token = enter_cron_execution(job, "exec-1", {"source": "direct"})
     try:
-        assert delivery_platforms() == ("telegram",)
-        assert delivery_platforms(other_job["id"], home=target) == ("discord",)
+        assert delivery_platforms() == ("dingtalk",)
+        assert delivery_platforms(other_job["id"], home=target) == ("weixin",)
         with pytest.raises(ValueError, match="job_id is required"):
             delivery_platforms(home=target)
     finally:
@@ -348,16 +348,16 @@ def test_firing_all_delivery_requires_job_id_for_explicit_home(target, caller_sc
 def test_no_job_id_uses_firing_job_settings_even_after_disk_edit_or_delete(home_channels):
     from agent.delegation_context import delegated_child_context
 
-    job = jobs.create_job(prompt="p", schedule="every 1h", name="run", deliver="telegram")
+    job = jobs.create_job(prompt="p", schedule="every 1h", name="run", deliver="dingtalk")
 
     token = enter_cron_execution(job, "exec-1", {"source": "direct"})
     try:
         jobs.update_job(job["id"], {"deliver": "local"})
-        assert delivery_platforms() == ("telegram",)
+        assert delivery_platforms() == ("dingtalk",)
         assert delivery_platforms(job["id"]) == ()
 
         jobs.remove_job(job["id"])
-        assert delivery_platforms() == ("telegram",)
+        assert delivery_platforms() == ("dingtalk",)
         assert delivery_platforms(job["id"]) is None
 
         with delegated_child_context("child"):
@@ -370,15 +370,15 @@ def test_no_job_id_uses_firing_job_settings_even_after_disk_edit_or_delete(home_
 def test_no_job_id_uses_firing_origin_even_if_mutated_or_edited_mid_run(home_channels):
     job = jobs.create_job(
         prompt="p", schedule="every 1h", name="run", deliver="origin",
-        origin={"platform": "telegram", "chat_id": TELEGRAM_CHAT},
+        origin={"platform": "dingtalk", "chat_id": DINGTALK_CHAT},
     )
 
     token = enter_cron_execution(job, "exec-1", {"source": "direct"})
     try:
-        job["origin"]["platform"] = "discord"
-        jobs.update_job(job["id"], {"deliver": "discord"})
-        assert delivery_platforms() == ("telegram",)
-        assert delivery_platforms(job["id"]) == ("discord",)
+        job["origin"]["platform"] = "weixin"
+        jobs.update_job(job["id"], {"deliver": "weixin"})
+        assert delivery_platforms() == ("dingtalk",)
+        assert delivery_platforms(job["id"]) == ("weixin",)
     finally:
         exit_cron_execution(token)
 
@@ -411,7 +411,7 @@ def test_a_hook_in_a_plugin_host_reads_firing_delivery_platforms_through_ctx(tmp
     _home_with_plugins(tmp_path / "plugins", monkeypatch, {"hostedcron": HOSTED_HOOK_PLUGIN}, isolation="host")
     job = jobs.create_job(
         prompt="p", schedule="every 1h", name="run", deliver="origin",
-        origin={"platform": "telegram", "chat_id": TELEGRAM_CHAT}, paused=True,
+        origin={"platform": "dingtalk", "chat_id": DINGTALK_CHAT}, paused=True,
     )
     manager = PluginManager()
     manager.discover_and_load()
@@ -424,7 +424,7 @@ def test_a_hook_in_a_plugin_host_reads_firing_delivery_platforms_through_ctx(tmp
             # and returns the firing run's platforms (as a tuple) even after the saved job was edited.
             assert manager.invoke_hook("post_llm_call", session_id="s") == [{
                 "local_no_id": None,
-                "firing": ["telegram"],
+                "firing": ["dingtalk"],
                 "firing_is_tuple": True,
                 "preview": [],
                 "preview_is_tuple": True,
@@ -444,18 +444,18 @@ def test_a_hook_in_a_plugin_host_reads_firing_delivery_platforms_through_ctx(tmp
 
 
 def test_one_platform_is_lower_cased_and_local_delivers_nowhere(home_channels):
-    named = jobs.create_job(prompt="p", schedule="every 1h", deliver="Telegram")
+    named = jobs.create_job(prompt="p", schedule="every 1h", deliver="Dingtalk")
     local = jobs.create_job(prompt="p", schedule="every 1h", deliver="local")
 
-    assert delivery_platforms(named["id"]) == ("telegram",)
+    assert delivery_platforms(named["id"]) == ("dingtalk",)
     assert delivery_platforms(local["id"]) == ()
 
 
 def test_all_lists_each_home_channel_platform_once_in_resolver_order(home_channels):
-    # A second Telegram chat is its own cron target; the platform still appears once.
-    job = jobs.create_job(prompt="p", schedule="every 1h", deliver="all,telegram:-100999")
+    # A second Dingtalk chat is its own cron target; the platform still appears once.
+    job = jobs.create_job(prompt="p", schedule="every 1h", deliver="all,dingtalk:-100999")
 
-    assert delivery_platforms(job["id"]) == ("telegram", "discord")
+    assert delivery_platforms(job["id"]) == ("dingtalk", "weixin")
 
 
 def test_plugin_importing_the_module_gets_no_private_import_warning(tmp_path):
@@ -484,14 +484,14 @@ def test_ctx_cron_delivery_platforms_in_process(home_channels):
     from hermes_cli.plugins import PluginContext, PluginManager, PluginManifest
 
     ctx = PluginContext(PluginManifest(name="demo"), PluginManager())
-    job = jobs.create_job(prompt="p", schedule="every 1h", name="run", deliver="telegram")
+    job = jobs.create_job(prompt="p", schedule="every 1h", name="run", deliver="dingtalk")
     assert ctx.cron_delivery_platforms() is None
-    assert ctx.cron_delivery_platforms(job["id"]) == ("telegram",)
+    assert ctx.cron_delivery_platforms(job["id"]) == ("dingtalk",)
 
     token = enter_cron_execution(job, "exec-1", {"source": "direct"})
     try:
         jobs.update_job(job["id"], {"deliver": "local"})
-        assert ctx.cron_delivery_platforms() == ("telegram",)
+        assert ctx.cron_delivery_platforms() == ("dingtalk",)
         assert ctx.cron_delivery_platforms(job["id"]) == ()
     finally:
         exit_cron_execution(token)

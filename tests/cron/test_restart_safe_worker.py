@@ -1071,9 +1071,9 @@ def test_dispatch_failure_notice_resolves_the_owning_profiles_home_channel(
 
     home = tmp_path / "profiles" / "worker"
     home.mkdir(parents=True)
-    (home / ".env").write_text('TELEGRAM_HOME_CHANNEL="111111111"\n', encoding="utf-8")
+    (home / ".env").write_text('FEISHU_HOME_CHANNEL="oc_111111111"\n', encoding="utf-8")
     monkeypatch.setattr(scheduler, "_get_hermes_home", lambda: home)
-    monkeypatch.delenv("TELEGRAM_HOME_CHANNEL", raising=False)
+    monkeypatch.delenv("FEISHU_HOME_CHANNEL", raising=False)
 
     def _handoff_boom(_job):
         raise RuntimeError("worker exited before ownership acknowledgement")
@@ -1087,12 +1087,12 @@ def test_dispatch_failure_notice_resolves_the_owning_profiles_home_channel(
     resolved = []
 
     def _deliver(job, content, **_kw):
-        resolved.append(delivery._env_home_target_chat_id("telegram"))
+        resolved.append(delivery._env_home_target_chat_id("feishu"))
 
     monkeypatch.setattr(scheduler, "_deliver_result", _deliver)
 
     record = execution_ledger.create_execution("job-scoped", source="builtin")
-    job = {"id": "job-scoped", "execution_id": record["id"], "deliver": "telegram"}
+    job = {"id": "job-scoped", "execution_id": record["id"], "deliver": "feishu"}
     secret_scope.set_multiplex_active(True)
     try:
         assert secret_scope.current_secret_scope() is None
@@ -1101,7 +1101,7 @@ def test_dispatch_failure_notice_resolves_the_owning_profiles_home_channel(
     finally:
         secret_scope.set_multiplex_active(False)
 
-    assert resolved == ["111111111"]
+    assert resolved == ["oc_111111111"]
     assert len(incidents.list_incidents()) == 1
     finished = execution_ledger.get_execution(record["id"])
     assert finished["delivery_outcome"] == "delivered"

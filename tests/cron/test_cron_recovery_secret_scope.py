@@ -29,11 +29,9 @@ def peer(monkeypatch, call):
 
 
 def pending_origin_receipt(tmp_path, monkeypatch):
-    """A settled admission whose delivery must resolve the Slack home channel at recovery time."""
+    """A settled admission whose delivery must resolve the Feishu home channel at recovery time."""
     job = jobs.create_job(
-        prompt='report', schedule='every 1h', deliver='origin',
-        origin={'platform': 'slack', 'chat_id': 'D0HOME', 'thread_id': '1700000000.1',
-                'chat_type': 'channel'})
+        prompt='report', schedule='every 1h', deliver='origin', origin=None)
     execution = executions.create_execution(job['id'], source='test')
     executions.mark_execution_running(execution['id'])
     with executions._transaction() as conn:
@@ -83,7 +81,7 @@ def test_recovered_result_of_a_deleted_job_is_not_published(tmp_path, monkeypatc
 
 
 def test_recovery_restores_the_outer_scope_it_ran_inside(tmp_path, monkeypatch):
-    outer = {'SLACK_HOME_CHANNEL': 'D0OUTER'}
+    outer = {'FEISHU_HOME_CHANNEL': 'oc_D0OUTER'}
     token = secret_scope.set_multiplex_context(True)
     scope_token = secret_scope.set_secret_scope(outer, profile_home=str(tmp_path))
     try:
@@ -99,7 +97,7 @@ def test_recovery_restores_the_outer_scope_it_ran_inside(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('secondary_env, expected', [
-    ('SLACK_HOME_CHANNEL=D0SECONDARY\n', 'D0SECONDARY'),
+    ('FEISHU_HOME_CHANNEL=oc_D0SECONDARY\n', 'oc_D0SECONDARY'),
     ('', ''),  # a key only the launch profile has is not borrowed
 ])
 def test_recovery_reads_the_owning_profiles_home_channel(tmp_path, monkeypatch, secondary_env, expected):
@@ -110,16 +108,16 @@ def test_recovery_reads_the_owning_profiles_home_channel(tmp_path, monkeypatch, 
 
     launch, secondary = tmp_path / 'launch', tmp_path / 'launch' / 'profiles' / 'b'
     secondary.mkdir(parents=True)
-    (launch / '.env').write_text('SLACK_HOME_CHANNEL=D0LAUNCH\n', encoding='utf-8')
+    (launch / '.env').write_text('FEISHU_HOME_CHANNEL=oc_D0LAUNCH\n', encoding='utf-8')
     (secondary / '.env').write_text(secondary_env, encoding='utf-8')
     monkeypatch.setenv('HERMES_HOME', str(launch))
-    monkeypatch.setenv('SLACK_HOME_CHANNEL', 'D0LAUNCH')
+    monkeypatch.setenv('FEISHU_HOME_CHANNEL', 'oc_D0LAUNCH')
     seen = []
     real_lookup = scheduler_delivery._home_env_lookup
 
     def observed(env_var, suffix='', *, strip=False):
         value = real_lookup(env_var, suffix, strip=strip)
-        if env_var + suffix == 'SLACK_HOME_CHANNEL':
+        if env_var + suffix == 'FEISHU_HOME_CHANNEL':
             seen.append(value)
         return value
 

@@ -17,10 +17,12 @@ import time
 import urllib.parse
 from datetime import datetime, timezone, UTC
 from pathlib import Path
+from collections.abc import Collection
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException
 
+from gateway.config import SHARED_LISTENER_MIRROR_PLATFORMS as _LISTENER_MIRRORS
 from gateway.status import resolve_gateway_liveness, retained_gateway_state
 from hermes_cli._subprocess_compat import windows_hide_flags
 from hermes_cli.catalog_platform_listing import (
@@ -52,6 +54,8 @@ _profile_scope = late("_profile_scope", "hermes_cli.web_server_profiles")
 _resolve_profile_dir = late("_resolve_profile_dir", "hermes_cli.web_server_profiles")
 _write_platform_enabled = late("_write_platform_enabled", "hermes_cli.web_server_messaging")
 load_env = late("load_env", "hermes_cli.config")
+get_secret_source_values = late("get_secret_source_values", "hermes_cli.env_loader")
+builtin_platform_status = late("builtin_platform_status", "gateway.config_env")
 load_config = late("load_config", "hermes_cli.config")
 read_runtime_status = late("read_runtime_status", "gateway.status")
 remove_env_value = late("remove_env_value", "hermes_cli.config")
@@ -93,10 +97,10 @@ def _env_value_rules(platform_id: str) -> dict[str, tuple[Any, str]]:
     """``{env key: (accepts(value), 400 detail)}`` declared on the platform plugin's PlatformEntry
     (``env_value_rules``; e.g. a platform that wants an app id rejects a bot token clearly).
 
-    Resolve this in the request's own scope, right after :func:`_require_platform`: the catalog build
-    there has just materialized every plugin entry, so the lookup imports nothing, whereas inside
-    ``_profile_scope`` the registry's profile overlay may not hold the entry and every rule would
-    silently stop applying. Without rules on the entry (the dashboard's own profile disabled the
+    Resolve this in the target profile's scope, right after :func:`_require_platform`: the catalog build
+    there has just materialized that profile's plugin entries, so the lookup imports nothing, whereas in
+    a scope whose catalog was never built the registry's overlay may not hold the entry and every rule
+    would silently stop applying. Without rules on the entry (the dashboard's own profile disabled the
     plugin, a user plugin overrides it) a bundled platform's ``dashboard_card.py`` answers, read from
     its file: the rules guard the edited profile's values whatever the dashboard's profile loads."""
     from gateway.platform_env import bundled_sibling
@@ -148,23 +152,30 @@ def _require_platform(platform_id: str) -> dict[str, Any]:
 
 
 def _platform_enablement(
-    platform_id: str, entry: dict[str, Any], env_on_disk: dict[str, str], scoped: bool
+    platform_id: str, entry: dict[str, Any], env_on_disk: dict[str, str], scoped: bool,
+    source_keys: Collection[str] = (),
 ) -> tuple[bool, bool, dict | None]:
-    """(enabled, configured, home_channel). Profile-scoped: derive from the profile's
-    config.yaml + .env only — load_gateway_config()'s env-override layer reads
-    os.environ and would leak the root install's tokens into the profile's state."""
+    """(enabled, configured, home_channel). Profile-scoped: the profile's config.yaml, .env and
+    enabled secret sources only, never ``load_gateway_config()`` (see ``builtin_platform_status``)."""
     required = entry["required_env"]
     if scoped:
-        configured = bool(required) and all(env_on_disk.get(key) for key in required)
+        # ``source_keys``: names the profile's enabled secret sources resolved (1Password, Bitwarden, a plugin).
+        configured = bool(required) and all(env_on_disk.get(key) or key in source_keys for key in required)
         try:
-            plat_cfg = (load_config().get("platforms") or {}).get(platform_id)
+            config = load_config()
+            plat_cfg = (config.get("platforms") or {}).get(platform_id)
             plat_cfg = plat_cfg if isinstance(plat_cfg, dict) else {}
             hc = plat_cfg.get("home_channel")
-            # Setup writes credentials without a platforms entry; explicit disable wins.
-            raw_enabled = plat_cfg.get("enabled")
-            enabled = False if raw_enabled is False else bool(raw_enabled) or configured
+            status = None if required else builtin_platform_status(platform_id, config)
+            if status is not None:
+                enabled, configured = status  # token-free built-in: nothing to judge but the gateway's verdict
+            else:
+                # Setup writes credentials without a platforms entry; explicit disable wins.
+                raw_enabled = plat_cfg.get("enabled")
+                enabled = False if raw_enabled is False else bool(raw_enabled) or configured
             home_channel = hc if isinstance(hc, dict) else None
-        except Exception:
+        except Exception:  # health: allow BLE001 -- one platform's bad config must not blank the page
+            _log.debug("Profile-scoped status for %s failed", platform_id, exc_info=True)
             enabled, home_channel = False, None
         return enabled, configured, home_channel
     try:
@@ -188,7 +199,7 @@ def _platform_enablement(
 
 def _messaging_platform_payload(
     entry: dict[str, Any], env_on_disk: dict[str, str], runtime: dict | None,
-    scoped: bool = False, profile_home: Optional[Path] = None,
+    scoped: bool = False, profile_home: Optional[Path] = None, source_keys: Collection[str] = (),
 ) -> dict[str, Any]:
     platform_id = entry["id"]
     rt = runtime if isinstance(runtime, dict) else {}
@@ -223,17 +234,19 @@ def _messaging_platform_payload(
     for key in entry["env_vars"]:
         value, info = env_value(key), _messaging_env_info(key, entry.get("env_info", {}).get(key))
         env_vars.append({
-            "key": key, "required": key in entry["required_env"], "is_set": bool(value),
+            "key": key, "required": key in entry["required_env"], "is_set": bool(value) or key in source_keys,
             "redacted_value": redacted_credential_preview(value),
             "value": value if info["is_list"] else None, **info,
         })
 
-    enabled, configured, home_channel = _platform_enablement(platform_id, entry, env_on_disk, scoped)
-    if gateway_running and runtime_platform.get("mirrored_from"):
+    enabled, configured, home_channel = _platform_enablement(platform_id, entry, env_on_disk, scoped, source_keys)
+    if gateway_running and runtime_platform.get("mirrored_from") and platform_id in _LISTENER_MIRRORS:
         # Served secondary: the default's shared listener already answers this platform at
         # /p/<profile>/... (enabling it locally 409s), so the secondary's own empty config
         # must not project Disabled over the live mirror (#121125).
         enabled, configured = True, True
+    elif runtime_platform.get("mirrored_from") and not (enabled and configured):
+        runtime_platform = {}  # the default's record is not this profile's channel: none of its errors either
 
     state = runtime_platform.get("state")
     if not enabled:
@@ -278,7 +291,13 @@ def _platform_payloads(scoped_dir: Optional[Path], entries) -> list[dict[str, An
     # ``hermes --profile X serve``).
     own_home = scoped_dir if scoped_dir is not None else get_process_hermes_home()
     runtime = served_profile_runtime(own_home, runtime) or runtime
-    return [_messaging_platform_payload(entry, env_on_disk, runtime, scoped=scoped_dir is not None, profile_home=scoped_dir)
+    # Credentials a secret manager supplies have no .env line; only values the profile's enabled
+    # sources resolved (into its secret scope, by ``_profile_scope``) count, and an empty one is unset.
+    scoped = scoped_dir is not None
+    source_values = get_secret_source_values(scoped_dir) if scoped else {}
+    source_keys = frozenset(key for key, value in source_values.items() if str(value).strip())
+    return [_messaging_platform_payload(entry, env_on_disk, runtime, scoped=scoped, profile_home=scoped_dir,
+                                        source_keys=source_keys)
             for entry in entries]
 
 
@@ -394,10 +413,16 @@ def _multiplex_port_binding_conflict(platform_id: str, requested_profile: Option
 
 @router.put("/api/messaging/platforms/{platform_id}")
 async def update_messaging_platform(platform_id: str, body: MessagingPlatformUpdate, profile: Optional[str] = None):
-    entry = _require_platform(platform_id)
-    env_value_rules = _env_value_rules(platform_id)
-
     target_profile = body.profile or profile
+
+    def _resolve():
+        # Plugin platforms (and their value rules) are registered per profile: resolve them in the
+        # target's scope, the catalog GET /api/messaging/platforms?profile= lists.
+        with _profile_scope(target_profile):
+            return _require_platform(platform_id), _env_value_rules(platform_id)
+
+    entry, env_value_rules = await asyncio.to_thread(_resolve)
+
     if body.enabled:
         conflict = await asyncio.to_thread(_multiplex_port_binding_conflict, platform_id, target_profile)
         if conflict:
@@ -652,11 +677,10 @@ def _messaging_platform_posture(
 
 @router.post("/api/messaging/platforms/{platform_id}/test")
 async def test_messaging_platform(platform_id: str, profile: Optional[str] = None):
-    entry = _require_platform(platform_id)
-    authz_env = _platform_authz_env_names(platform_id)
-
     def _run():
         with _profile_scope(profile) as scoped_dir:
+            entry = _require_platform(platform_id)
+            authz_env = _platform_authz_env_names(platform_id)
             payload = _platform_payloads(scoped_dir, [entry])[0]
             posture = None
             if payload["state"] == "connected":
@@ -664,9 +688,9 @@ async def test_messaging_platform(platform_id: str, profile: Optional[str] = Non
                 # must resolve the ACTIVE profile's env/config/pairing store, not the
                 # dashboard process's root home.
                 posture = _messaging_platform_posture(platform_id, entry, scoped_dir is not None, authz_env)
-            return payload, posture
+            return entry, payload, posture
 
-    payload, posture = await asyncio.to_thread(_run)
+    entry, payload, posture = await asyncio.to_thread(_run)
 
     def result(ok: bool, message: str) -> dict[str, Any]:
         return {"ok": ok, "state": payload["state"], "message": message}

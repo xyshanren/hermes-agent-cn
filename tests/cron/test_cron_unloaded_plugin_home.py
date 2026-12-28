@@ -15,9 +15,9 @@ from hermes_constants import get_hermes_home
 def unloaded_home():
     (get_hermes_home() / "config.yaml").write_text(
         "platforms:\n"
-        "  yuanbao:\n"
+        "  homeassistant:\n"
         "    enabled: true\n"
-        "    home_channel: {platform: yuanbao, chat_id: 'group:555', name: yb home}\n",
+        "    home_channel: {platform: homeassistant, chat_id: 'state:555', name: ha home}\n",
         encoding="utf-8",
     )
 
@@ -29,5 +29,5 @@ def test_unloaded_plugin_home_is_reported_with_remedy(unloaded_home, deliver):
     job = {"id": "j1", "name": "report", "deliver": deliver, "origin": None}
     error = _deliver_result(job, "hello")
 
-    assert error is not None and "yuanbao home channel skipped" in error
-    assert "hermes plugins install yuanbao" in error
+    assert error is not None and "homeassistant home channel skipped" in error
+    assert "hermes plugins install homeassistant" in error

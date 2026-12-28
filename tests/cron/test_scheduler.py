@@ -220,46 +220,33 @@ class TestResolveDeliveryTarget:
         }
 
     def test_bare_platform_delivery_uses_home_root_instead_of_origin_thread(self, monkeypatch):
-        monkeypatch.setenv("DISCORD_HOME_CHANNEL", "home-parent")
-        monkeypatch.delenv("DISCORD_HOME_CHANNEL_THREAD_ID", raising=False)
+        monkeypatch.setenv("FEISHU_HOME_CHANNEL", "home-parent")
+        monkeypatch.delenv("FEISHU_HOME_CHANNEL_THREAD_ID", raising=False)
 
         job = {
-            "deliver": "discord",
+            "deliver": "feishu",
             "origin": {
-                "platform": "discord",
+                "platform": "feishu",
                 "chat_id": "origin-parent",
                 "thread_id": "origin-thread",
             },
         }
 
         assert _resolve_delivery_target(job) == {
-            "platform": "discord",
+            "platform": "feishu",
             "chat_id": "home-parent",
             "thread_id": None,
             "_resolved_from": "home",
         }
 
-    def test_telegram_cron_thread_id_overrides_home_thread_id(self, monkeypatch):
-        """TELEGRAM_CRON_THREAD_ID wins over TELEGRAM_HOME_CHANNEL_THREAD_ID for cron (#24409)."""
-        monkeypatch.setenv("TELEGRAM_HOME_CHANNEL", "-1001234567890")
-        monkeypatch.setenv("TELEGRAM_HOME_CHANNEL_THREAD_ID", "5")
-        monkeypatch.setenv("TELEGRAM_CRON_THREAD_ID", "42")
+    def test_explicit_topic_target_overrides_home_thread_id(self, monkeypatch):
+        """Explicit ``feishu:chat:thread`` targets bypass the home thread id."""
+        monkeypatch.setenv("FEISHU_HOME_CHANNEL_THREAD_ID", "999")
 
-        assert _resolve_delivery_target({"deliver": "telegram"}) == {
-            "platform": "telegram",
-            "chat_id": "-1001234567890",
-            "thread_id": "42",
-            "_resolved_from": "home",
-        }
-
-    def test_explicit_telegram_topic_target_overrides_cron_thread_id(self, monkeypatch):
-        """Explicit ``telegram:chat:thread`` targets bypass TELEGRAM_CRON_THREAD_ID."""
-        monkeypatch.setenv("TELEGRAM_CRON_THREAD_ID", "999")
-
-        job = {"deliver": "telegram:-1003724596514:17"}
+        job = {"deliver": "feishu:oc_1003724596514:17"}
         assert _resolve_delivery_target(job) == {
-            "platform": "telegram",
-            "chat_id": "-1003724596514",
+            "platform": "feishu",
+            "chat_id": "oc_1003724596514",
             "thread_id": "17",
             "_resolved_from": "explicit",
         }
@@ -315,22 +302,22 @@ class TestResolveDeliveryTarget:
         }
 
     def test_list_form_deliver_is_normalized(self, monkeypatch):
-        """deliver=['telegram'] (Python list) should resolve like 'telegram' string.
+        """deliver=['feishu'] (Python list) should resolve like 'feishu' string.
 
         Regression test for #17139: MCP clients / scripts that pass the deliver
         field as an array-shaped value used to fail with "no delivery target
-        resolved for deliver=['telegram']" because ``str(['telegram'])`` was
+        resolved for deliver=['feishu']" because ``str(['feishu'])`` was
         passed through to ``split(',')`` verbatim.
         """
-        monkeypatch.setenv("TELEGRAM_HOME_CHANNEL", "-4004")
+        monkeypatch.setenv("FEISHU_HOME_CHANNEL", "oc_4004")
         job = {
-            "deliver": ["telegram"],
+            "deliver": ["feishu"],
             "origin": None,
         }
 
         assert _resolve_delivery_target(job) == {
-            "platform": "telegram",
-            "chat_id": "-4004",
+            "platform": "feishu",
+            "chat_id": "oc_4004",
             "thread_id": None,
             "_resolved_from": "home",
         }
@@ -342,21 +329,21 @@ class TestRoutingIntents:
         """deliver='all' fans out to every platform with a configured home channel."""
         from cron.scheduler import _resolve_delivery_targets
 
-        monkeypatch.setenv("TELEGRAM_HOME_CHANNEL", "-111")
-        monkeypatch.setenv("DISCORD_HOME_CHANNEL", "-222")
-        monkeypatch.setenv("SLACK_HOME_CHANNEL", "C333")
+        monkeypatch.setenv("FEISHU_HOME_CHANNEL", "oc_111")
+        monkeypatch.setenv("WEIXIN_HOME_CHANNEL", "wx_222")
+        monkeypatch.setenv("DINGTALK_HOME_CHANNEL", "ding_333")
         # Sanity: platforms without the env var must NOT appear in the expansion.
-        monkeypatch.delenv("SIGNAL_HOME_CHANNEL", raising=False)
-        monkeypatch.delenv("MATRIX_HOME_ROOM", raising=False)
+        monkeypatch.delenv("WECOM_HOME_CHANNEL", raising=False)
+        monkeypatch.delenv("A2A_HOME_CHANNEL", raising=False)
 
         targets = _resolve_delivery_targets({"deliver": "all", "origin": None})
         platforms = sorted(t["platform"] for t in targets)
 
-        assert "telegram" in platforms
-        assert "discord" in platforms
-        assert "slack" in platforms
-        assert "signal" not in platforms
-        assert "matrix" not in platforms
+        assert "feishu" in platforms
+        assert "weixin" in platforms
+        assert "dingtalk" in platforms
+        assert "wecom" not in platforms
+        assert "a2a" not in platforms
 
 class TestDeliverResultWrapping:
     """Verify that cron deliveries are wrapped with header/footer and no longer mirrored."""
@@ -371,80 +358,6 @@ class TestDeliverResultWrapping:
             (root,),
         )
         return media_file.resolve()
-
-    def test_relay_fronted_home_uses_relay_config_and_live_adapter(self, monkeypatch, tmp_path):
-        """Persisted Slack home survives restart without native Slack config."""
-        from concurrent.futures import Future
-
-        from gateway.config import GatewayConfig, HomeChannel, Platform, PlatformConfig
-
-        relay = MagicMock()
-        relay.fronts_platform.side_effect = lambda platform: platform == Platform.SLACK
-        relay.send_for_platform = AsyncMock(return_value=MagicMock(success=True))
-        relay.send_voice = AsyncMock(return_value=MagicMock(success=True))
-        relay.supports_inchannel_continuable = False
-        # Not a real RelayAdapter: keep the auto-created accessor from
-        # shadowing the scalar False (MagicMock fabricates truthy callables).
-        relay.supports_inchannel_continuable_for_platform = None
-
-        config = GatewayConfig(
-            platforms={
-                Platform.RELAY: PlatformConfig(enabled=True),
-                Platform.SLACK: PlatformConfig(
-                    enabled=False,
-                    home_channel=HomeChannel(
-                        platform=Platform.SLACK,
-                        chat_id="D123",
-                        name="Owner DM",
-                        user_id="U123",
-                    ),
-                ),
-            },
-        )
-        loop = MagicMock()
-        loop.is_running.return_value = True
-
-        def fake_run_coro(coro, _loop):
-            import asyncio as _asyncio
-
-            future = Future()
-            try:
-                future.set_result(_asyncio.run(coro))
-            except BaseException as exc:
-                future.set_exception(exc)
-            return future
-
-        standalone_send = AsyncMock(return_value={"success": True})
-        media_path = self._safe_media_path(tmp_path, monkeypatch, "relay-voice.mp3")
-        monkeypatch.setenv("SLACK_HOME_CHANNEL", "D123")
-        job = {
-            "id": "relay-cron",
-            "deliver": "slack",
-        }
-
-        with (
-            patch("gateway.config.load_gateway_config", return_value=config),
-            patch("cron.scheduler.load_config", return_value={"cron": {"wrap_response": False}}),
-            patch("asyncio.run_coroutine_threadsafe", side_effect=fake_run_coro),
-            patch("gateway.outbound.send._send_to_platform", new=standalone_send),
-        ):
-            result = _deliver_result(
-                job,
-                f"scheduled result\nMEDIA:{media_path}",
-                adapters={Platform.RELAY: relay},
-                loop=loop,
-            )
-
-        assert result is None
-        relay.send_for_platform.assert_awaited_once()
-        args = relay.send_for_platform.await_args.args
-        assert args[:3] == (Platform.SLACK, "D123", "scheduled result")
-        assert relay.send_for_platform.await_args.kwargs["metadata"]["user_id"] == "U123"
-        relay.send_voice.assert_awaited_once()
-        media_metadata = relay.send_voice.await_args.kwargs["metadata"]
-        assert media_metadata["_relay_logical_platform"] == "slack"
-        assert media_metadata["user_id"] == "U123"
-        standalone_send.assert_not_awaited()
 
     def test_live_adapter_sends_media_as_attachments(self, tmp_path, monkeypatch):
         """When a live adapter is available, MEDIA files should be sent as native
@@ -714,13 +627,13 @@ class TestRunJobSessionPersistence:
             "id": "test-job",
             "name": "test",
             "prompt": "hello",
-            "deliver": "telegram",
+            "deliver": "feishu",
         }
         fake_db = MagicMock()
         seen = {}
 
-        (tmp_path / ".env").write_text("TELEGRAM_HOME_CHANNEL=-2002\n")
-        monkeypatch.delenv("TELEGRAM_HOME_CHANNEL", raising=False)
+        (tmp_path / ".env").write_text("FEISHU_HOME_CHANNEL=oc_2002\n")
+        monkeypatch.delenv("FEISHU_HOME_CHANNEL", raising=False)
         monkeypatch.delenv("HERMES_CRON_AUTO_DELIVER_PLATFORM", raising=False)
         monkeypatch.delenv("HERMES_CRON_AUTO_DELIVER_CHAT_ID", raising=False)
         monkeypatch.delenv("HERMES_CRON_AUTO_DELIVER_THREAD_ID", raising=False)
@@ -756,8 +669,8 @@ class TestRunJobSessionPersistence:
         assert final_response == "ok"
         assert "ok" in output
         assert seen == {
-            "platform": "telegram",
-            "chat_id": "-2002",
+            "platform": "feishu",
+            "chat_id": "oc_2002",
             "thread_id": None,
         }
         assert os.getenv("HERMES_CRON_AUTO_DELIVER_PLATFORM") is None
@@ -909,13 +822,13 @@ class TestRunJobSessionPersistence:
                 "id": "threaded-job",
                 "name": "threaded",
                 "prompt": "hello",
-                "deliver": "telegram:-1001:42",
+                "deliver": "feishu:oc_1001:42",
             },
             {
                 "id": "threadless-job",
                 "name": "threadless",
                 "prompt": "hello again",
-                "deliver": "telegram:-2002",
+                "deliver": "feishu:oc_2002",
             },
         ]
         fake_db = MagicMock()
@@ -963,13 +876,13 @@ class TestRunJobSessionPersistence:
 
         assert seen == [
             {
-                "platform": "telegram",
-                "chat_id": "-1001",
+                "platform": "feishu",
+                "chat_id": "oc_1001",
                 "thread_id": "42",
             },
             {
-                "platform": "telegram",
-                "chat_id": "-2002",
+                "platform": "feishu",
+                "chat_id": "oc_2002",
                 "thread_id": None,
             },
         ]
@@ -2007,9 +1920,9 @@ class TestCronDeliveryTargets:
     def test_lists_configured_platforms_flagging_missing_home_channel(self, monkeypatch):
         from cron.scheduler_delivery import cron_delivery_targets
 
-        self._patch_connected(monkeypatch, ["matrix", "telegram"])
-        monkeypatch.delenv("MATRIX_HOME_ROOM", raising=False)
-        monkeypatch.delenv("TELEGRAM_HOME_CHANNEL", raising=False)
+        self._patch_connected(monkeypatch, ["feishu", "weixin"])
+        monkeypatch.delenv("FEISHU_HOME_CHANNEL", raising=False)
+        monkeypatch.delenv("WEIXIN_HOME_CHANNEL", raising=False)
 
         targets = {t["id"]: t for t in cron_delivery_targets()}
 
@@ -2018,11 +1931,11 @@ class TestCronDeliveryTargets:
         # platform assertions to the gateway entries.
         platform_targets = {k: v for k, v in targets.items() if not k.startswith("bot-chat")}
 
-        assert set(platform_targets) == {"matrix", "telegram"}
+        assert set(platform_targets) == {"feishu", "weixin"}
         # Configured but no home channel → surfaced, flagged for the UI.
-        assert platform_targets["matrix"]["home_target_set"] is False
-        assert platform_targets["matrix"]["home_env_var"] == "MATRIX_HOME_ROOM"
-        assert platform_targets["telegram"]["home_target_set"] is False
+        assert platform_targets["feishu"]["home_target_set"] is False
+        assert platform_targets["feishu"]["home_env_var"] == "FEISHU_HOME_CHANNEL"
+        assert platform_targets["weixin"]["home_target_set"] is False
         # Bot Chat targets need no home channel: whatever profiles exist on
         # this machine must all be listed as ready.
         bot_chat = [v for k, v in targets.items() if k.startswith("bot-chat")]

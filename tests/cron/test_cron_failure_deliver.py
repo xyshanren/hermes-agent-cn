@@ -254,12 +254,12 @@ class TestResolutionGrammar:
         supports work identically for failure_deliver."""
         job = {
             "deliver": "local",
-            "failure_deliver": "slack:D0ALERTS,telegram:-1001:17",
+            "failure_deliver": "feishu:oc_D0ALERTS,feishu:oc_1001:17",
         }
         targets = _resolve_delivery_targets(job, for_failure=True)
         assert [(t["platform"], t["chat_id"], t.get("thread_id")) for t in targets] == [
-            ("slack", "D0ALERTS", None),
-            ("telegram", "-1001", "17"),
+            ("feishu", "oc_D0ALERTS", None),
+            ("feishu", "oc_1001", "17"),
         ]
 
     def test_legacy_list_value_is_flattened_like_deliver(self):

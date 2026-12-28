@@ -30,7 +30,7 @@ def isolated_profiles(tmp_path, monkeypatch, _isolate_hermes_home):
         (home / "config.yaml").write_text("{}\n", encoding="utf-8")
 
     (default_home / ".env").write_text(
-        "TELEGRAM_BOT_TOKEN=root-token\n", encoding="utf-8"
+        "FEISHU_APP_ID=root-app\nFEISHU_APP_SECRET=root-secret\n", encoding="utf-8"
     )
     (worker_home / ".env").write_text("", encoding="utf-8")
 
@@ -50,14 +50,15 @@ def client(monkeypatch, isolated_profiles):
 
     # The dashboard process's os.environ may carry root-install credentials;
     # make sure the scoped path never falls back to them.
-    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("FEISHU_APP_ID", raising=False)
+    monkeypatch.delenv("FEISHU_APP_SECRET", raising=False)
     c = TestClient(app)
     c.headers[_SESSION_HEADER_NAME] = _SESSION_TOKEN
     return c
 
 
-def _telegram(payload):
-    return next(p for p in payload["platforms"] if p["id"] == "telegram")
+def _feishu(payload):
+    return next(p for p in payload["platforms"] if p["id"] == "feishu")
 
 
 def _env_field(platform, key):
@@ -72,23 +73,12 @@ def _on(platform_id, **block):
 def no_platform_env(monkeypatch):
     """The token-free tables below assume none of these leak in from the host (a hosted container
     stamps GATEWAY_RELAY_URL, which disables direct platforms)."""
-    for name in ("GATEWAY_RELAY_URL", "GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS", "WHATSAPP_ENABLED", "WEBHOOK_ENABLED",
-                 "API_SERVER_ENABLED", "API_SERVER_KEY", "MSGRAPH_WEBHOOK_ENABLED", "MSGRAPH_WEBHOOK_CLIENT_STATE"):
+    for name in ("GATEWAY_RELAY_URL", "GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS", "WEBHOOK_ENABLED",
+                 "API_SERVER_ENABLED", "API_SERVER_KEY"):
         monkeypatch.delenv(name, raising=False)
 
 
 @pytest.mark.parametrize("platform_id, config, env, enabled, configured", [
-    # Dashboard QR onboarding writes both; ``hermes whatsapp`` writes only the env flag.
-    pytest.param("whatsapp", _on("whatsapp"), "WHATSAPP_ENABLED=true\n", True, True, id="whatsapp-paired"),
-    pytest.param("whatsapp", {}, "WHATSAPP_ENABLED=true\n", True, True, id="whatsapp-env-flag-only"),
-    # Declared but never paired: the gateway would not start the bridge.
-    pytest.param("whatsapp", _on("whatsapp"), "", True, False, id="whatsapp-unpaired"),
-    # The flag off wins over an enabled block (the explicit enable stops the plugin's re-enable pass).
-    pytest.param("whatsapp", _on("whatsapp", extra={"mode": "bot"}), "WHATSAPP_ENABLED=false\n",
-                 False, False, id="whatsapp-flag-off"),
-    # The dashboard's disable writes only ``enabled: false``; the leftover env flag must not re-enable it.
-    pytest.param("whatsapp", {"platforms": {"whatsapp": {"enabled": False}}}, "WHATSAPP_ENABLED=true\n",
-                 False, True, id="whatsapp-disabled-flag-on"),
     pytest.param("webhook", _on("webhook"), "", True, True, id="webhook"),
     # Settings without ``enabled``: the gateway leaves it off, so the card must not say enabled.
     pytest.param("webhook", {"platforms": {"webhook": {"extra": {"port": 8123}}}}, "", False, True, id="webhook-not-enabled"),
@@ -98,16 +88,6 @@ def no_platform_env(monkeypatch):
     pytest.param("api_server", _on("api_server", extra={"key": "k" * 24}), "", True, True, id="api-server-key"),
     pytest.param("api_server", {"platforms": {"api_server": {"enabled": False}}}, "API_SERVER_KEY=" + "k" * 32 + "\n",
                  False, True, id="api-server-disabled-env-key"),
-    # A top-level block is the gateway's too, explicit disable included.
-    pytest.param("whatsapp", {"whatsapp": {"enabled": False}}, "WHATSAPP_ENABLED=true\n", False, True,
-                 id="whatsapp-toplevel-disabled-flag-on"),
-    pytest.param("msgraph_webhook", _on("msgraph_webhook"), "", True, False, id="msgraph-no-client-state"),
-    pytest.param("msgraph_webhook", _on("msgraph_webhook", extra={"client_state": "state"}), "", True, True,
-                 id="msgraph-client-state"),
-    pytest.param("msgraph_webhook", {"platforms": {"msgraph_webhook": {"enabled": False}}},
-                 "MSGRAPH_WEBHOOK_ENABLED=true\nMSGRAPH_WEBHOOK_CLIENT_STATE=state\n", False, True,
-                 id="msgraph-disabled-env-on"),
-    pytest.param("relay", _on("relay"), "", True, False, id="relay-no-url"),
 ])
 def test_scoped_token_free_platform_status_matches_the_gateway(
     client, isolated_profiles, no_platform_env, platform_id, config, env, enabled, configured
@@ -123,28 +103,6 @@ def test_scoped_token_free_platform_status_matches_the_gateway(
     platform = next((p for p in resp.json()["platforms"] if p["id"] == platform_id), None)
     assert platform is not None, platform_id
     assert (platform["enabled"], platform["configured"]) == (enabled, configured)
-
-
-_MSGRAPH = {"msgraph_webhook": {"enabled": True, "extra": {"client_state": "state"}}}
-
-
-@pytest.mark.parametrize("config, direct_enabled", [
-    pytest.param({"platforms": {**_MSGRAPH, "relay": {"enabled": True}}}, False, id="relay-owns-connections"),
-    pytest.param({"platforms": {**_MSGRAPH, "relay": {"enabled": False}}}, True, id="relay-opted-out"),
-    pytest.param({"platforms": _MSGRAPH, "relay": {"enabled": False}}, True, id="relay-opted-out-toplevel"),
-])
-def test_scoped_status_follows_the_profiles_relay_block(
-    client, isolated_profiles, no_platform_env, monkeypatch, config, direct_enabled
-):
-    """A container's relay URL disables direct platforms unless the profile's relay is turned off."""
-    monkeypatch.setenv("GATEWAY_RELAY_URL", "https://relay.example.test")
-    worker_home = isolated_profiles["worker_alpha"]
-    (worker_home / "config.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
-
-    platforms = client.get("/api/messaging/platforms", params={"profile": "worker_alpha"}).json()["platforms"]
-
-    msgraph = next(p for p in platforms if p["id"] == "msgraph_webhook")
-    assert (msgraph["enabled"], msgraph["configured"]) == (direct_enabled, True)
 
 
 @pytest.mark.parametrize("source_enabled, token, counts", [
@@ -165,19 +123,21 @@ def test_scoped_onepassword_credential_counts_only_when_the_source_is_enabled(
 
     def fake_fetch(self, cfg, home_path):
         fetched.append(home_path)
-        return FetchResult(secrets={"TELEGRAM_BOT_TOKEN": token})
+        return FetchResult(secrets={"FEISHU_APP_ID": "cli_app", "FEISHU_APP_SECRET": token})
 
     monkeypatch.setattr(OnePasswordSource, "fetch", fake_fetch)
     worker_home = isolated_profiles["worker_alpha"]
     (worker_home / "config.yaml").write_text(yaml.safe_dump({
-        "secrets": {"onepassword": {"enabled": source_enabled,
-                                    "env": {"TELEGRAM_BOT_TOKEN": "op://vault/item/credential"}}},
+        "secrets": {"onepassword": {"enabled": source_enabled, "env": {
+            "FEISHU_APP_ID": "op://vault/item/app-id",
+            "FEISHU_APP_SECRET": "op://vault/item/app-secret",
+        }}},
     }), encoding="utf-8")
 
-    telegram = _telegram(client.get("/api/messaging/platforms", params={"profile": "worker_alpha"}).json())
+    feishu = _feishu(client.get("/api/messaging/platforms", params={"profile": "worker_alpha"}).json())
 
-    assert telegram["configured"] is counts
-    assert _env_field(telegram, "TELEGRAM_BOT_TOKEN")["is_set"] is counts
+    assert feishu["configured"] is counts
+    assert _env_field(feishu, "FEISHU_APP_SECRET")["is_set"] is counts
     assert bool(fetched) is source_enabled
 
 
@@ -189,11 +149,11 @@ class TestProfileScopedMessagingReads:
             "/api/messaging/platforms", params={"profile": "worker_alpha"}
         )
         assert resp.status_code == 200
-        telegram = _telegram(resp.json())
-        token = _env_field(telegram, "TELEGRAM_BOT_TOKEN")
+        feishu = _feishu(resp.json())
+        token = _env_field(feishu, "FEISHU_APP_SECRET")
         # The worker profile has an empty .env — the root token must not leak.
         assert token["is_set"] is False
-        assert telegram["configured"] is False
+        assert feishu["configured"] is False
 
     def test_allowlist_value_is_readable_but_secrets_stay_redacted(
         self, client, isolated_profiles
@@ -201,14 +161,14 @@ class TestProfileScopedMessagingReads:
         """Clients edit an allowlist one ID per entry, so they need its saved value;
         the bot token next to it must still only ever leave as a redacted preview."""
         (isolated_profiles["worker_alpha"] / ".env").write_text(
-            f"TELEGRAM_BOT_TOKEN={_VALID_WORKER_BOT_TOKEN}\nTELEGRAM_ALLOWED_USERS=111,222\n",
+            f"FEISHU_APP_ID=cli_worker\nFEISHU_APP_SECRET={_VALID_WORKER_BOT_TOKEN}\nFEISHU_ALLOWED_USERS=111,222\n",
             encoding="utf-8",
         )
-        telegram = _telegram(
+        feishu = _feishu(
             client.get("/api/messaging/platforms", params={"profile": "worker_alpha"}).json()
         )
-        allowlist = _env_field(telegram, "TELEGRAM_ALLOWED_USERS")
-        token = _env_field(telegram, "TELEGRAM_BOT_TOKEN")
+        allowlist = _env_field(feishu, "FEISHU_ALLOWED_USERS")
+        token = _env_field(feishu, "FEISHU_APP_SECRET")
         assert (allowlist["is_list"], allowlist["value"]) == (True, "111,222")
         assert (token["is_list"], token["value"]) == (False, None)
         assert _VALID_WORKER_BOT_TOKEN not in str(token)
@@ -226,10 +186,10 @@ class TestProfileScopedMessagingReads:
 
         worker_home = isolated_profiles["worker_alpha"]
         (worker_home / ".env").write_text(
-            "TELEGRAM_BOT_TOKEN=worker-token\n", encoding="utf-8"
+            "FEISHU_APP_ID=cli_worker\nFEISHU_APP_SECRET=worker-token\n", encoding="utf-8"
         )
         (worker_home / "config.yaml").write_text(
-            yaml.safe_dump({"platforms": {"telegram": {"enabled": True}}}),
+            yaml.safe_dump({"platforms": {"feishu": {"enabled": True}}}),
             encoding="utf-8",
         )
         monkeypatch.setattr(_gw_status, "get_running_pid", lambda *a, **k: None)
@@ -259,10 +219,10 @@ class TestProfileScopedMessagingReads:
         assert payload["gateway_start_command"] == (
             "hermes -p worker_alpha gateway start"
         )
-        telegram = _telegram(payload)
-        assert telegram["state"] == "startup_failed"
-        assert telegram["error_code"] == "startup_failed"
-        assert telegram["error_message"] == (
+        feishu = _feishu(payload)
+        assert feishu["state"] == "startup_failed"
+        assert feishu["error_code"] == "startup_failed"
+        assert feishu["error_message"] == (
             "all configured messaging platforms failed to connect"
         )
 
@@ -272,11 +232,14 @@ class TestProfileScopedMessagingWrites:
         self, client, isolated_profiles
     ):
         resp = client.put(
-            "/api/messaging/platforms/telegram",
+            "/api/messaging/platforms/feishu",
             params={"profile": "worker_alpha"},
             json={
                 "enabled": True,
-                "env": {"TELEGRAM_BOT_TOKEN": _VALID_WORKER_BOT_TOKEN},
+                "env": {
+                    "FEISHU_APP_ID": "cli_worker",
+                    "FEISHU_APP_SECRET": _VALID_WORKER_BOT_TOKEN,
+                },
             },
         )
         assert resp.status_code == 200
@@ -284,24 +247,24 @@ class TestProfileScopedMessagingWrites:
         worker_env = (
             isolated_profiles["worker_alpha"] / ".env"
         ).read_text(encoding="utf-8")
-        assert f"TELEGRAM_BOT_TOKEN={_VALID_WORKER_BOT_TOKEN}" in worker_env
+        assert f"FEISHU_APP_SECRET={_VALID_WORKER_BOT_TOKEN}" in worker_env
 
         # The dashboard's own .env must stay untouched — this was the bug.
         root_env = (isolated_profiles["default"] / ".env").read_text(
             encoding="utf-8"
         )
         assert _VALID_WORKER_BOT_TOKEN not in root_env
-        assert "TELEGRAM_BOT_TOKEN=root-token" in root_env
+        assert "FEISHU_APP_SECRET=root-secret" in root_env
 
         # Enablement lands in the target profile's config.yaml.
         worker_cfg = yaml.safe_load(
             (isolated_profiles["worker_alpha"] / "config.yaml").read_text(encoding="utf-8")
         ) or {}
-        assert worker_cfg.get("platforms", {}).get("telegram", {}).get("enabled") is True
+        assert worker_cfg.get("platforms", {}).get("feishu", {}).get("enabled") is True
         root_cfg = yaml.safe_load(
             (isolated_profiles["default"] / "config.yaml").read_text(encoding="utf-8")
         ) or {}
-        assert "telegram" not in (root_cfg.get("platforms") or {})
+        assert "feishu" not in (root_cfg.get("platforms") or {})
 
 
 def _enable_multiplex(default_home):
@@ -381,11 +344,12 @@ def test_named_current_home_matches_unscoped(client, isolated_profiles, monkeypa
     from hermes_cli.web_server_profiles import _config_profile_scope, _hermes_home_scope
     from hermes_constants import get_hermes_home
 
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "root-token")
+    monkeypatch.setenv("FEISHU_APP_ID", "root-app")
+    monkeypatch.setenv("FEISHU_APP_SECRET", "root-secret")
     for scope in (None, "current", "default"):
         response = client.get("/api/messaging/platforms", params={"profile": scope} if scope else {})
         assert response.status_code == 200
-        assert _telegram(response.json())["enabled"] is True
+        assert _feishu(response.json())["enabled"] is True
     with _hermes_home_scope(isolated_profiles["worker_alpha"]):
         with _config_profile_scope("default") as scoped:
             assert scoped is None
@@ -393,15 +357,18 @@ def test_named_current_home_matches_unscoped(client, isolated_profiles, monkeypa
 
 
 def test_scoped_enablement_uses_only_own_credentials(client, isolated_profiles, monkeypatch):
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "root-token")
+    monkeypatch.setenv("FEISHU_APP_ID", "root-app")
+    monkeypatch.setenv("FEISHU_APP_SECRET", "root-secret")
     worker = isolated_profiles["worker_alpha"]
     params = {"profile": "worker_alpha"}
-    assert _telegram(client.get("/api/messaging/platforms", params=params).json())["enabled"] is False
-    (worker / ".env").write_text("TELEGRAM_BOT_TOKEN=worker-token\n", encoding="utf-8")
+    assert _feishu(client.get("/api/messaging/platforms", params=params).json())["enabled"] is False
+    (worker / ".env").write_text(
+        "FEISHU_APP_ID=cli_worker\nFEISHU_APP_SECRET=worker-token\n", encoding="utf-8"
+    )
     payload = client.get("/api/messaging/platforms", params=params).json()
-    assert _telegram(payload)["enabled"] is True
-    assert _telegram(payload)["configured"] is True
-    assert _telegram(payload)["state"] != "disabled"
+    assert _feishu(payload)["enabled"] is True
+    assert _feishu(payload)["configured"] is True
+    assert _feishu(payload)["state"] != "disabled"
     from hermes_cli.web_server_messaging import _messaging_platform_catalog
     empty = {entry["id"] for entry in _messaging_platform_catalog() if not entry["required_env"]}
     for platform in payload["platforms"]:
@@ -409,11 +376,11 @@ def test_scoped_enablement_uses_only_own_credentials(client, isolated_profiles, 
             assert platform["enabled"] is False
             assert platform["configured"] is False
     for enabled in (False, True):
-        (worker / "config.yaml").write_text(yaml.safe_dump({"platforms": {"telegram": {"enabled": enabled}}}), encoding="utf-8")
-        platform = _telegram(client.get("/api/messaging/platforms", params=params).json())
+        (worker / "config.yaml").write_text(yaml.safe_dump({"platforms": {"feishu": {"enabled": enabled}}}), encoding="utf-8")
+        platform = _feishu(client.get("/api/messaging/platforms", params=params).json())
         assert platform["enabled"] is enabled
         assert platform["configured"] is True
-    assert "root-token" in (isolated_profiles["default"] / ".env").read_text(encoding="utf-8")
+    assert "root-secret" in (isolated_profiles["default"] / ".env").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("topology", ["scoped_query", "pooled_unscoped"])
@@ -431,8 +398,11 @@ def test_credential_write_hot_serves_a_multiplexed_profile(client, isolated_prof
         params = {}
     else:
         params = {"profile": "worker_alpha"}
-    resp = client.put("/api/messaging/platforms/telegram", params=params,
-                      json={"enabled": True, "env": {"TELEGRAM_BOT_TOKEN": _VALID_WORKER_BOT_TOKEN}})
+    resp = client.put("/api/messaging/platforms/feishu", params=params,
+                      json={"enabled": True, "env": {
+                          "FEISHU_APP_ID": "cli_worker",
+                          "FEISHU_APP_SECRET": _VALID_WORKER_BOT_TOKEN,
+                      }})
     assert resp.status_code == 200
     assert resp.json()["hot_served"] is True
     assert notified == ["worker_alpha"]
@@ -444,7 +414,10 @@ def test_credential_write_on_default_profile_is_not_hot_served(client, isolated_
     import hermes_cli.gateway_multiplex_served as served_mod
     monkeypatch.setattr(served_mod, "notify_multiplexer_profiles_changed",
                         lambda name, **kw: pytest.fail("default profile must not ping the multiplexer"))
-    resp = client.put("/api/messaging/platforms/telegram",
-                      json={"enabled": True, "env": {"TELEGRAM_BOT_TOKEN": _VALID_WORKER_BOT_TOKEN}})
+    resp = client.put("/api/messaging/platforms/feishu",
+                      json={"enabled": True, "env": {
+                          "FEISHU_APP_ID": "cli_worker",
+                          "FEISHU_APP_SECRET": _VALID_WORKER_BOT_TOKEN,
+                      }})
     assert resp.status_code == 200
     assert resp.json()["hot_served"] is False
