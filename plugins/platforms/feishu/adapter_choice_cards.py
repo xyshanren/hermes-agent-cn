@@ -109,7 +109,7 @@ class FeishuChoiceCardsMixin:
         # SessionSource.user_id is the tenant user_id when the app can see it, else the open_id.
         if requester := clarify_refusal(clarify_id, user_id or open_id, extra=self.config.extra):
             return self._card_toast(refusal_text(requester))  # only the clicker sees it; card unchanged
-        from tools import clarify_gateway
+        from approval import clarify_gateway
 
         entry = clarify_gateway.get_pending(clarify_id)
         token = str(action_value.get("hermes_clarify_action") or "")

@@ -180,7 +180,7 @@ async def download_url(url: str, max_size_mb: int = DEFAULT_MAX_SIZE_MB) -> tupl
 # ============ COS 鉴权（HMAC-SHA1） ============
 
 def _hmac_sha1_hex(key: str, msg: str) -> str:
-    return hmac.new(key.encode("utf-8"), msg.encode("utf-8"), hashlib.sha1).hexdigest()  # noqa: S324 -- vendor protocol signature (MD5/SHA1) is mandated by the platform API
+    return hmac.new(key.encode("utf-8"), msg.encode("utf-8"), hashlib.sha1).hexdigest()
 
 
 def _sorted_kv(d: dict[str, str]) -> list[tuple[str, str]]:
