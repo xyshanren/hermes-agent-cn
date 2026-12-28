@@ -1266,6 +1266,8 @@ def _refuse_before_commit_point(git_cmd, target_ref, _windows_gateway_resume) ->
     if reason is None:
         return checked_sha
     print(reason)
+    from agent.i18n import t
+
     print(t("update.no_update_applied"))
     _resume_paused_gateways_at_exit(_windows_gateway_resume, None)
     sys.exit(1)

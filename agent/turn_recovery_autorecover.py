@@ -90,6 +90,8 @@ def ladder_eligible(agent: Any, classified: Any) -> bool:
 
 
 def ladder_notice(agent: Any, *, wait_s: float, cycle: int, total: int) -> str:
+    from agent.i18n import t
+
     hint = _stop_hint(agent) or t("runtime.stop_hint_default")
     text = t("runtime.ladder_retrying", wait=f"{wait_s:.0f}", cycle=cycle, total=total)
     return f"{text}; {hint}" if hint else text
