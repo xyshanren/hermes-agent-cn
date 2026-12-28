@@ -187,18 +187,13 @@ def test_default_turn_lease_timeout_overrides_stale_env_when_key_is_omitted(
 
 
 def test_default_turn_lease_timeout_matches_the_runtime_fallback() -> None:
-    """The advertised config default must match the fail-closed runtime fallback.
-
-    Invariant, not a snapshot: whatever the default becomes, config and the
-    lease registry's DEFAULT_LEASE_WAIT must move together.
-    """
+    """CN: config default is deliberately 1800s (CN chats send follow-ups while a turn runs);
+    the runtime no-timeout fallback stays the upstream short 5s."""
     from gateway.turn_lease import DEFAULT_LEASE_WAIT
     from hermes_cli.config import DEFAULT_CONFIG
 
-    assert (
-        float(DEFAULT_CONFIG["agent"]["gateway_turn_lease_timeout"])
-        == DEFAULT_LEASE_WAIT
-    )
+    assert float(DEFAULT_CONFIG["agent"]["gateway_turn_lease_timeout"]) == 1800.0
+    assert DEFAULT_LEASE_WAIT == 5.0
 
 
 def test_config_platform_connect_timeout_supplies_env_when_unset(hermes_home: Path) -> None:

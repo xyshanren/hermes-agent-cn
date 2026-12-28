@@ -84,10 +84,10 @@ class TestBinaryDocumentNote:
 async def test_unflagged_text_document_is_not_claimed_inlined():
     """An adapter that never sets ``media_text_inlined`` (LINE, Signal, ...) did not inject the text."""
     runner = object.__new__(GatewayRunner)
-    runner.config = GatewayConfig(platforms={Platform("line"): PlatformConfig(enabled=True, token="fake")})
+    runner.config = GatewayConfig(platforms={Platform("feishu"): PlatformConfig(enabled=True, token="fake")})
     runner.adapters = {}
     runner._session_model_overrides = {}
-    source = SessionSource(platform=Platform("line"), chat_id="u1", chat_type="dm", user_id="u1", user_name="u1")
+    source = SessionSource(platform=Platform("feishu"), chat_id="u1", chat_type="dm", user_id="u1", user_name="u1")
     event = MessageEvent(text="[file]", message_type=MessageType.DOCUMENT, source=source,
                          media_urls=["/cache/doc_items.csv"], media_types=["text/csv"])
 
