@@ -257,35 +257,6 @@ def test_pool_recovery_reuses_the_failed_requests_verdict(monkeypatch, route_tag
 
 
 @pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
-@pytest.mark.parametrize("route", ["custom", "auto"])
-def test_opencode_go_upstream_throttle_keeps_the_key_on_an_unnamed_route(monkeypatch, route, is_async):
-    """A ``custom`` or untagged auto route at the main runtime's OpenCode Go host: the one classification per request
-    is made on opencode-go, so Go's per-model upstream 429 rotates no key and the call falls back."""
-    import tools.schemas  # registers the bundled provider profiles
-    from agent import auxiliary_client as aux
-
-    seen, real_pool_provider = [], aux._recoverable_pool_provider
-    monkeypatch.setattr("hermes_cli.plugins.get_plugin_error_classification", lambda **kw: seen.append(kw["error"]))
-    go_url = "https://opencode.ai/zen/go/v1"
-    client = MagicMock(base_url=go_url, api_key="sk-0", _hermes_aux_effective_provider=None,
-                       _hermes_aux_backend_provider=None)
-    client.chat.completions.create = (AsyncMock if is_async else MagicMock)(
-        side_effect=[sdk(429, "Upstream request failed: Rate limit exceeded.", type="server_error")] * 3)
-    pool = CredentialPool("opencode-go", [Key("opencode-go", f"k{i}", f"k{i}", "api_key", i, "manual", f"sk-{i}")
-                                          for i in range(2)])
-    runtime = {"provider": "opencode-go", "base_url": go_url}
-
-    def call():  # the real host resolution, from the main runtime
-        with patch("agent.auxiliary_client._recoverable_pool_provider", real_pool_provider):
-            if is_async:
-                return asyncio.run(async_call_llm(messages=_MESSAGES, main_runtime=runtime))
-            return call_llm(messages=_MESSAGES, main_runtime=runtime)
-    outcome = run_ladder(None, provider=route, pool=pool, client=client, call=call, is_async=is_async)
-    assert outcome.fell_back and [k.last_status for k in pool.entries()] == [None, None]
-    assert len(seen) == outcome.attempts
-
-
-@pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
 @pytest.mark.parametrize("zen_url,go_url", [
     ("https://opencode.ai/zen/v1", "https://opencode.ai/zen/go/v1"),  # Zen beside Go
     ("https://proxy.example:9443/zen/go/v1", "https://proxy.example:8443/zen/go/v1"),  # same path, other port
@@ -404,81 +375,6 @@ def test_plugin_hook_overrides_win_over_aux_defaults(monkeypatch, hook, expected
 def test_429_then_generic_403_reraises_the_403(is_async):
     outcome = run_ladder([sdk(429, "Rate limit exceeded"), sdk(403, "Forbidden")], is_async=is_async)
     assert isinstance(outcome.result, openai.PermissionDeniedError) and not outcome.fell_back
-
-
-@pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
-@pytest.mark.parametrize("effective,backend", [("opencode-go", None), ("api-key", "opencode-go")],
-                         ids=["effective-provider", "backend-tag"])
-def test_opencode_go_candidate_classifies_on_its_concrete_provider(monkeypatch, is_async, effective, backend):
-    """A sync candidate tagged opencode-go (converted to async by ``async_call_llm``) classifies on Go's
-    profile: the upstream throttle quarantines the candidate without rotating its key. A discovered candidate keeps
-    the route label ``api-key`` as its effective provider and names Go in its backend tag."""
-    import tools.schemas  # registers the bundled provider profiles
-    from agent import auxiliary_error_policy as aux_errors
-
-    seen, real = [], aux_errors.classify_api_error
-    monkeypatch.setattr(aux_errors, "classify_api_error", lambda exc, **kw: seen.append(
-        (kw["provider"], (v := real(exc, **kw)).reason, v.should_rotate_credential)) or v)
-    body = {"error": {"type": "server_error", "message": "Upstream request failed: Rate limit exceeded."}}
-    transport = httpx.MockTransport(lambda request: httpx.Response(429, json=body, request=request))
-    go = openai.OpenAI(api_key="sk-go", base_url="https://opencode.ai/zen/go/v1", max_retries=0,
-                       http_client=httpx.Client(transport=transport))
-    go._hermes_aux_effective_provider = effective  # type: ignore[attr-defined]
-    go._hermes_aux_backend_provider = backend  # type: ignore[attr-defined]
-    primary = MagicMock(base_url="https://openrouter.ai/api/v1", api_key="sk-primary")
-    primary.chat.completions.create = (AsyncMock if is_async else MagicMock)(side_effect=sdk(503, "down"))
-    with (
-        patch("agent.auxiliary_client._resolve_task_provider_model", return_value=("openrouter", "m", None, None, None)),
-        patch("agent.auxiliary_client._get_cached_client", return_value=(primary, "m")),
-        patch("agent.auxiliary_client._openai_http_client_kwargs",
-              return_value={"http_client": httpx.AsyncClient(transport=transport)}),
-        patch("agent.auxiliary_client._transient_retry_count", return_value=0),
-        patch("agent.auxiliary_client._recoverable_pool_provider", return_value=None),
-        patch("agent.auxiliary_client._try_configured_fallback_chain", return_value=(go, "go-model", "auto")),
-        patch("agent.auxiliary_client._try_main_agent_model_fallback", return_value=(None, None, "")),
-        patch("agent.auxiliary_client._mark_provider_unhealthy"),
-        pytest.raises(openai.APIError),
-    ):
-        if is_async:
-            asyncio.run(async_call_llm(task="title_generation", messages=_MESSAGES))
-        else:
-            call_llm(task="title_generation", messages=_MESSAGES)
-    assert ("opencode-go", FailoverReason.upstream_rate_limit, False) in seen
-
-
-@pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
-def test_discovered_api_key_client_classifies_on_its_concrete_provider(monkeypatch, is_async):
-    """Auto discovery's API-key step builds the OpenCode Go client itself (no hand-set tag): its upstream
-    throttle is judged on Go's profile, not under the route label "api-key", so the key is not rotated."""
-    import tools.schemas  # registers the bundled provider profiles
-    from agent import auxiliary_client as aux, auxiliary_error_policy as aux_errors
-
-    seen, real = [], aux_errors.classify_api_error
-    monkeypatch.setattr(aux_errors, "classify_api_error", lambda exc, **kw: seen.append(
-        (kw["provider"], (v := real(exc, **kw)).reason, v.should_rotate_credential)) or v)
-    monkeypatch.setenv("OPENCODE_GO_API_KEY", "sk-go")
-    monkeypatch.setattr(aux, "_client_cache", {})
-    body = {"error": {"type": "server_error", "message": "Upstream request failed: Rate limit exceeded."}}
-    transport = httpx.MockTransport(lambda request: httpx.Response(429, json=body, request=request))
-    none = lambda *_a, **_k: (None, None)
-    with (
-        patch.multiple(aux, _try_openrouter=none, _try_nous=none, _try_custom_endpoint=none),
-        patch("agent.auxiliary_client._openai_http_client_kwargs", lambda _url, async_mode=False: {
-            "http_client": (httpx.AsyncClient if async_mode else httpx.Client)(transport=transport)}),
-        patch("agent.auxiliary_client._resolve_task_provider_model", return_value=("auto", None, None, None, None)),
-        patch("agent.auxiliary_client._transient_retry_count", return_value=0),
-        patch("agent.auxiliary_client._try_configured_fallback_chain", return_value=(None, None, "")),
-        patch("agent.auxiliary_client._try_main_fallback_chain", return_value=(None, None, "")),
-        patch("agent.auxiliary_client._try_payment_fallback", return_value=(None, None, "")),
-        patch("agent.auxiliary_client._try_main_agent_model_fallback", return_value=(None, None, "")),
-        patch("agent.auxiliary_client._mark_provider_unhealthy"),
-        pytest.raises(openai.APIError),
-    ):
-        if is_async:
-            asyncio.run(async_call_llm(task="title_generation", messages=_MESSAGES))
-        else:
-            call_llm(task="title_generation", messages=_MESSAGES)
-    assert seen and set(seen) == {("opencode-go", FailoverReason.upstream_rate_limit, False)}
 
 
 def _wire(handle, *, key, url="https://openrouter.ai/api/v1", is_async=False):

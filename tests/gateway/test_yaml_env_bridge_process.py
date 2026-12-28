@@ -22,8 +22,8 @@ from gateway.config_loader import load_yaml_layer
 home = Path(sys.argv[1])
 load_hermes_dotenv(hermes_home=home, load_external_secrets=False)
 load_yaml_layer(home, {})
-print(json.dumps({'value': os.environ.get('TELEGRAM_REACTIONS'),
-                  'marker': os.environ.get('HERMES_BRIDGED_TELEGRAM_REACTIONS'),
+print(json.dumps({'value': os.environ.get('DINGTALK_REQUIRE_MENTION'),
+                  'marker': os.environ.get('HERMES_BRIDGED_DINGTALK_REQUIRE_MENTION'),
                   'module': _shared.__file__}))
 """
 
@@ -38,12 +38,12 @@ from terminal_backends.local import served_profile_child_env
 home = Path(sys.argv[1])
 load_hermes_dotenv(hermes_home=home, load_external_secrets=False)
 load_yaml_layer(home, {})
-first = {key: os.environ.get(key) for key in ('TELEGRAM_REACTIONS', 'HERMES_BRIDGED_TELEGRAM_REACTIONS')}
+first = {key: os.environ.get(key) for key in ('DINGTALK_REQUIRE_MENTION', 'HERMES_BRIDGED_DINGTALK_REQUIRE_MENTION')}
 (home / 'config.yaml').write_text(sys.argv[3], encoding='utf-8')
 if sys.argv[4] == 'dotenv':
-    (home / '.env').write_text('TELEGRAM_REACTIONS=false\\n', encoding='utf-8')
+    (home / '.env').write_text('DINGTALK_REQUIRE_MENTION=false\\n', encoding='utf-8')
 elif sys.argv[4] == 'shell':
-    os.environ.pop('HERMES_BRIDGED_TELEGRAM_REACTIONS', None)
+    os.environ.pop('HERMES_BRIDGED_DINGTALK_REQUIRE_MENTION', None)
 # Match spawn_unmanaged_gateway's builder arguments, including the target secret overlay.
 child_env = served_profile_child_env(base=dict(os.environ), target_home=home, inherit_credentials=True)
 child = subprocess.run([sys.executable, '-c', sys.argv[5], str(home), json.dumps(sys.path)],
@@ -71,17 +71,17 @@ def _boot(home, env, *, replacement, source):
 
 
 @pytest.mark.parametrize("source", ["bridge", "shell", "dotenv"])
-@pytest.mark.parametrize("replacement", ["telegram:\n  reactions: true\n", "{}\n"])
+@pytest.mark.parametrize("replacement", ["dingtalk:\n  require_mention: true\n", "{}\n"])
 def test_real_child_env_builder_preserves_refresh_retraction_and_operator_precedence(tmp_path, source, replacement):
     home = tmp_path / "profile"
     home.mkdir()
-    (home / "config.yaml").write_text("telegram:\n  reactions: false\n", encoding="utf-8")
-    env = hermes_child_env(lambda key: not key.startswith(("HERMES_", "TELEGRAM_", "DISCORD_")))
+    (home / "config.yaml").write_text("dingtalk:\n  require_mention: false\n", encoding="utf-8")
+    env = hermes_child_env(lambda key: not key.startswith(("HERMES_", "DINGTALK_", "FEISHU_")))
     env.update({key: str(home) for key in ("HERMES_HOME", "HOME", "USERPROFILE", "TMP", "TEMP", "TMPDIR")})
 
     observed = _boot(home, env, replacement=replacement, source=source)
 
-    assert observed["first"] == {"TELEGRAM_REACTIONS": "false", "HERMES_BRIDGED_TELEGRAM_REACTIONS": bridged_env_digest("false")}
+    assert observed["first"] == {"DINGTALK_REQUIRE_MENTION": "false", "HERMES_BRIDGED_DINGTALK_REQUIRE_MENTION": bridged_env_digest("false")}
     assert Path(observed["builder_module"]).resolve() == (
         Path(__file__).resolve().parents[2] / "terminal_backends/local.py"
     )

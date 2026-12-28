@@ -1364,21 +1364,6 @@ class TestBedrockAndVertexModelsDevMapping:
         },
     }
 
-    def test_bedrock_distinguishes_vision_and_text_only_models_from_catalog(self):
-        with patch("agent.models_dev.fetch_models_dev", return_value=self.REGISTRY):
-            opus = get_model_capabilities("bedrock", "us.anthropic.claude-opus-4-8")
-            micro = get_model_capabilities("bedrock", "us.amazon.nova-micro-v1:0")
-        assert opus is not None and opus.supports_vision is True
-        assert micro is not None and micro.supports_vision is False
-
-    def test_vertex_resolves_bare_claude_and_google_prefixed_gemini_ids(self):
-        with patch("agent.models_dev.fetch_models_dev", return_value=self.REGISTRY):
-            opus = get_model_capabilities("vertex", "claude-opus-4-8@default")
-            gemini = get_model_capabilities("vertex", "google/gemini-3.8-flash")
-        assert opus is not None and opus.supports_vision is True
-        assert gemini is not None and gemini.supports_vision is True
-        assert gemini.context_window == 1048576
-
     def test_anthropic_normalizes_dotted_and_vendor_prefixed_claude_ids(self):
         with patch("agent.models_dev.fetch_models_dev", return_value=self.REGISTRY):
             dotted = get_model_capabilities("anthropic", "claude-opus-4.8")

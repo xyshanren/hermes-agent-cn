@@ -1409,6 +1409,9 @@
   "model": "anthropic/claude-opus-5.5",
   "off": {
    "extra_body": {
+    "reasoning": {
+     "enabled": false
+    },
     "tags": [
      "product=hermes-agent",
      "client=hermes-client-v<VERSION>"
@@ -1733,6 +1736,12 @@
   "aux_options": {},
   "base_url": "https://openrouter.ai/api/v1",
   "high": {
+   "extra_body": {
+    "reasoning": {
+     "effort": "high",
+     "enabled": true
+    }
+   },
    "max_tokens": 1024,
    "messages": [
     {
@@ -1788,11 +1797,15 @@
      },
      "type": "function"
     }
-   ],
-   "verbosity": "high"
+   ]
   },
   "model": "anthropic/claude-opus-5.5",
   "off": {
+   "extra_body": {
+    "reasoning": {
+     "enabled": false
+    }
+   },
    "max_tokens": 1024,
    "messages": [
     {
@@ -2108,6 +2121,12 @@
   },
   "base_url": "https://openrouter.ai/api/v1",
   "high": {
+   "extra_body": {
+    "reasoning": {
+     "effort": "high",
+     "enabled": true
+    }
+   },
    "max_tokens": 1024,
    "messages": [
     {
@@ -2163,11 +2182,15 @@
      },
      "type": "function"
     }
-   ],
-   "verbosity": "high"
+   ]
   },
   "model": "anthropic/claude-opus-5.5",
   "off": {
+   "extra_body": {
+    "reasoning": {
+     "enabled": false
+    }
+   },
    "max_tokens": 1024,
    "messages": [
     {
@@ -2227,6 +2250,12 @@
   },
   "provider": "openrouter",
   "unset": {
+   "extra_body": {
+    "reasoning": {
+     "effort": "max",
+     "enabled": true
+    }
+   },
    "max_tokens": 1024,
    "messages": [
     {
@@ -2282,8 +2311,7 @@
      },
      "type": "function"
     }
-   ],
-   "verbosity": "max"
+   ]
   }
  },
  "aux:zai": {
@@ -5207,7 +5235,6 @@
     }
    ],
    "model": "deepseek-v4-pro",
-   "reasoning_effort": "high",
    "timeout": 1800.0,
    "tools": [
     {
@@ -5269,7 +5296,6 @@
     }
    ],
    "model": "deepseek-v4-pro",
-   "reasoning_effort": "low",
    "timeout": 1800.0,
    "tools": [
     {
@@ -5331,7 +5357,6 @@
     }
    ],
    "model": "deepseek-v4-pro",
-   "reasoning_effort": "low",
    "timeout": 1800.0,
    "tools": [
     {
@@ -5356,11 +5381,6 @@
   },
   "model": "deepseek-v4-pro",
   "none": {
-   "extra_body": {
-    "thinking": {
-     "type": "enabled"
-    }
-   },
    "extra_headers": {
     "x-opencode-session": "wire-snapshot"
    },
@@ -5422,11 +5442,6 @@
    ]
   },
   "off": {
-   "extra_body": {
-    "thinking": {
-     "type": "disabled"
-    }
-   },
    "extra_headers": {
     "x-opencode-session": "wire-snapshot"
    },
@@ -5489,11 +5504,6 @@
   },
   "provider": "opencode-go",
   "unset": {
-   "extra_body": {
-    "thinking": {
-     "type": "enabled"
-    }
-   },
    "extra_headers": {
     "x-opencode-session": "wire-snapshot"
    },
@@ -5593,7 +5603,6 @@
     }
    ],
    "model": "deepseek-v4-pro",
-   "reasoning_effort": "max",
    "timeout": 1800.0,
    "tools": [
     {
@@ -5659,7 +5668,6 @@
     }
    ],
    "model": "glm-5.2",
-   "reasoning_effort": "high",
    "timeout": 1800.0,
    "tools": [
     {
@@ -5720,7 +5728,6 @@
     }
    ],
    "model": "glm-5.2",
-   "reasoning_effort": "high",
    "timeout": 1800.0,
    "tools": [
     {
@@ -5781,7 +5788,6 @@
     }
    ],
    "model": "glm-5.2",
-   "reasoning_effort": "high",
    "timeout": 1800.0,
    "tools": [
     {
@@ -6024,7 +6030,6 @@
     }
    ],
    "model": "glm-5.2",
-   "reasoning_effort": "max",
    "timeout": 1800.0,
    "tools": [
     {
@@ -6056,7 +6061,6 @@
    "extra_headers": {
     "x-opencode-session": "wire-snapshot"
    },
-   "max_tokens": 131072,
    "messages": [
     {
      "content": "You are a test agent.",
@@ -6118,7 +6122,6 @@
    "extra_headers": {
     "x-opencode-session": "wire-snapshot"
    },
-   "max_tokens": 131072,
    "messages": [
     {
      "content": "You are a test agent.",
@@ -6180,7 +6183,6 @@
    "extra_headers": {
     "x-opencode-session": "wire-snapshot"
    },
-   "max_tokens": 131072,
    "messages": [
     {
      "content": "You are a test agent.",
@@ -6243,7 +6245,6 @@
    "extra_headers": {
     "x-opencode-session": "wire-snapshot"
    },
-   "max_tokens": 131072,
    "messages": [
     {
      "content": "You are a test agent.",
@@ -6305,7 +6306,6 @@
    "extra_headers": {
     "x-opencode-session": "wire-snapshot"
    },
-   "max_tokens": 131072,
    "messages": [
     {
      "content": "You are a test agent.",
@@ -6368,7 +6368,6 @@
    "extra_headers": {
     "x-opencode-session": "wire-snapshot"
    },
-   "max_tokens": 131072,
    "messages": [
     {
      "content": "You are a test agent.",
@@ -6430,7 +6429,6 @@
    "extra_headers": {
     "x-opencode-session": "wire-snapshot"
    },
-   "max_tokens": 131072,
    "messages": [
     {
      "content": "You are a test agent.",
@@ -6531,7 +6529,6 @@
     }
    ],
    "model": "x-preview-f-free",
-   "reasoning_effort": "high",
    "timeout": 1800.0,
    "tools": [
     {
@@ -6592,7 +6589,6 @@
     }
    ],
    "model": "x-preview-f-free",
-   "reasoning_effort": "low",
    "timeout": 1800.0,
    "tools": [
     {
@@ -6653,7 +6649,6 @@
     }
    ],
    "model": "x-preview-f-free",
-   "reasoning_effort": "low",
    "timeout": 1800.0,
    "tools": [
     {
@@ -6896,7 +6891,6 @@
     }
    ],
    "model": "x-preview-f-free",
-   "reasoning_effort": "max",
    "timeout": 1800.0,
    "tools": [
     {
@@ -6931,8 +6925,7 @@
     "reasoning": {
      "effort": "high",
      "enabled": true
-    },
-    "session_id": "wire-snapshot"
+    }
    },
    "max_completion_tokens": 4096,
    "messages": [
@@ -6996,8 +6989,7 @@
     "reasoning": {
      "effort": "low",
      "enabled": true
-    },
-    "session_id": "wire-snapshot"
+    }
    },
    "max_completion_tokens": 4096,
    "messages": [
@@ -7061,8 +7053,7 @@
     "reasoning": {
      "effort": "minimal",
      "enabled": true
-    },
-    "session_id": "wire-snapshot"
+    }
    },
    "max_completion_tokens": 4096,
    "messages": [
@@ -7126,9 +7117,8 @@
    "extra_body": {
     "reasoning": {
      "effort": "none",
-     "enabled": true
-    },
-    "session_id": "wire-snapshot"
+     "enabled": false
+    }
    },
    "max_completion_tokens": 4096,
    "messages": [
@@ -7190,9 +7180,9 @@
   "off": {
    "extra_body": {
     "reasoning": {
+     "effort": "none",
      "enabled": false
-    },
-    "session_id": "wire-snapshot"
+    }
    },
    "max_completion_tokens": 4096,
    "messages": [
@@ -7257,8 +7247,7 @@
     "reasoning": {
      "effort": "medium",
      "enabled": true
-    },
-    "session_id": "wire-snapshot"
+    }
    },
    "max_completion_tokens": 4096,
    "messages": [
@@ -7322,8 +7311,7 @@
     "reasoning": {
      "effort": "xhigh",
      "enabled": true
-    },
-    "session_id": "wire-snapshot"
+    }
    },
    "max_completion_tokens": 4096,
    "messages": [

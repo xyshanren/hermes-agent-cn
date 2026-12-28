@@ -15,7 +15,7 @@ def isolated_bridge(monkeypatch):
     monkeypatch.setattr(env_loader, "_LOADED_DOTENV_KEYS", set())
     monkeypatch.setattr(env_loader, "_MANAGED_DOTENV_KEYS", set())
     monkeypatch.setattr(env_loader, "_DOTENV_PUBLISHED", {})
-    for key in ("TELEGRAM_REACTIONS", bridged_env_marker("TELEGRAM_REACTIONS")):
+    for key in ("DINGTALK_REQUIRE_MENTION", bridged_env_marker("DINGTALK_REQUIRE_MENTION")):
         monkeypatch.setenv(key, "")
         monkeypatch.delenv(key)
 
@@ -24,8 +24,8 @@ def test_lazy_plugin_failure_preserves_configured_value_on_first_and_later_loads
     from gateway import platform_registry as registry_module
     from hermes_cli import plugins
 
-    yaml_env_setter()("TELEGRAM_REACTIONS", "false")
-    (tmp_path / "config.yaml").write_text("telegram:\n  reactions: false\n", encoding="utf-8")
+    yaml_env_setter()("DINGTALK_REQUIRE_MENTION", "false")
+    (tmp_path / "config.yaml").write_text("dingtalk:\n  require_mention: false\n", encoding="utf-8")
     registry = registry_module.PlatformRegistry()
     calls = []
 
@@ -33,31 +33,31 @@ def test_lazy_plugin_failure_preserves_configured_value_on_first_and_later_loads
         calls.append("load")
         raise ImportError("test missing platform dependency")
 
-    registry.register_deferred("telegram", missing_dependency)
+    registry.register_deferred("dingtalk", missing_dependency)
     monkeypatch.setattr(registry_module, "platform_registry", registry)
     monkeypatch.setattr(plugins, "discover_plugins", lambda: None)
     for _ in range(2):
         load_yaml_layer(tmp_path, {})
-        assert os.environ.get("TELEGRAM_REACTIONS") == "false"
-        assert os.environ.get(bridged_env_marker("TELEGRAM_REACTIONS")) == bridged_env_digest("false")
+        assert os.environ.get("DINGTALK_REQUIRE_MENTION") == "false"
+        assert os.environ.get(bridged_env_marker("DINGTALK_REQUIRE_MENTION")) == bridged_env_digest("false")
     assert calls == ["load"]
 
 
-@pytest.mark.parametrize("replacement,expected", [("telegram:\n  reactions: true\n", "true"), ("{}\n", None)])
+@pytest.mark.parametrize("replacement,expected", [("dingtalk:\n  require_mention: true\n", "true"), ("{}\n", None)])
 def test_blank_real_dotenv_does_not_claim_a_later_yaml_bridge_value(tmp_path, replacement, expected):
     from hermes_cli.env_loader import load_hermes_dotenv
 
-    (tmp_path / ".env").write_text("TELEGRAM_REACTIONS=\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("DINGTALK_REQUIRE_MENTION=\n", encoding="utf-8")
     load_hermes_dotenv(hermes_home=tmp_path, load_external_secrets=False)
-    (tmp_path / "config.yaml").write_text("telegram:\n  reactions: false\n", encoding="utf-8")
+    (tmp_path / "config.yaml").write_text("dingtalk:\n  require_mention: false\n", encoding="utf-8")
     load_yaml_layer(tmp_path, {})
-    assert os.environ.get("TELEGRAM_REACTIONS") == "false"
+    assert os.environ.get("DINGTALK_REQUIRE_MENTION") == "false"
     (tmp_path / "config.yaml").write_text(replacement, encoding="utf-8")
 
     load_yaml_layer(tmp_path, {})
 
-    assert os.environ.get("TELEGRAM_REACTIONS") == expected
-    assert os.environ.get(bridged_env_marker("TELEGRAM_REACTIONS")) == bridged_env_digest(expected)
+    assert os.environ.get("DINGTALK_REQUIRE_MENTION") == expected
+    assert os.environ.get(bridged_env_marker("DINGTALK_REQUIRE_MENTION")) == bridged_env_digest(expected)
 
 
 def test_platform_plugin_whose_import_fails_keeps_its_bridged_value(tmp_path, monkeypatch):
@@ -90,19 +90,19 @@ def test_platform_plugin_whose_import_fails_keeps_its_bridged_value(tmp_path, mo
 
 @pytest.mark.platforms("windows")
 def test_lowercase_dotenv_key_is_the_operators_value_on_windows(tmp_path, monkeypatch):
-    """Windows env names are case-insensitive: ``telegram_reactions`` in .env owns TELEGRAM_REACTIONS."""
+    """Windows env names are case-insensitive: ``dingtalk_require_mention`` in .env owns DINGTALK_REQUIRE_MENTION."""
     from hermes_cli.env_loader import load_hermes_dotenv
 
     # inherited from the previous generation's bridge
-    monkeypatch.setenv("TELEGRAM_REACTIONS", "false")
-    monkeypatch.setenv(bridged_env_marker("TELEGRAM_REACTIONS"), bridged_env_digest("false"))
-    (tmp_path / ".env").write_text("telegram_reactions=false\n", encoding="utf-8")
+    monkeypatch.setenv("DINGTALK_REQUIRE_MENTION", "false")
+    monkeypatch.setenv(bridged_env_marker("DINGTALK_REQUIRE_MENTION"), bridged_env_digest("false"))
+    (tmp_path / ".env").write_text("dingtalk_require_mention=false\n", encoding="utf-8")
     load_hermes_dotenv(hermes_home=tmp_path, load_external_secrets=False)
     (tmp_path / "config.yaml").write_text("{}\n", encoding="utf-8")
 
     load_yaml_layer(tmp_path, {})
 
-    assert os.environ.get("TELEGRAM_REACTIONS") == "false"
+    assert os.environ.get("DINGTALK_REQUIRE_MENTION") == "false"
 
 
 def test_a_force_reload_drops_the_failed_load_record(tmp_path, monkeypatch):
@@ -125,13 +125,13 @@ def test_a_force_reload_drops_the_failed_load_record(tmp_path, monkeypatch):
     manager._register_deferred_platform(manifest)
     load_yaml_layer(tmp_path, {})  # the import fails here and is recorded
     # An unrelated setting the bridge wrote earlier, now removed from YAML.
-    monkeypatch.setenv("TELEGRAM_REACTIONS", "false")
-    monkeypatch.setenv(bridged_env_marker("TELEGRAM_REACTIONS"), bridged_env_digest("false"))
+    monkeypatch.setenv("DINGTALK_REQUIRE_MENTION", "false")
+    monkeypatch.setenv(bridged_env_marker("DINGTALK_REQUIRE_MENTION"), bridged_env_digest("false"))
 
     manager.unload()  # force rediscovery's unload-all; the disabled plugin never registers again
     load_yaml_layer(tmp_path, {})
 
-    assert "TELEGRAM_REACTIONS" not in os.environ
+    assert "DINGTALK_REQUIRE_MENTION" not in os.environ
 
 
 def test_another_profiles_reload_keeps_this_profiles_failed_load_record(tmp_path, monkeypatch):
@@ -152,29 +152,29 @@ def test_another_profiles_reload_keeps_this_profiles_failed_load_record(tmp_path
     (tmp_path / "config.yaml").write_text("bridgeprobe:\n  flag: false\n", encoding="utf-8")
     PluginManager()._register_deferred_platform(manifest)
     load_yaml_layer(tmp_path, {})  # this profile's import fails and is recorded
-    monkeypatch.setenv("TELEGRAM_REACTIONS", "false")
-    monkeypatch.setenv(bridged_env_marker("TELEGRAM_REACTIONS"), bridged_env_digest("false"))
+    monkeypatch.setenv("DINGTALK_REQUIRE_MENTION", "false")
+    monkeypatch.setenv(bridged_env_marker("DINGTALK_REQUIRE_MENTION"), bridged_env_digest("false"))
 
     PluginManager(scope_key=str(tmp_path / "sibling")).unload()
     load_yaml_layer(tmp_path, {})
 
-    assert os.environ.get("TELEGRAM_REACTIONS") == "false"  # the failed plugin may still own it
+    assert os.environ.get("DINGTALK_REQUIRE_MENTION") == "false"  # the failed plugin may still own it
 
 
-@pytest.mark.parametrize("yaml_text", ["{}\n", "telegram:\n  proxy_url: 'http://other:3128'\n"])
+@pytest.mark.parametrize("yaml_text", ["{}\n", "dingtalk:\n  require_mention: false\n"])
 def test_a_value_an_external_secret_source_supplies_is_the_operators(tmp_path, monkeypatch, yaml_text):
     """The proxy moved from config.yaml into the vault: neither a YAML removal nor a YAML edit touches it."""
     from hermes_cli import env_loader
 
-    proxy = "http://user:pw@proxy:3128"
-    monkeypatch.setenv("TELEGRAM_PROXY", proxy)
-    monkeypatch.setenv(bridged_env_marker("TELEGRAM_PROXY"), bridged_env_digest(proxy))  # inherited
-    monkeypatch.setitem(env_loader._SECRET_SOURCE_VALUES_BY_HOME, _launch_home_key(), {"TELEGRAM_PROXY": proxy})
+    proxy = "true"
+    monkeypatch.setenv("DINGTALK_REQUIRE_MENTION", proxy)
+    monkeypatch.setenv(bridged_env_marker("DINGTALK_REQUIRE_MENTION"), bridged_env_digest(proxy))  # inherited
+    monkeypatch.setitem(env_loader._SECRET_SOURCE_VALUES_BY_HOME, _launch_home_key(), {"DINGTALK_REQUIRE_MENTION": proxy})
     (tmp_path / "config.yaml").write_text(yaml_text, encoding="utf-8")
 
     load_yaml_layer(tmp_path, {})
 
-    assert os.environ.get("TELEGRAM_PROXY") == proxy
+    assert os.environ.get("DINGTALK_REQUIRE_MENTION") == proxy
 
 
 def _launch_home_key() -> str:
@@ -189,35 +189,35 @@ def test_source_history_the_launch_home_no_longer_owns_does_not_block_a_yaml_edi
     sibling profile's vault supplying the same name, must not freeze the bridge's own leftover."""
     from hermes_cli import env_loader
 
-    proxy = "http://user:pw@proxy:3128"
-    monkeypatch.setenv("TELEGRAM_PROXY", proxy)
-    monkeypatch.setenv(bridged_env_marker("TELEGRAM_PROXY"), bridged_env_digest(proxy))  # inherited
-    monkeypatch.setattr(env_loader, "_SOURCE_SUPPLIED_NAMES", {"TELEGRAM_PROXY"})
+    proxy = "true"
+    monkeypatch.setenv("DINGTALK_REQUIRE_MENTION", proxy)
+    monkeypatch.setenv(bridged_env_marker("DINGTALK_REQUIRE_MENTION"), bridged_env_digest(proxy))  # inherited
+    monkeypatch.setattr(env_loader, "_SOURCE_SUPPLIED_NAMES", {"DINGTALK_REQUIRE_MENTION"})
     if history == "other_profile":
         monkeypatch.setitem(env_loader._SECRET_SOURCE_VALUES_BY_HOME, hermes_home_key(tmp_path / "other"),
-                            {"TELEGRAM_PROXY": proxy})
-    (tmp_path / "config.yaml").write_text("telegram:\n  proxy_url: 'http://other:3128'\n", encoding="utf-8")
+                            {"DINGTALK_REQUIRE_MENTION": proxy})
+    (tmp_path / "config.yaml").write_text("dingtalk:\n  require_mention: false\n", encoding="utf-8")
 
     load_yaml_layer(tmp_path, {})
 
-    assert os.environ.get("TELEGRAM_PROXY") == "http://other:3128"
+    assert os.environ.get("DINGTALK_REQUIRE_MENTION") == "false"
 
 
 def test_a_dotenv_value_equal_to_an_earlier_bridged_one_reaches_child_programs(tmp_path):
-    """Moving TELEGRAM_REACTIONS=false from config.yaml into .env: the operator's value must survive
+    """Moving DINGTALK_REQUIRE_MENTION=false from config.yaml into .env: the operator's value must survive
     the child-env scrub, which drops any value still matching a bridge marker's digest."""
     from gateway.bridged_env import drop_bridge_markers
     from hermes_cli.env_loader import load_hermes_dotenv
 
-    (tmp_path / "config.yaml").write_text("telegram:\n  reactions: false\n", encoding="utf-8")
+    (tmp_path / "config.yaml").write_text("dingtalk:\n  require_mention: false\n", encoding="utf-8")
     load_yaml_layer(tmp_path, {})
-    assert os.environ.get(bridged_env_marker("TELEGRAM_REACTIONS")) == bridged_env_digest("false")
-    (tmp_path / ".env").write_text("TELEGRAM_REACTIONS=false\n", encoding="utf-8")
+    assert os.environ.get(bridged_env_marker("DINGTALK_REQUIRE_MENTION")) == bridged_env_digest("false")
+    (tmp_path / ".env").write_text("DINGTALK_REQUIRE_MENTION=false\n", encoding="utf-8")
     (tmp_path / "config.yaml").write_text("{}\n", encoding="utf-8")
     load_hermes_dotenv(hermes_home=tmp_path, load_external_secrets=False)
     load_yaml_layer(tmp_path, {})
 
-    assert drop_bridge_markers(dict(os.environ)).get("TELEGRAM_REACTIONS") == "false"
+    assert drop_bridge_markers(dict(os.environ)).get("DINGTALK_REQUIRE_MENTION") == "false"
 
 
 def test_a_vault_value_equal_to_an_earlier_bridged_one_reaches_child_programs(tmp_path, monkeypatch):
@@ -236,9 +236,9 @@ def test_a_vault_value_equal_to_an_earlier_bridged_one_reaches_child_programs(tm
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setenv("BWS_ACCESS_TOKEN", "0.test-token")
     monkeypatch.setattr(bw_module, "find_bws", lambda **_kw: Path("/fake/bws"))
-    monkeypatch.setattr(bw_module, "fetch_bitwarden_secrets", lambda **_kw: ({"TELEGRAM_REACTIONS": "false"}, []))
+    monkeypatch.setattr(bw_module, "fetch_bitwarden_secrets", lambda **_kw: ({"DINGTALK_REQUIRE_MENTION": "false"}, []))
     reg_module._reset_registry_for_tests()
-    (tmp_path / "config.yaml").write_text("telegram:\n  reactions: false\n", encoding="utf-8")
+    (tmp_path / "config.yaml").write_text("dingtalk:\n  require_mention: false\n", encoding="utf-8")
     load_yaml_layer(tmp_path, {})
     (tmp_path / "config.yaml").write_text(
         "secrets:\n  bitwarden:\n    enabled: true\n    project_id: p\n    access_token_env: BWS_ACCESS_TOKEN\n",
@@ -246,4 +246,4 @@ def test_a_vault_value_equal_to_an_earlier_bridged_one_reaches_child_programs(tm
     env_loader._apply_external_secret_sources(tmp_path)
     load_yaml_layer(tmp_path, {})
 
-    assert drop_bridge_markers(dict(os.environ)).get("TELEGRAM_REACTIONS") == "false"
+    assert drop_bridge_markers(dict(os.environ)).get("DINGTALK_REQUIRE_MENTION") == "false"

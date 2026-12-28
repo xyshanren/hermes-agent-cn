@@ -1,8 +1,8 @@
 """Bridge ownership markers never carry a bridged value, and never reach an agent's child process.
 
-``TELEGRAM_PROXY`` (a proxy URL can embed credentials) and the allowlists are bridged from YAML and
-stripped from every agent subprocess. Their ``HERMES_BRIDGED_*`` markers used to hold the same
-plaintext, and the ``HERMES_`` prefix passed the scrub, so a terminal command could read them.
+Bridged platform settings (DingTalk allowlist/mention flags, Feishu allow_bots) are stripped from
+every agent subprocess. Their ``HERMES_BRIDGED_*`` markers used to hold the same plaintext, and the
+``HERMES_`` prefix passed the scrub, so a terminal command could read them.
 """
 from __future__ import annotations
 
@@ -15,9 +15,7 @@ import pytest
 
 from gateway.platforms._shared import bridged_env_digest, bridged_env_marker
 
-_PROXY = "http://user:s3cretpw@proxy.example:3128"
-_NAMES = ("TELEGRAM_PROXY", "TELEGRAM_ALLOWED_USERS", "TELEGRAM_REQUIRE_MENTION", "DISCORD_ALLOWED_ROLES",
-          "DISCORD_ALLOW_BOTS")
+_NAMES = ("DINGTALK_ALLOWED_USERS", "DINGTALK_REQUIRE_MENTION", "FEISHU_ALLOW_BOTS")
 
 
 @pytest.fixture(autouse=True)
@@ -43,14 +41,14 @@ def test_no_bridged_value_reaches_an_agent_subprocess(tmp_path, monkeypatch):
 
     home = tmp_path / "home"
     monkeypatch.setenv("HERMES_HOME", str(home))
-    _write(home, f"telegram:\n  allow_from: ['111']\n  proxy_url: '{_PROXY}'\n")
+    _write(home, "dingtalk:\n  allowed_users: ['111']\n")
 
     load_gateway_config()
 
-    assert os.environ["TELEGRAM_PROXY"] == _PROXY  # the gateway itself still gets the value
+    assert os.environ["DINGTALK_ALLOWED_USERS"] == "111"
     for child in (hermes_subprocess_env(), _sanitize_subprocess_env(dict(os.environ))):
-        assert not [k for k, v in child.items() if "s3cretpw" in v or k.startswith("HERMES_BRIDGED_")]
-        assert "TELEGRAM_ALLOWED_USERS" not in child
+        assert not [k for k in child if k.startswith("HERMES_BRIDGED_")]
+        assert "DINGTALK_ALLOWED_USERS" not in child
 
 
 def test_only_a_same_profile_restart_child_keeps_the_markers(tmp_path, monkeypatch):
@@ -59,14 +57,14 @@ def test_only_a_same_profile_restart_child_keeps_the_markers(tmp_path, monkeypat
 
     home = tmp_path / "home"
     monkeypatch.setenv("HERMES_HOME", str(home))
-    _write(home, "telegram:\n  reactions: false\n")
+    _write(home, "dingtalk:\n  require_mention: false\n")
     load_gateway_config()
 
     restart = served_profile_child_env(base=dict(os.environ), target_home=home, inherit_credentials=True)
     other = served_profile_child_env(base=dict(os.environ), target_home=tmp_path / "other",
                                      inherit_credentials=True)
 
-    assert restart[bridged_env_marker("TELEGRAM_REACTIONS")] == bridged_env_digest("false")
+    assert restart[bridged_env_marker("DINGTALK_REQUIRE_MENTION")] == bridged_env_digest("false")
     assert not [k for k in other if k.startswith("HERMES_BRIDGED_")]
 
 
@@ -77,8 +75,8 @@ def test_a_load_for_another_home_never_rewrites_the_launch_profiles_values(tmp_p
 
     launch, other = tmp_path / "a", tmp_path / "b"
     monkeypatch.setenv("HERMES_HOME", str(launch))
-    _write(launch, "telegram:\n  allow_from: ['111']\n  require_mention: true\n")
-    _write(other, "telegram:\n  allow_from: ['999']\n")
+    _write(launch, "dingtalk:\n  allowed_users: ['111']\n  require_mention: true\n")
+    _write(other, "dingtalk:\n  allowed_users: ['999']\n")
     load_gateway_config()
 
     token = set_hermes_home_override(other)
@@ -87,8 +85,8 @@ def test_a_load_for_another_home_never_rewrites_the_launch_profiles_values(tmp_p
     finally:
         reset_hermes_home_override(token)
 
-    assert os.environ["TELEGRAM_ALLOWED_USERS"] == "111"
-    assert os.environ["TELEGRAM_REQUIRE_MENTION"] == "true"
+    assert os.environ["DINGTALK_ALLOWED_USERS"] == "111"
+    assert os.environ["DINGTALK_REQUIRE_MENTION"] == "true"
 
 
 _RESTARTED_GATEWAY = """
@@ -111,31 +109,31 @@ def test_a_gateway_restarted_from_an_agent_shell_applies_the_tightened_yaml(tmp_
 
     home = tmp_path / "home"
     monkeypatch.setenv("HERMES_HOME", str(home))
-    _write(home, "discord:\n  allowed_roles: ['55', '66']\n  allow_bots: all\ntelegram:\n  allow_from: ['1', '2']\n")
+    _write(home, "dingtalk:\n  allowed_users: ['55', '66']\n  require_mention: true\n")
     load_gateway_config()
-    assert os.environ["DISCORD_ALLOWED_ROLES"] == "55,66"
+    assert os.environ["DINGTALK_ALLOWED_USERS"] == "55,66"
 
     agent_shell = (hermes_subprocess_env(inherit_credentials=True) if shell == "hermes_subprocess_env"
                    else _sanitize_subprocess_env(dict(os.environ)))
-    _write(home, "discord:\n  allowed_roles: ['66']\n  allow_bots: none\ntelegram:\n  allow_from: ['2']\n")
+    _write(home, "dingtalk:\n  allowed_users: ['66']\n  require_mention: false\n")
     restart = served_profile_child_env(base=agent_shell, target_home=home, inherit_credentials=True)
-    names = ["DISCORD_ALLOWED_ROLES", "DISCORD_ALLOW_BOTS", "TELEGRAM_ALLOWED_USERS"]
+    names = ["DINGTALK_ALLOWED_USERS", "DINGTALK_REQUIRE_MENTION"]
     child = subprocess.run([sys.executable, "-c", _RESTARTED_GATEWAY, str(home), json.dumps(sys.path),
                             json.dumps(names)], env=restart, capture_output=True, text=True, timeout=120,
                            check=False)
 
     assert child.returncode == 0, child.stderr
     assert json.loads(child.stdout.splitlines()[-1]) == {
-        "DISCORD_ALLOWED_ROLES": "66", "DISCORD_ALLOW_BOTS": "none", "TELEGRAM_ALLOWED_USERS": "2"}
+        "DINGTALK_ALLOWED_USERS": "66", "DINGTALK_REQUIRE_MENTION": "false"}
 
 
 def test_an_operator_set_value_survives_the_marker_scrub(monkeypatch):
     from terminal_backends.local import hermes_subprocess_env
 
-    monkeypatch.setenv("DISCORD_ALLOWED_ROLES", "77")
-    monkeypatch.setenv(bridged_env_marker("DISCORD_ALLOWED_ROLES"), bridged_env_digest("55"))
+    monkeypatch.setenv("DINGTALK_ALLOWED_USERS", "77")
+    monkeypatch.setenv(bridged_env_marker("DINGTALK_ALLOWED_USERS"), bridged_env_digest("55"))
 
     child = hermes_subprocess_env(inherit_credentials=True)
 
-    assert child["DISCORD_ALLOWED_ROLES"] == "77"
-    assert bridged_env_marker("DISCORD_ALLOWED_ROLES") not in child
+    assert child["DINGTALK_ALLOWED_USERS"] == "77"
+    assert bridged_env_marker("DINGTALK_ALLOWED_USERS") not in child

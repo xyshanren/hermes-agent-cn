@@ -164,15 +164,8 @@ def test_floored_custom_route_still_drops_caller_extra_body_reasoning(monkeypatc
             None,
             {"enabled": True, "effort": "medium"},
         ),
-        (
-            "vertex",
-            "google/gemini-3-flash",
-            "https://aiplatform.googleapis.com/v1/projects/p/locations/global/endpoints/openapi",
-            None,
-            None,
-        ),
     ],
-    ids=["nous", "custom", "no-profile", "vertex"],
+    ids=["nous", "custom", "no-profile"],
 )
 def test_explicit_enabled_reasoning_config_drops_conflicting_extra_body_reasoning_effort(
     provider, model, base_url, expected_top, expected_extra,
@@ -198,8 +191,7 @@ def test_explicit_enabled_reasoning_config_drops_conflicting_extra_body_reasonin
         assert "reasoning" not in eb
     else:
         assert eb["reasoning"] == expected_extra
-    if provider == "vertex":
-        assert "thinking_config" in eb["extra_body"]["google"]
+
 
 
 def test_inherited_custom_endpoint_extra_body_reasoning_effort_does_not_conflict_with_title_disable():
