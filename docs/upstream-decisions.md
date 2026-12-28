@@ -763,3 +763,16 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 | ID | 拍板 | what / why | when-to-delete |
 |---|---|---|---|
 | K-86 | **D-08 深裁 deferred（voice/cloud/Nous credits/新增遥测）** | 这些是上游 v1.0.x 的深度功能模块（`speech/voice` 引擎族、`hermes_cli/cloud_agents`、`nous_billing`、`observability/shared_metrics/*`），core 内部互相 import；本批已在入口/菜单/配置默认值层面保持 CN 不启用，未做文件级移除（避免与上游骨架产生下一次 bump 的大冲突面）。若要做文件级裁，建议单独立项一次性完成并同步上游 import 面 | CN 有可用替代服务或明确不再跟随上游这些模块时 |
+
+### 2026-12-28 推送 / WSL / Linux 验证执行记录（K-84 续）
+
+- **推送（用户批准）**：`cn` `635dc0210d9..13cddfb0450`（含 merge 与后续修复），tags `v1.1.0+cn.1`、`cn-pre-v1.1.0-bump` 已推。
+- **WSL 真机（`/root/hermes-agent-cn`）**：`~/hermes-update.sh` 两次（`bf38bca9` → `85938099` → `5c3b76cb` → …），`pm install` 正常，gateway `active`/`NRestarts=0`/`Result=success`、`/health` 200（version 1.1.0）、`0.0.0.0:8642` listening、boot 日志 0 Traceback/0 `Could not import tool module`/0 `refusing to start`；`hermes --version` 显示 `v1.1.0+cn.1 (2026.12.24)`。首轮曾见 `TypeError: get_custom_provider_extra_headers() got unexpected keyword 'provider_name'`，根因=CN `hermes_cli/config.py` 保留 6 个旧副本**遮蔽** `config_providers` 新实现，已删副本并补回归测试 `test_config_reexports_the_providers_signature`（AIMC custom 路由恢复）。
+- **`scripts/check --full`（WSL/Linux）**：25 项 **ok**（含 ty 1.4.0 安装后）。修复过程：去掉 `gateway/platform_registry.py` 的 merge 残留（CN 0.5 前瞻块 + 重复 `registered_trait`）、补 `tools.yuanbao_tools` 到 `_TOOL_MODULES`、CN 平台代码旧 shim（`tools.url_safety`→`utils.url_safety`、`tools.clarify_gateway`→`approval.clarify_gateway`）、协议哈希/S602/XML 的 ruff 例外、`scripts/neohorse_replay_eval.py` 入 state.db allowlist、AGENTS.md 限字（root 11,878/chain ≤30,600）。
+- **`prompt_surface` 快照**：Linux `render` 成功（9 surfaces），快照已提交（`d4d1284cf5`）。
+- **全量测试（WSL，8 workers）**：`8,983 files / 102,160 passed / 2,054 failed / 444 errors / 612 files`（19 collection errors，约 2h17m）。修复后对失败子集二次重跑（444 files）：`8,053 passed / 1,293 failed / 436 files`。**残余失败归因**：① 环境基线——WSL 以 root 跑、PM test venv 位于 `/root/.hermes/installs` 使 `home_io_guard` 误报（~120 例），另有 `/dev/null` 间歇缺失导致的 pytest capture / git `GIT_CONFIG_GLOBAL=/dev/null` 抖动；② 被裁域上游测试残留（`cron_providers.chronos` / `web.xai` / `platforms.discord|telegram` / `image_gen` / `docker/stage2` / `bootstrap-installer` workflows）——已裁 33+35+5+20 个文件，仍有混合文件内的用例参数未清；③ CN 适配缺口（`provider_wire_snapshot` 需按上游 ritual 重生成、`web_server_messaging_profiles` 的 whatsapp 路由、`gateway/test_config` 的 discord 用例、`thinking_toggle_parity` 的 cut provider 参数、`test_update_target_identity` 的 home_io 误报等）；④ 真实合并缺口已修：`sessions_cmd` 局部 `t` 导入导致 UnboundLocal、`update_cmd`/`ladder_notice` 缺 `t` 导入、`run_busy` 缺 `turn_setup_io` 导入、`messaging` 缺 `get_hermes_home` 导入、`_stop_hint` 重复定义、`tools.registry` 引已裁 `discord_tool`。
+- **结论**：merge/运行态/静态检查/快照均已达发布条件；全量套件**未清零**，残余以环境与被裁域测试为主，登记为 **K-87 全量套件清零专项**（推荐下次开工先修 WSL 测试环境布局/守卫，再按域批量清测试参数，最后做一枚全量绿基线）。
+
+| ID | 拍板 | what / why | when-to-delete |
+|---|---|---|---|
+| K-87 | **全量测试清零专项（后续）** | 全量 102k 用例在 WSL root+home 布局下仍有 436 文件/1,293 例失败，环境（home_io guard、/dev/null、git config）与被裁域测试参数占主导；不清零不阻塞本轮发布（运行态/静态检查/冒烟全绿），但需专项收口避免下次 bump 混淆 | 专项完成、全量套件在标准环境 exit 0 后 |
