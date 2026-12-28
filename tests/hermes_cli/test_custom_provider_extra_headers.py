@@ -23,6 +23,20 @@ def test_normalize_extra_headers_stringifies_and_drops_none():
     }
 
 
+def test_config_reexports_the_providers_signature():
+    """``hermes_cli.config`` must not shadow ``config_providers``' implementation.
+
+    The config module is a back-compat facade: a second local ``def`` (as v0.23.5 kept) drops the
+    newer ``provider_name`` keyword, so a caller passing it dies with TypeError at runtime (the
+    v1.1.0 bump surfaced exactly that on an AIMC custom route).
+    """
+    from hermes_cli import config as config_mod
+    from hermes_cli import config_providers as providers_mod
+
+    assert config_mod.get_custom_provider_extra_headers is providers_mod.get_custom_provider_extra_headers
+    assert config_mod.get_compatible_custom_providers is providers_mod.get_compatible_custom_providers
+
+
 def test_normalize_entry_keeps_extra_headers():
     normalized = _normalize_custom_provider_entry(
         {

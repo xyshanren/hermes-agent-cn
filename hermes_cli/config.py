@@ -1165,72 +1165,6 @@ def _custom_provider_entry_to_provider_config(
     return provider_entry
 
 
-def providers_dict_to_custom_providers(providers_dict: Any) -> list[dict[str, Any]]:
-    """Normalize ``providers`` config entries into the legacy custom-provider shape."""
-    if not isinstance(providers_dict, dict):
-        return []
-
-    custom_providers: list[dict[str, Any]] = []
-    for key, entry in providers_dict.items():
-        if isinstance(entry, dict) and not is_provider_enabled(entry):
-            continue
-        normalized = _normalize_custom_provider_entry(entry, provider_key=str(key))
-        if normalized is not None:
-            custom_providers.append(normalized)
-
-    return custom_providers
-
-
-def get_compatible_custom_providers(
-    config: Optional[dict[str, Any]] = None,
-) -> list[dict[str, Any]]:
-    """Return a deduplicated custom-provider view across legacy and v12+ config.
-
-    ``custom_providers`` remains the on-disk legacy format, while ``providers``
-    is the newer keyed schema.  Runtime and picker flows still need a single
-    list-shaped view, but we should not materialise that compatibility layer
-    back into config.yaml because it duplicates entries in UIs.
-    """
-    if config is None:
-        config = load_config()
-
-    compatible: list[dict[str, Any]] = []
-    seen_provider_keys: set = set()
-    seen_name_url_pairs: set = set()
-
-    def _append_if_new(entry: Optional[dict[str, Any]]) -> None:
-        if entry is None:
-            return
-        provider_key = str(entry.get("provider_key", "") or "").strip().lower()
-        name = str(entry.get("name", "") or "").strip().lower()
-        base_url = str(entry.get("base_url", "") or "").strip().rstrip("/").lower()
-        model = str(entry.get("model", "") or "").strip().lower()
-        pair = (name, base_url, model)
-
-        if provider_key and provider_key in seen_provider_keys:
-            return
-        if name and base_url and pair in seen_name_url_pairs:
-            return
-
-        compatible.append(entry)
-        if provider_key:
-            seen_provider_keys.add(provider_key)
-        if name and base_url:
-            seen_name_url_pairs.add(pair)
-
-    custom_providers = config.get("custom_providers")
-    if custom_providers is not None:
-        if not isinstance(custom_providers, list):
-            return []
-        for entry in custom_providers:
-            _append_if_new(_normalize_custom_provider_entry(entry))
-
-    for entry in providers_dict_to_custom_providers(config.get("providers")):
-        _append_if_new(entry)
-
-    return compatible
-
-
 def _coerce_ssl_verify(value: Any) -> Optional[bool]:
     if value is None:
         return None
@@ -1243,52 +1177,6 @@ def _coerce_ssl_verify(value: Any) -> Optional[bool]:
         if lowered in {"true", "1", "yes", "on"}:
             return True
     return None
-
-
-def get_custom_provider_tls_settings(
-    base_url: str,
-    custom_providers: Optional[list[dict[str, Any]]] = None,
-    config: Optional[dict[str, Any]] = None,
-) -> dict[str, Any]:
-    """Return TLS settings from a matching ``custom_providers`` / ``providers`` entry."""
-    if custom_providers is None:
-        try:
-            custom_providers = get_compatible_custom_providers(config)
-        except Exception:
-            custom_providers = []
-    if not base_url or not isinstance(custom_providers, list):
-        return {}
-
-    target_url = normalize_route_base_url(base_url)
-    for entry in custom_providers:
-        if not isinstance(entry, dict):
-            continue
-        entry_url = normalize_route_base_url(entry.get("base_url"))
-        if not entry_url or entry_url != target_url:
-            continue
-        out: dict[str, Any] = {}
-        ca = entry.get("ssl_ca_cert")
-        if isinstance(ca, str) and ca.strip():
-            out["ssl_ca_cert"] = ca.strip()
-        verify = _coerce_ssl_verify(entry.get("ssl_verify"))
-        if verify is not None:
-            out["ssl_verify"] = verify
-        return out
-    return {}
-
-
-def apply_custom_provider_tls_to_client_kwargs(
-    client_kwargs: dict[str, Any],
-    base_url: str,
-    custom_providers: Optional[list[dict[str, Any]]] = None,
-    config: Optional[dict[str, Any]] = None,
-) -> None:
-    """Attach per-provider TLS knobs to OpenAI client kwargs when matched."""
-    tls = get_custom_provider_tls_settings(base_url, custom_providers, config)
-    if tls.get("ssl_ca_cert"):
-        client_kwargs["ssl_ca_cert"] = tls["ssl_ca_cert"]
-    if "ssl_verify" in tls:
-        client_kwargs["ssl_verify"] = tls["ssl_verify"]
 
 
 def normalize_extra_headers(extra_headers: Any) -> dict[str, str]:
@@ -1306,65 +1194,6 @@ def normalize_extra_headers(extra_headers: Any) -> dict[str, str]:
     if not isinstance(extra_headers, dict) or not extra_headers:
         return {}
     return {str(k): str(v) for k, v in extra_headers.items() if v is not None}
-
-
-def get_custom_provider_extra_headers(
-    base_url: str,
-    custom_providers: Optional[list[dict[str, Any]]] = None,
-    config: Optional[dict[str, Any]] = None,
-) -> dict[str, str]:
-    """Return ``extra_headers`` from a matching ``providers`` / ``custom_providers`` entry.
-
-    Matches the entry whose normalized route identity equals *base_url*,
-    mirroring :func:`get_custom_provider_tls_settings`, and returns its
-    ``extra_headers`` dict, or ``{}`` when no entry matches or declares none.
-
-    SECURITY: header values routinely carry credentials (Cloudflare Access
-    service tokens, proxy auth, custom bearer schemes). Callers must never
-    log the returned values.
-    """
-    if custom_providers is None:
-        try:
-            custom_providers = get_compatible_custom_providers(config)
-        except Exception:
-            custom_providers = []
-    if not base_url or not isinstance(custom_providers, list):
-        return {}
-
-    target_url = normalize_route_base_url(base_url)
-    for entry in custom_providers:
-        if not isinstance(entry, dict):
-            continue
-        entry_url = normalize_route_base_url(entry.get("base_url"))
-        if not entry_url or entry_url != target_url:
-            continue
-        headers = normalize_extra_headers(entry.get("extra_headers"))
-        if headers:
-            return headers
-    return {}
-
-
-def apply_custom_provider_extra_headers_to_client_kwargs(
-    client_kwargs: dict[str, Any],
-    base_url: str,
-    custom_providers: Optional[list[dict[str, Any]]] = None,
-    config: Optional[dict[str, Any]] = None,
-) -> None:
-    """Merge per-provider ``extra_headers`` onto OpenAI client ``default_headers``.
-
-    Provider-specific headers win over provider/SDK defaults already present in
-    ``client_kwargs`` — they are the most specific configuration level. No-op
-    when the base_url matches no ``providers`` / ``custom_providers`` entry or
-    the entry declares no headers.
-
-    SECURITY: values may carry credentials — never log them.
-    """
-    extra_headers = get_custom_provider_extra_headers(base_url, custom_providers, config)
-    if not extra_headers:
-        return
-    merged = dict(client_kwargs.get("default_headers") or {})
-    merged.update(extra_headers)
-    client_kwargs["default_headers"] = merged
 
 
 def get_custom_provider_context_length(
