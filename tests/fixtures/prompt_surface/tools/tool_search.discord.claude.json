@@ -1,0 +1,23 @@
+{
+  "description": "Search 7 additional tools that are loaded on demand. Send one keyword query per capability you need; returns matching tool names and descriptions. Then `tool_describe` loads schemas and `tool_call` invokes. Tools already in your tool list need no search.\n\nEvery tool listed below exists: never call it unavailable, and go straight to `tool_describe` when you see the exact name.\n\nDeferred tool catalog (call schemas via `tool_describe`, invoke via `tool_call`):\nqq tools (7):\n- qq_group_history\n- qq_napcat_api\n- qq_send_file\n- qq_send_forward\n- qq_send_image\n- qq_send_video\n- qq_send_voice",
+  "name": "tool_search",
+  "parameters": {
+    "properties": {
+      "limit": {
+        "description": "Max matches per query (default 5).",
+        "type": "integer"
+      },
+      "queries": {
+        "description": "One query per capability. App or server name if you know it, plus action and object. Extra words are fine.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "queries"
+    ],
+    "type": "object"
+  }
+}
