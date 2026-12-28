@@ -61,9 +61,6 @@ class TestBuildSessionContextPrompt:
         per-turn into the user message instead — the cached block only carries
         a static pointer.
         """
-        from unittest.mock import patch
-        import gateway.session as _gs
-
         config = GatewayConfig(
             platforms={
                 Platform.DISCORD: PlatformConfig(enabled=True, token="fake-d...oken"),
@@ -83,12 +80,12 @@ class TestBuildSessionContextPrompt:
             ctx = build_session_context(source, config)
             return build_session_context_prompt(ctx)
 
-        # Force the Discord IDs block on (it only emits when discord tools load).
-        with patch.object(_gs, "_discord_tools_loaded", return_value=True):
-            # Snowflake-length ids: short ones like "1001" collide with the
-            # runner's uid-keyed scratch path that the prompt embeds.
-            ids = ("1286745390127748101", "1286745390127748202", "1286745390127748303")
-            p1, p2, p3 = (_prompt_for(i) for i in ids)
+        # Snowflake-length ids: short ones like "1001" collide with the
+        # runner's uid-keyed scratch path that the prompt embeds. CN cut the
+        # Discord platform/tool bridge, so no ids block is emitted here; the
+        # stability contract is unchanged.
+        ids = ("1286745390127748101", "1286745390127748202", "1286745390127748303")
+        p1, p2, p3 = (_prompt_for(i) for i in ids)
 
         assert p1 == p2 == p3, "system prompt must be stable across message_id"
         assert not any(i in p1 for i in ids)

@@ -103,11 +103,11 @@ def test_an_install_made_with_allow_removed_keeps_loading(hermes_home):
 
 
 def test_bundled_providers_are_not_checked(hermes_home):
-    _recall(hermes_home, "anthropic", "openrouter")
+    _recall(hermes_home, "deepseek", "zai")
     import providers
 
-    assert providers.get_provider_profile("anthropic") is not None
-    assert providers.get_provider_profile("openrouter") is not None
+    assert providers.get_provider_profile("deepseek") is not None
+    assert providers.get_provider_profile("zai") is not None
 
 
 @pytest.mark.platforms("any")  # the host is a child process: its env/home resolution is per-OS

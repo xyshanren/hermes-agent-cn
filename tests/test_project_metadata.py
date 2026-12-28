@@ -71,29 +71,19 @@ def test_direct_overrides_preserve_the_declared_exact_version():
 
 
 def test_matrix_extra_not_in_all():
-    """The [matrix] extra pulls `mautrix[encryption]` -> `python-olm`,
-    which has Linux-only wheels and no native build path on Windows or
-    modern macOS (archived libolm, C++ errors with Clang 21+).
+    """CN cut the matrix platform, so its optional dependency closure is gone too.
 
-    With matrix in [all], `uv sync --locked` on Windows tried to build
-    python-olm from sdist and failed on `make`. As of 2026-05-12 the
-    [matrix] extra is excluded from [all] entirely and installs on first
-    use (pm.ensure_import("matrix")), where the user is expected to have
-    a toolchain.
+    Upstream keeps a Linux-only [matrix] extra out of [all]; the CN tree removed both the
+    platform adapter and the extra (2026 subtraction batches). Guard that the extra does not
+    come back through a bump without the adapter.
     """
     optional_dependencies = _load_optional_dependencies()
 
-    assert "matrix" in optional_dependencies, "[matrix] extra must still exist for `uv sync --extra matrix`"
-    # Must NOT appear in [all] in any form — neither unconditional nor
-    # platform-gated. Lazy-install handles it.
-    matrix_in_all = [
-        dep for dep in optional_dependencies["all"]
-        if "matrix" in dep
-    ]
-    assert not matrix_in_all, (
-        "matrix must not appear in [all] — it installs on first use via "
-        f"pm.ensure_import('matrix'). Found: {matrix_in_all}"
+    assert "matrix" not in optional_dependencies, (
+        "matrix platform is cut in CN; [matrix] extra must not be reintroduced"
     )
+    matrix_in_all = [dep for dep in optional_dependencies.get("all", []) if "matrix" in dep]
+    assert not matrix_in_all, matrix_in_all
 
 
 def test_lazy_installable_extras_excluded_from_all():

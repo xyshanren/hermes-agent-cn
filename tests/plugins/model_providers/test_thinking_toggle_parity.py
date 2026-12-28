@@ -17,7 +17,7 @@ REASONING_MATRIX = (
 
 @pytest.mark.parametrize("reasoning_config", REASONING_MATRIX, ids=str)
 def test_thinking_toggle_and_effort_never_both_on_moonshot_wire(reasoning_config):
-    for provider, model in (("kimi-coding", "kimi-k3"), ("opencode-go", "kimi-k2.6"), ("opencode-go", "deepseek-v4-pro")):
+    for provider, model in (("kimi-coding", "kimi-k3"),):
         extra_body, top_level = get_provider_profile(provider).build_api_kwargs_extras(
             reasoning_config=reasoning_config, model=model
         )
@@ -32,15 +32,3 @@ def test_thinking_toggle_and_effort_never_both_on_moonshot_wire(reasoning_config
     assert top_level.get("reasoning_effort", DEEPSEEK_V4_EFFORTS[0]) in DEEPSEEK_V4_EFFORTS
     if isinstance(reasoning_config, dict) and reasoning_config.get("enabled") is False:
         assert (extra_body, top_level) == ({"thinking": {"type": "disabled"}}, {})
-
-
-@pytest.mark.parametrize("reasoning_config", REASONING_MATRIX, ids=str)
-def test_ox_alpha_translation_on_zen(reasoning_config):
-    extra_body, top_level = get_provider_profile("opencode-zen").build_api_kwargs_extras(
-        reasoning_config=reasoning_config, model="x-preview-f-free"
-    )
-    # Ox Alpha's wire carries reasoning_effort at top level — never the thinking
-    # toggle — and every emitted effort is inside the wire vocabulary.
-    assert "thinking" not in extra_body
-    effort = top_level.get("reasoning_effort")
-    assert effort in (None, "low", "high", "max"), (reasoning_config, effort)

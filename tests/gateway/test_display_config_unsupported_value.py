@@ -1,7 +1,7 @@
 """#142368: an unsupported ``display.tool_progress`` value must not fail open into the noisiest mode.
 
 ``_norm_tristate`` answered every unrecognised string with its *on* choice, so an attempted
-``errors`` mode flipped Telegram's quiet ``off`` default to ``all`` — and reported the value as
+``errors`` mode flipped weixin's quiet ``off`` default to ``all`` — and reported the value as
 ``explicit=True``, which also suppressed the platform tier it was meant to inherit. Both surfaces
 that share the normaliser are covered here: ``tool_progress`` and ``live_status``.
 """
@@ -13,7 +13,7 @@ import logging
 import pytest
 
 
-def _resolve(display: dict, platform: str = "telegram", env: str | None = None) -> tuple[str, bool]:
+def _resolve(display: dict, platform: str = "weixin", env: str | None = None) -> tuple[str, bool]:
     from gateway.display_config import resolve_tool_progress
 
     return resolve_tool_progress({"display": display}, platform, env)
@@ -21,7 +21,7 @@ def _resolve(display: dict, platform: str = "telegram", env: str | None = None) 
 
 @pytest.fixture(autouse=True)
 def _plugin_platform_tiers():
-    """Telegram/Slack defaults ship on their ``PlatformEntry``; the resolver reads the registry."""
+    """weixin/Slack defaults ship on their ``PlatformEntry``; the resolver reads the registry."""
     from hermes_cli.plugins import discover_plugins
 
     discover_plugins()
@@ -43,11 +43,11 @@ def _fresh_warning_memory():
 
 class TestUnsupportedToolProgress:
     def test_global_typo_keeps_the_quiet_platform_default(self):
-        """Telegram's tier override is ``off``; a typo must not turn it into ``all``."""
+        """weixin's tier override is ``off``; a typo must not turn it into ``all``."""
         assert _resolve({"tool_progress": "errors"}) == ("off", False)
 
     def test_platform_typo_keeps_the_quiet_platform_default(self):
-        assert _resolve({"platforms": {"telegram": {"tool_progress": "errors"}}}) == ("off", False)
+        assert _resolve({"platforms": {"weixin": {"tool_progress": "errors"}}}) == ("off", False)
 
     def test_typo_is_not_reported_as_an_explicit_choice(self):
         assert _resolve({"tool_progress": "errors"}, platform="api_server") == ("all", False)
@@ -56,7 +56,7 @@ class TestUnsupportedToolProgress:
         assert _resolve({}, platform="api_server", env="errors") == ("all", False)
 
     def test_invalid_platform_value_falls_through_to_a_valid_global_one(self):
-        display = {"tool_progress": "new", "platforms": {"telegram": {"tool_progress": "erors"}}}
+        display = {"tool_progress": "new", "platforms": {"weixin": {"tool_progress": "erors"}}}
         assert _resolve(display) == ("new", True)
 
     def test_the_invalid_value_is_named_once_in_the_log(self, caplog):
@@ -65,7 +65,7 @@ class TestUnsupportedToolProgress:
                 _resolve({"tool_progress": "errors"})
         named = [r.getMessage() for r in caplog.records if "errors" in r.getMessage()]
         assert len(named) == 1
-        assert "tool_progress" in named[0] and "telegram" in named[0]
+        assert "tool_progress" in named[0] and "weixin" in named[0]
 
 
 @pytest.mark.parametrize(

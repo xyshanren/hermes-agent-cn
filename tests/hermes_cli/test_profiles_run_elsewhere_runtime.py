@@ -124,33 +124,6 @@ def test_gateway_ticker_does_not_tick_its_marked_launch_profile(root, monkeypatc
     assert ticked == [ops]  # marked: no further tick
 
 
-def test_external_provider_fallback_ticker_does_not_tick_a_marked_profile(root, monkeypatch):
-    """Chronos hands this process's fires to the built-in single-store ticker after NAS rejects its
-    identity; that ticker gets no ``profile_homes`` and no ``profile_gate``."""
-    from plugins.cron_providers.chronos import ChronosCronScheduler
-
-    ops = root / "profiles" / "ops"
-    monkeypatch.setenv("HERMES_HOME", str(ops))
-    ticked = _record_ticks(monkeypatch)
-
-    def fall_back():
-        provider = ChronosCronScheduler()
-        provider._stop_event = _OneCycle()
-        provider._ticker_kwargs = {"adapters": None, "loop": None, "interval": 60}
-        provider._note_identity_rejected()
-        for thread in threading.enumerate():
-            if thread.name == "cron-scheduler-chronos-fallback":
-                thread.join(timeout=60)
-                assert not thread.is_alive()
-
-    fall_back()
-    assert ticked == [ops]  # unmarked: the fallback ticks the process's own store
-
-    pre.mark_profile_run_elsewhere("ops", PLUGIN, root=root)
-    fall_back()
-    assert ticked == [ops]  # marked: no further tick
-
-
 def test_an_inbound_fire_is_not_claimed_for_a_marked_profile(root, monkeypatch):
     """An external provider's fire webhook (and the misfire sweep) claims through ``claim_fire``."""
     from cron.scheduler_provider import InProcessCronScheduler

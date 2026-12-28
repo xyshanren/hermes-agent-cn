@@ -25,6 +25,7 @@ _EXPR_RE = re.compile(r"\$\{\{\s*([^}]+?)\s*\}\}")
 # (the aggregator job running the budget check itself, plus heavy conditional/release E2E lanes).
 EXEMPT_CI_JOBS: tuple[str, ...] = (
     "All required checks pass (v2)",
+    "e2e",  # CN runs one unsliced e2e lane (tests.yml job id; upstream uses matrix names)
     "e2e (*/*)",
     "e2e-upgrade-plan",
     "e2e-upgrade (*)",

@@ -149,7 +149,7 @@ def test_evictable_cache_pairs_never_include_credential_or_protected_stores():
 def test_migrated_facades_match_home_layout_and_honor_hermes_constants_monkeypatch(tmp_path, monkeypatch):
     """Migrated facades stay in lockstep with HomeLayout and honor call-time monkeypatches."""
     import hermes_constants
-    from hermes_cli import config as cfg, config_backups, web_server_messaging
+    from hermes_cli import config as cfg, config_backups
     from hermes_cli.web_routers.files import _chat_image_dir
 
     home = tmp_path / "home"
@@ -161,7 +161,6 @@ def test_migrated_facades_match_home_layout_and_honor_hermes_constants_monkeypat
     assert cfg.get_env_path() == layout.env_file
     assert config_backups.backups_dir(layout.config_file) == layout.config_backups_dir
     assert _chat_image_dir(home) == layout.image_cache_dir
-    assert web_server_messaging._whatsapp_session_path() == layout.whatsapp_session_dir
 
     # Call-time lookup ensures patching hermes_constants.get_default_hermes_root takes effect.
     alt_root = tmp_path / "alt-root"

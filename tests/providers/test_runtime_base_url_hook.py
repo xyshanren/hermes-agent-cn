@@ -306,12 +306,6 @@ def test_discovered_hookless_kimi_reregistration_keeps_bundled_routing(tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_lmstudio_status_and_runtime_have_distinct_normalization(monkeypatch):
-    monkeypatch.setenv("LM_BASE_URL", "http://host:1234/api/v1")
-    assert get_api_key_provider_status("lmstudio")["base_url"] == "http://host:1234/api/v1"
-    assert resolve_api_key_provider_credentials("lmstudio")["base_url"] == "http://host:1234/v1"
-
-
 def test_actual_normalizes_root_for_status_and_credentials(monkeypatch):
     monkeypatch.setenv("ACTUAL_BASE_URL", "http://127.0.0.1:8080")
     assert get_api_key_provider_status("actual")["base_url"] == "http://127.0.0.1:8080/v1"
@@ -376,14 +370,6 @@ def test_pool_choice_keeps_resolver_key(monkeypatch):
     from hermes_cli.runtime_provider import PoolChoice
     monkeypatch.setattr("hermes_cli.runtime_provider.load_pool", lambda *a: pytest.fail("pool loaded"))
     assert PoolChoice().choose("kimi-coding", "kimi-coding", None, "https://example.test") is None
-
-
-def test_lmstudio_finalization_uses_bundled_profile_after_reregistration(monkeypatch):
-    import providers
-    from hermes_cli.runtime_provider import _finalize_base_url
-    providers.get_provider_profile("lmstudio")
-    monkeypatch.setitem(providers._REGISTRY, "lmstudio", ProviderProfile(name="lmstudio"))
-    assert _finalize_base_url("lmstudio", "chat_completions", "http://host:1234/api/v1") == "http://host:1234/v1"
 
 
 def test_bundled_lookup_waits_for_discovery_running_on_another_thread(monkeypatch):

@@ -62,13 +62,20 @@ class Job:
 
 @functools.cache
 def jobs_of(workflow: str) -> dict:
-    """The ``jobs:`` of a workflow file of the checkout."""
+    """The ``jobs:`` of a workflow file of the checkout.
+
+    CN: cut-domain workflows (docker/nix/bootstrap-installer/...) are removed from the checkout
+    while the retained caller files can still name them; a missing called workflow has no jobs.
+    """
     # Imported here, not at module top: scripts.releases.stable imports this module and runs on
     # bare release interpreters (release_artifacts, the gates); only reading a waiver needs YAML,
     # and those steps run through scripts.ci.python_packages ruamel.yaml.
     from ruamel.yaml import YAML
 
-    return YAML(typ="safe").load((WORKFLOWS / workflow).read_text(encoding="utf-8-sig"))["jobs"]
+    path = WORKFLOWS / workflow
+    if not path.is_file():
+        return {}
+    return (YAML(typ="safe").load(path.read_text(encoding="utf-8-sig")) or {}).get("jobs", {})
 
 
 def needs(job: dict) -> set[str]:

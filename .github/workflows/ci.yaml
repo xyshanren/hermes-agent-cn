@@ -276,17 +276,6 @@ jobs:
     with:
       commit: ${{ inputs.commit }}
 
-  bootstrap-installer:
-    name: Bootstrap installer
-    needs: detect
-    # The bootstrap-installer path: install.sh, the pin fragments it embeds,
-    # and the version stamp it ships. The PowerShell installer's native tests
-    # are platforms("windows") pytest files and run in tests-os.
-    if: needs.detect.outputs.bootstrap == 'true'
-    uses: ./.github/workflows/bootstrap-installer.yml
-    with:
-      commit: ${{ inputs.commit }}
-
   e2e-desktop-core:
     name: Desktop core E2E
     needs: detect
@@ -398,7 +387,6 @@ jobs:
       - rust-tests
       - remote-backends
       - catalog-tests
-      - bootstrap-installer
       - e2e-desktop-core
       - e2e-desktop-update
       - docs-site

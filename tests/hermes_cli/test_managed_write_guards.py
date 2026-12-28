@@ -338,51 +338,17 @@ def test_custom_endpoint_delete_refuses_managed_install(managed, _isolate_hermes
 def test_messaging_platform_save_refuses_managed_install(managed, _isolate_hermes_home):
     client = _client()
     _assert_managed_refusal(client.put(
-        "/api/messaging/platforms/telegram", json={"enabled": True}))
+        "/api/messaging/platforms/feishu", json={"enabled": True}))
 
 
 def test_messaging_platform_env_refuses_administrator_pinned_key(
     monkeypatch, tmp_path, _isolate_hermes_home
 ):
     client = _client()
-    key = "TELEGRAM_ALLOWED_USERS"
+    key = "FEISHU_APP_ID"
     _pin_managed_env(tmp_path, monkeypatch, key)
 
     response = client.put(
-        "/api/messaging/platforms/telegram", json={"clear_env": [key]})
+        "/api/messaging/platforms/feishu", json={"clear_env": [key]})
     assert response.status_code == 409, response.text
     assert key in response.json()["detail"]
-
-
-def test_whatsapp_onboarding_apply_refuses_managed_install(
-    monkeypatch, managed, _isolate_hermes_home
-):
-    from types import SimpleNamespace
-
-    from hermes_cli.web_routers import messaging
-
-    async def _flush(_pairing_id):
-        return None
-
-    monkeypatch.setattr(messaging, "_wait_whatsapp_pairing_flush", _flush)
-    monkeypatch.setattr(messaging, "_whatsapp_record_or_404", lambda _pairing_id: SimpleNamespace(
-        status="connected", mode="bot", allowed_users="", account_phone="15550001",
-        account_id="15550001", profile=None, proc=None))
-    client = _client()
-    _assert_managed_refusal(client.post(
-        "/api/messaging/whatsapp/onboarding/pair-1/apply", json={}))
-
-
-def test_telegram_onboarding_apply_refuses_managed_install(
-    monkeypatch, managed, _isolate_hermes_home
-):
-    from types import SimpleNamespace
-
-    from hermes_cli.web_routers import messaging
-
-    monkeypatch.setattr(messaging, "_telegram_record_or_404", lambda _pairing_id: SimpleNamespace(
-        bot_token="123456:ABCDEF", bot_username="demo_bot", proc=None))
-    client = _client()
-    _assert_managed_refusal(client.post(
-        "/api/messaging/telegram/onboarding/pair-1/apply",
-        json={"allowed_user_ids": ["123456789"]}))

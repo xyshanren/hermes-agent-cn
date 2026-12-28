@@ -67,7 +67,7 @@ def test_other_plugins_in_the_flat_directory_are_left_to_the_plugin_manager(herm
     from providers import get_provider_profile, list_providers
 
     assert not [p for p in list_providers() if p.name in ("other-standalone", "manifestless", "broken-manifest")]
-    assert get_provider_profile("openrouter") is not None  # bundled set still intact
+    assert get_provider_profile("deepseek") is not None  # bundled set still intact
 
 
 @pytest.mark.parametrize("manifest", [
@@ -114,7 +114,7 @@ def test_disabled_plugins_are_never_imported_or_registered(hermes_home):
     assert get_provider_profile("installed-acp-alias") is None  # alias registration never happened
     assert get_provider_profile("nested-acp") is None
     assert not [m for m in sys.modules if "installed_acp" in m or "nested_acp" in m]  # no import side effects
-    assert get_provider_profile("openrouter") is not None  # bundled set unaffected
+    assert get_provider_profile("deepseek") is not None  # bundled set unaffected
     assert get_provider_profile("kept-acp").base_url == "acp://kept-acp"
 
 

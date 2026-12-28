@@ -52,22 +52,6 @@ def test_gpt61_sol_takes_astra_ladder_without_astra_gating():
     assert "none" in codex_supported_efforts("gpt-6-sol")
 
 
-def test_openrouter_omits_disable_the_openai_ladder_rejects(monkeypatch):
-    """OpenRouter's catalog advertises ``none`` for both Sol generations; only 6.1 must omit the disable."""
-    import hermes_cli.models_reasoning_caps as caps_mod
-    from providers import get_provider_profile
-
-    monkeypatch.setattr(caps_mod, "openrouter_model_reasoning_capabilities", lambda model: {
-        "supports_reasoning": True, "mandatory": False,
-        "supported_efforts": ["max", "xhigh", "high", "medium", "low", "none"]})
-    p = get_provider_profile("openrouter")
-    off = {"enabled": False}
-    body, _ = p.build_api_kwargs_extras(reasoning_config=off, supports_reasoning=True, model="openai/gpt-6.1-sol")
-    assert "reasoning" not in body
-    body, _ = p.build_api_kwargs_extras(reasoning_config=off, supports_reasoning=True, model="openai/gpt-6-sol")
-    assert body["reasoning"] == off
-
-
 def test_gpt61_sol_900k_is_opt_in_exact_and_billed_as_the_base():
     from agent.model_metadata import is_codex_context_variant
     from agent.usage_pricing import _OFFICIAL_DOCS_PRICING
