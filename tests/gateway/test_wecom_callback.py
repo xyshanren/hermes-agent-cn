@@ -47,7 +47,7 @@ class TestWecomCrypto:
         encrypted_xml = crypt.encrypt(
             "<xml><Content>hello</Content></xml>", nonce="nonce123", timestamp=str(int(time.time())),
         )
-        root = ET.fromstring(encrypted_xml)
+        root = ET.fromstring(encrypted_xml)  # noqa: S314 -- parses the test's own fixture, never untrusted input
         decrypted = crypt.decrypt(
             root.findtext("MsgSignature", default=""),
             root.findtext("TimeStamp", default=""),
@@ -255,7 +255,7 @@ def test_callback_signature_is_compared_in_constant_time(monkeypatch):
     monkeypatch.setattr(hmac, "compare_digest", spy)
     app = _app()
     crypt = WXBizMsgCrypt(app["token"], app["encoding_aes_key"], app["corp_id"])
-    root = ET.fromstring(crypt.encrypt("<xml><Content>hi</Content></xml>", nonce="n", timestamp="1"))
+    root = ET.fromstring(crypt.encrypt("<xml><Content>hi</Content></xml>", nonce="n", timestamp="1"))  # noqa: S314 -- the test's own fixture
     with pytest.raises(SignatureError):
         crypt.decrypt("\u00e9" + "0" * 39, "1", "n", root.findtext("Encrypt", default=""))
 

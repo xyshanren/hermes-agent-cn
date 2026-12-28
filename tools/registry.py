@@ -85,6 +85,7 @@ def _bound_json_error_result(result: str) -> str:
 # package registers from ``<pkg>/tool.py``. ``scripts/check_tool_discovery.py`` (in ``just check``) fails
 # when a module under ``tools/`` registers a tool and is not listed.
 _TOOL_MODULES: tuple[str, ...] = (
+    "tools.yuanbao_tools",
     "tools.annotate_preview_tool",
     "tools.browser_cdp_tool",
     "tools.browser_dialog_tool",

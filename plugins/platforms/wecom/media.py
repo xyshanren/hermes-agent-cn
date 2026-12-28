@@ -180,7 +180,7 @@ class WeComMediaMixin:
 
     async def _download_remote_bytes(self, url: str, max_bytes: int) -> tuple[bytes, dict[str, str]]:
         from gateway.platforms.base import ssrf_redirect_guard
-        from tools.url_safety import create_ssrf_safe_async_client, is_safe_url
+        from utils.url_safety import create_ssrf_safe_async_client, is_safe_url
         from plugins.platforms.wecom import adapter as _adapter_mod
         if not is_safe_url(url):
             raise ValueError(f"Blocked unsafe URL (SSRF protection): {url[:80]}")
@@ -270,7 +270,7 @@ class WeComMediaMixin:
         total_size, total_chunks = len(data), (len(data) + UPLOAD_CHUNK_SIZE - 1) // UPLOAD_CHUNK_SIZE
         if total_chunks > MAX_UPLOAD_CHUNKS:
             raise ValueError(f"File too large: {total_chunks} chunks exceeds maximum of {MAX_UPLOAD_CHUNKS} chunks")
-        init_payload = {"type": media_type, "filename": filename, "total_size": total_size, "total_chunks": total_chunks, "md5": hashlib.md5(data).hexdigest()}
+        init_payload = {"type": media_type, "filename": filename, "total_size": total_size, "total_chunks": total_chunks, "md5": hashlib.md5(data).hexdigest()}  # noqa: S324 -- vendor protocol signature (MD5/SHA1) is mandated by the platform API
         init_response = await self._checked_request(APP_CMD_UPLOAD_MEDIA_INIT, init_payload, "media upload init")
         upload_id = str(_dict_at(init_response, "body").get("upload_id") or "").strip()
         if not upload_id:

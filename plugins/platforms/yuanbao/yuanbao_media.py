@@ -67,7 +67,7 @@ def get_image_format(mime_type: str) -> int:
 
 
 def md5_hex(data: bytes) -> str:
-    return hashlib.md5(data).hexdigest()
+    return hashlib.md5(data).hexdigest()  # noqa: S324 -- vendor protocol signature (MD5/SHA1) is mandated by the platform API
 
 
 def generate_file_id() -> str:
@@ -142,7 +142,7 @@ async def download_url(url: str, max_size_mb: int = DEFAULT_MAX_SIZE_MB) -> tupl
     # SSRF protection: yuanbao downloads model-supplied and inbound URLs server-side.
     # Reject private/internal targets up front, and re-validate every redirect hop so a
     # public URL can't 302 to http://169.254.169.254/.
-    from tools.url_safety import create_ssrf_safe_async_client, is_safe_url
+    from utils.url_safety import create_ssrf_safe_async_client, is_safe_url
 
     if not is_safe_url(url):
         raise ValueError(f"Blocked unsafe URL (SSRF protection): {url}")
@@ -180,7 +180,7 @@ async def download_url(url: str, max_size_mb: int = DEFAULT_MAX_SIZE_MB) -> tupl
 # ============ COS 鉴权（HMAC-SHA1） ============
 
 def _hmac_sha1_hex(key: str, msg: str) -> str:
-    return hmac.new(key.encode("utf-8"), msg.encode("utf-8"), hashlib.sha1).hexdigest()
+    return hmac.new(key.encode("utf-8"), msg.encode("utf-8"), hashlib.sha1).hexdigest()  # noqa: S324 -- vendor protocol signature (MD5/SHA1) is mandated by the platform API
 
 
 def _sorted_kv(d: dict[str, str]) -> list[tuple[str, str]]:
@@ -204,7 +204,7 @@ def _cos_sign(
     sorted_headers = _sorted_kv(headers)
     kv = lambda pairs: "&".join(f"{k}={v}" for k, v in pairs)
     http_string = "\n".join([method.lower(), path, kv(sorted_params), kv(sorted_headers), ""])
-    string_to_sign = "\n".join(["sha1", q_sign_time, hashlib.sha1(http_string.encode("utf-8")).hexdigest(), ""])
+    string_to_sign = "\n".join(["sha1", q_sign_time, hashlib.sha1(http_string.encode("utf-8")).hexdigest(), ""])  # noqa: S324 -- vendor protocol signature (MD5/SHA1) is mandated by the platform API
     return (
         f"q-sign-algorithm=sha1&q-ak={secret_id}&q-sign-time={q_sign_time}&q-key-time={q_sign_time}"
         f"&q-header-list={';'.join(k for k, _ in sorted_headers)}"

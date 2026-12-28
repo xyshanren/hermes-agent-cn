@@ -1,3 +1,4 @@
+# ruff: noqa: S602 -- CN `hermes !cmd`: the operator typed this shell line; bypassing the agent guard is the feature
 """Shell bypass for `!` prefix (K-6, Phase 4 v0.20.0 borrow).
 
 走 raw shell command 不经 LLM 解释 (跟 plan §6 K-6 1:1 配对 "0 走 LLM"):

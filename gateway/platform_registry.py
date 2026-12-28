@@ -232,27 +232,6 @@ def registered_trait(platform, field_name: str, default: Any = None) -> Any:
     entry = platform_registry.loaded_entry_any_scope(name) if name else None
     return getattr(entry, field_name, default) if entry is not None else default
 
-    # --- transport traits core keyed by platform name before the adapter left core ---
-    # ``extra -> bool``: the adapter binds a host TCP port for this config (a webhook mode); None = the
-    # ``listen_port`` declaration above decides.
-    binds_port_fn: Optional[Callable[[dict], bool]] = None
-    # Thread replies and interim/status sends anchor on the triggering message id (reply-in-thread APIs).
-    thread_reply_anchor: bool = False
-    # Native voice bubbles need Ogg/Opus: auto-TTS writes ``.ogg`` and send_voice gets Opus.
-    opus_voice: bool = False
-
-
-def registered_trait(platform, field_name: str, default: Any = None) -> Any:
-    """*field_name* of the loaded entry for *platform* (a ``Platform`` or its value), else *default*.
-
-    For the transport traits (``binds_port_fn``, ``listen_port``, ``thread_reply_anchor``, ``opus_voice``):
-    they describe the adapter's implementation, not a profile, so an entry another profile loaded answers
-    when the current scope has none (a plugin installed only in a secondary; a turn routed to a profile
-    without it). Never imports a deferred adapter: the caller may be on the event loop."""
-    name = str(getattr(platform, "value", platform) or "").strip().lower()
-    entry = platform_registry.loaded_entry_any_scope(name) if name else None
-    return getattr(entry, field_name, default) if entry is not None else default
-
 
 def core_ships_platform(name: str) -> bool:
     """*name* is a platform core ships an adapter for: a static ``Platform`` member or a bundled

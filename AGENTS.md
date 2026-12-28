@@ -34,12 +34,9 @@ Read each area's auto-loaded `AGENTS.md` before editing. `scripts/check`: 12k ch
 
 One core serves CLI, TUI, Desktop, web, ACP and messaging. Extend via plugins and skills.
 
-- **Make every effort to keep existing workflows working across updates.** When making
-  changes or reviewing PRs, ask: what might users reasonably rely on today, even if it’s
-  undocumented? A new prompt can break an unattended job even when the feature still works
-  interactively. Take that risk seriously, including for security fixes. Look for a way to
-  preserve the workflow and the protection. Weigh any unavoidable disruption against the
-  benefit before recommending the change.
+- **Keep existing workflows working across updates.** Ask what users may rely on today, even
+  undocumented; a new prompt can break an unattended job. Preserve the workflow and the protection,
+  including for security fixes, and weigh unavoidable disruption before recommending it.
 - **Per-conversation prompt caching is sacred.** Mutating past context, swapping toolsets,
   reloading memories or rebuilding the system prompt mid-conversation breaks the cached prefix and
   multiplies the user's cost; the ONE exception is context compression. Slash commands that change
@@ -49,8 +46,7 @@ One core serves CLI, TUI, Desktop, web, ACP and messaging. Extend via plugins an
   CLI command + skill, a service-gated tool, or a plugin — not as core surface.
 
 A change to the stock system prompt or `tools[]` fails `tests/ci/test_prompt_surface.py` until
-`scripts/ci/prompt_surface.py render` is committed with it (the snapshot
-`tests/fixtures/prompt_surface/` needs a hermes-agent-core approval to merge).
+`scripts/ci/prompt_surface.py render` is committed with it.
 
 ## Contribution rubric
 
@@ -58,11 +54,9 @@ Triage sweeper: close only on `implemented_on_main`, `cannot_reproduce` or `inco
 Maintainers decide taste; if unsure, leave open. Examples:
 `apps/docs/content/en/developer-guide/contributing.md` § Contribution rubric.
 
-**Wanted:** real bug fixes (repro on `main`, the exact line, the whole class incl. sibling paths);
-reach at the edges (adapters, providers, models, UI features) wired into the existing setup UX;
-god-file → module refactors; extending before duplicating (3+ PRs in one category → an ABC +
-orchestrator); behaviour-contract tests; E2E with real imports against a temp `HERMES_HOME` for
-resolution, config, security and I/O changes; salvage by cherry-pick so authorship survives.
+**Wanted:** real bug fixes (repro on `main`, the exact line and the whole class); reach at the
+edges wired into the existing setup UX; god-file → module refactors; behaviour-contract tests;
+E2E against a temp `HERMES_HOME`; salvage by cherry-pick so authorship survives.
 
 **Rejected even when well-built:** hooks with no concrete consumer; new `HERMES_*` env vars for
 non-secret config (`.env` is secrets only, behaviour goes in `config.yaml`); a new core tool when
@@ -71,19 +65,17 @@ terminal + file or a skill already does the job; `offset`/`limit` pagination on 
 change-detector tests; plugins that touch core files; third-party products in the core tree (ship a
 standalone plugin repo).
 
-**Before you call it a bug,** verify the claim AND the intent (`git log -p -S "<symbol>"`): the
-isolation is often the design, an absence can be load-bearing, and a fix that cannot point to the
-line where the bug manifests has an unverified premise
-(`website/docs/developer-guide/contributing.md` § Before you call it a bug).
+**Before you call it a bug,** verify the claim AND the intent (`git log -p -S "<symbol>"`): isolation
+is often the design and an absence can be load-bearing. Long form:
+`apps/docs/content/en/developer-guide/contributing.md` § Before you call it a bug.
 
 **Security:** `SECURITY.md` is the scope authority. A §3.1 finding goes private (GitHub Security
 Advisories or security@nousresearch.com), never into a public issue, PR, commit or comment; §3.2
 hardening is ordinary public work. Name the §2 boundary crossed, with a repro on `main`.
 
-**Footprint ladder** (take the highest rung that solves it): extend existing code → CLI command +
-skill → service-gated tool (`check_fn` answers reachability/opt-in, never per-session surface) →
-plugin → MCP server in the catalog → new core tool (fundamental, broadly useful, unreachable
-otherwise).
+**Footprint ladder** (highest rung that solves it): extend existing code → CLI command + skill →
+service-gated tool (`check_fn` = reachability/opt-in, never per-session surface) → plugin → MCP
+server in the catalog → new core tool (fundamental, broadly useful, unreachable otherwise).
 
 ## Development Environment
 

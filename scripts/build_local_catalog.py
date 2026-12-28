@@ -13,7 +13,7 @@ the fetcher asks ModelScope's file API first and falls back to Hugging Face.
 Only the header is fetched (HTTP Range), never the whole model.
 
 Network safety: every URL is checked against an explicit host allowlist and
-the repository's own SSRF guard (``tools.url_safety.is_safe_url``) before the
+the repository's own SSRF guard (``utils.url_safety.is_safe_url``) before the
 request goes out; redirects are not followed.
 
 Usage:
@@ -42,7 +42,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from hermes_cli.local_runtime.estimator import profile_from_gguf
 from hermes_cli.local_runtime.gguf import read_gguf_header
-from tools.url_safety import is_safe_url
+from utils.url_safety import is_safe_url
 
 # Metadata + tensor table normally live in the first few megabytes; a bigger
 # window costs a few MB of download and makes truncation far less likely.

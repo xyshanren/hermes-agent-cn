@@ -55,7 +55,7 @@ class FeishuChoiceCardsMixin:
         if not self._client:
             return SendResult(success=False, error="Not connected")
         from plugins.platforms.feishu.adapter import _card_button
-        from tools.clarify_gateway import get_pending, mark_awaiting_text
+        from approval.clarify_gateway import get_pending, mark_awaiting_text
 
         lines = [t("gateway.clarify.option_line", index=i, choice=c) for i, c in enumerate(choices, start=1)]
         body = f"{question}\n\n" + "\n".join(lines)
