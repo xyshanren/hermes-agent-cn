@@ -138,9 +138,9 @@ async def test_secondary_profiles_connect_concurrently_with_isolated_scopes(tmp_
     task observes only its own HERMES_HOME and secret scope across the await boundary."""
     runner, home = _make_runner(tmp_path, monkeypatch)
     profiles = {
-        "alpha": _mkprofile(home, "alpha", "TELEGRAM_BOT_TOKEN=tok-alpha\n"),
-        "beta": _mkprofile(home, "beta", "TELEGRAM_BOT_TOKEN=tok-beta\n"),
-        "gamma": _mkprofile(home, "gamma", "TELEGRAM_BOT_TOKEN=tok-gamma\n"),
+        "alpha": _mkprofile(home, "alpha", "WEIXIN_TOKEN=tok-alpha\nWEIXIN_ACCOUNT_ID=acct-tok-alpha\n"),
+        "beta": _mkprofile(home, "beta", "WEIXIN_TOKEN=tok-beta\nWEIXIN_ACCOUNT_ID=acct-tok-beta\n"),
+        "gamma": _mkprofile(home, "gamma", "WEIXIN_TOKEN=tok-gamma\nWEIXIN_ACCOUNT_ID=acct-tok-gamma\n"),
     }
 
     in_flight = 0
@@ -159,7 +159,7 @@ async def test_secondary_profiles_connect_concurrently_with_isolated_scopes(tmp_
             # Re-check ContextVar scope AFTER awaiting the shared barrier.
             observed_scopes[adapter._hermes_profile_name] = (
                 Path(get_hermes_home()).resolve(),
-                get_secret("TELEGRAM_BOT_TOKEN"),
+                get_secret("WEIXIN_TOKEN"),
             )
             return True
         finally:
@@ -175,7 +175,7 @@ async def test_secondary_profiles_connect_concurrently_with_isolated_scopes(tmp_
     assert max_in_flight == 3, f"expected 3 concurrent connects, got max_in_flight={max_in_flight}"
     assert connected == 3
     for name, expected_home in profiles.items():
-        assert Platform.TELEGRAM in runner._profile_adapters[name]
+        assert Platform.WEIXIN in runner._profile_adapters[name]
         assert observed_scopes[name] == (expected_home.resolve(), f"tok-{name}")
         assert name in runner._served_profile_signatures
         assert name in runner._profile_configs
@@ -188,7 +188,7 @@ async def test_single_profile_multiple_platforms_connect_concurrently(tmp_path, 
     profile_home = _mkprofile(
         home,
         "multi",
-        "TELEGRAM_BOT_TOKEN=tok-tg\nDISCORD_BOT_TOKEN=tok-dc\n",
+        "WEIXIN_TOKEN=tok-tg\nWEIXIN_ACCOUNT_ID=acct-tg\nFEISHU_APP_ID=cli-dc\nFEISHU_APP_SECRET=tok-dc\n",
     )
 
     in_flight = 0
@@ -216,7 +216,7 @@ async def test_single_profile_multiple_platforms_connect_concurrently(tmp_path, 
 
     assert max_in_flight == 2, f"expected 2 concurrent platform connects, got {max_in_flight}"
     assert connected == 2
-    assert set(runner._profile_adapters["multi"]) == {Platform.TELEGRAM, Platform.DISCORD}
+    assert set(runner._profile_adapters["multi"]) == {Platform.WEIXIN, Platform.FEISHU}
 
 
 @pytest.mark.asyncio
@@ -225,9 +225,9 @@ async def test_duplicate_credential_refused_before_concurrent_connect(tmp_path, 
     setup: the duplicate never calls connect() and is stamped fatal, while distinct siblings
     connect concurrently."""
     runner, home = _make_runner(tmp_path, monkeypatch)
-    _mkprofile(home, "alpha", "TELEGRAM_BOT_TOKEN=shared-token\n")
-    _mkprofile(home, "beta", "TELEGRAM_BOT_TOKEN=shared-token\n")
-    _mkprofile(home, "gamma", "TELEGRAM_BOT_TOKEN=unique-gamma\n")
+    _mkprofile(home, "alpha", "WEIXIN_TOKEN=shared-token\nWEIXIN_ACCOUNT_ID=acct-shared-token\n")
+    _mkprofile(home, "beta", "WEIXIN_TOKEN=shared-token\nWEIXIN_ACCOUNT_ID=acct-shared-token\n")
+    _mkprofile(home, "gamma", "WEIXIN_TOKEN=unique-gamma\nWEIXIN_ACCOUNT_ID=acct-unique-gamma\n")
 
     entered_profiles: list[str] = []
     both_unique_entered = asyncio.Event()
@@ -255,13 +255,13 @@ async def test_duplicate_credential_refused_before_concurrent_connect(tmp_path, 
     assert connected == 2
     assert set(entered_profiles) == {"alpha", "gamma"}
     assert created["beta"].connect_calls == 0
-    assert Platform.TELEGRAM in runner._profile_adapters["alpha"]
-    assert Platform.TELEGRAM in runner._profile_adapters["gamma"]
-    assert Platform.TELEGRAM not in runner._profile_adapters.get("beta", {})
+    assert Platform.WEIXIN in runner._profile_adapters["alpha"]
+    assert Platform.WEIXIN in runner._profile_adapters["gamma"]
+    assert Platform.WEIXIN not in runner._profile_adapters.get("beta", {})
 
     flush_runtime_status()
     state = read_runtime_status(home / "gateway_state.json")
-    beta_status = (state.get("platforms") or {}).get("beta:telegram") or {}
+    beta_status = (state.get("platforms") or {}).get("beta:weixin") or {}
     assert beta_status.get("state") == "fatal"
     assert beta_status.get("error_code") == "duplicate_credential"
 
@@ -271,11 +271,11 @@ async def test_multiplex_config_error_raises_and_releases_staged_claims(tmp_path
     """A MultiplexConfigError in a later profile aborts boot before any staged adapter
     connects and releases already-held secondary claims."""
     runner, home = _make_runner(tmp_path, monkeypatch)
-    _mkprofile(home, "alpha", "TELEGRAM_BOT_TOKEN=tok-alpha\n")
+    _mkprofile(home, "alpha", "WEIXIN_TOKEN=tok-alpha\nWEIXIN_ACCOUNT_ID=acct-tok-alpha\n")
     _mkprofile(
         home,
         "beta",
-        "WHATSAPP_ENABLED=true\nWHATSAPP_DM_POLICY=open\n",
+        "WEIXIN_TOKEN=tok-beta\nWEIXIN_ACCOUNT_ID=acct-tok-beta\nWEIXIN_DM_POLICY=open\n",
     )
 
     connect_calls = []
@@ -303,9 +303,9 @@ async def test_transient_profile_failure_omitted_while_siblings_connect_concurre
     from hermes_cli import env_loader
 
     runner, home = _make_runner(tmp_path, monkeypatch)
-    _mkprofile(home, "alpha", "TELEGRAM_BOT_TOKEN=tok-alpha\n")
-    _mkprofile(home, "broken", "TELEGRAM_BOT_TOKEN=tok-broken\n")
-    _mkprofile(home, "gamma", "TELEGRAM_BOT_TOKEN=tok-gamma\n")
+    _mkprofile(home, "alpha", "WEIXIN_TOKEN=tok-alpha\nWEIXIN_ACCOUNT_ID=acct-tok-alpha\n")
+    _mkprofile(home, "broken", "WEIXIN_TOKEN=tok-broken\nWEIXIN_ACCOUNT_ID=acct-tok-broken\n")
+    _mkprofile(home, "gamma", "WEIXIN_TOKEN=tok-gamma\nWEIXIN_ACCOUNT_ID=acct-tok-gamma\n")
 
     real_hydrate = env_loader.hydrate_profile_secret_sources
 
@@ -341,8 +341,8 @@ async def test_transient_profile_failure_omitted_while_siblings_connect_concurre
 
     assert max_in_flight == 2
     assert connected == 2
-    assert Platform.TELEGRAM in runner._profile_adapters["alpha"]
-    assert Platform.TELEGRAM in runner._profile_adapters["gamma"]
+    assert Platform.WEIXIN in runner._profile_adapters["alpha"]
+    assert Platform.WEIXIN in runner._profile_adapters["gamma"]
     assert "broken" not in runner._served_profile_signatures
     assert "broken" not in runner._profile_configs
     assert "alpha" in runner._served_profile_signatures and "alpha" in runner._profile_configs
@@ -354,9 +354,9 @@ async def test_connect_failure_and_exception_do_not_block_siblings(tmp_path, mon
     """Per-adapter connect() returning False or raising isolates failure, disconnects
     defensively, schedules startup reconnect, and lets healthy siblings connect concurrently."""
     runner, home = _make_runner(tmp_path, monkeypatch)
-    _mkprofile(home, "alpha", "TELEGRAM_BOT_TOKEN=tok-alpha\n")
-    _mkprofile(home, "beta", "TELEGRAM_BOT_TOKEN=tok-beta\n")
-    _mkprofile(home, "gamma", "TELEGRAM_BOT_TOKEN=tok-gamma\n")
+    _mkprofile(home, "alpha", "WEIXIN_TOKEN=tok-alpha\nWEIXIN_ACCOUNT_ID=acct-tok-alpha\n")
+    _mkprofile(home, "beta", "WEIXIN_TOKEN=tok-beta\nWEIXIN_ACCOUNT_ID=acct-tok-beta\n")
+    _mkprofile(home, "gamma", "WEIXIN_TOKEN=tok-gamma\nWEIXIN_ACCOUNT_ID=acct-tok-gamma\n")
 
     in_flight = 0
     all_entered = asyncio.Event()
@@ -392,13 +392,13 @@ async def test_connect_failure_and_exception_do_not_block_siblings(tmp_path, mon
         await _drain_background_tasks(runner)
 
     assert connected == 1
-    assert Platform.TELEGRAM in runner._profile_adapters["gamma"]
-    assert Platform.TELEGRAM not in runner._profile_adapters.get("alpha", {})
-    assert Platform.TELEGRAM not in runner._profile_adapters.get("beta", {})
+    assert Platform.WEIXIN in runner._profile_adapters["gamma"]
+    assert Platform.WEIXIN not in runner._profile_adapters.get("alpha", {})
+    assert Platform.WEIXIN not in runner._profile_adapters.get("beta", {})
     assert created["alpha"].disconnect_calls == 1
     assert created["beta"].disconnect_calls == 1
-    assert "secondary-startup-reconnect:alpha:telegram" in scheduled_names
-    assert "secondary-startup-reconnect:beta:telegram" in scheduled_names
+    assert "secondary-startup-reconnect:alpha:weixin" in scheduled_names
+    assert "secondary-startup-reconnect:beta:weixin" in scheduled_names
 
 
 @pytest.mark.asyncio
@@ -406,10 +406,10 @@ async def test_parked_profiles_skipped_and_single_profile_unchanged(tmp_path, mo
     """Parked secondary profiles stay skipped while unparked siblings connect concurrently,
     and multiplex=False clears served_profiles without touching any secondary."""
     runner, home = _make_runner(tmp_path, monkeypatch, multiplex=True)
-    _mkprofile(home, "alpha", "TELEGRAM_BOT_TOKEN=tok-alpha\n")
-    snoozed = _mkprofile(home, "snoozed", "TELEGRAM_BOT_TOKEN=tok-snoozed\n")
+    _mkprofile(home, "alpha", "WEIXIN_TOKEN=tok-alpha\nWEIXIN_ACCOUNT_ID=acct-tok-alpha\n")
+    snoozed = _mkprofile(home, "snoozed", "WEIXIN_TOKEN=tok-snoozed\nWEIXIN_ACCOUNT_ID=acct-tok-snoozed\n")
     (snoozed / "gateway.parked").write_text("", encoding="utf-8")
-    _mkprofile(home, "gamma", "TELEGRAM_BOT_TOKEN=tok-gamma\n")
+    _mkprofile(home, "gamma", "WEIXIN_TOKEN=tok-gamma\nWEIXIN_ACCOUNT_ID=acct-tok-gamma\n")
 
     in_flight = 0
     both_entered = asyncio.Event()
@@ -450,12 +450,12 @@ async def test_parked_profiles_skipped_and_single_profile_unchanged(tmp_path, mo
 @pytest.mark.asyncio
 async def test_systemd_boot_extension_uses_max_budget_once_for_batch(tmp_path, monkeypatch):
     """Each adapter in a concurrent connect wave extends with the wave's largest platform
-    budget, so a shorter-budget sibling (Discord) prepared last cannot shorten Telegram's
+    budget, so a shorter-budget sibling (Feishu) prepared last cannot shorten Weixin's
     parallel connect deadline."""
     runner, home = _make_runner(tmp_path, monkeypatch)
     runner.config.systemd_watchdog_seconds = 30.0
-    _mkprofile(home, "alpha", "TELEGRAM_BOT_TOKEN=tok-alpha\n")
-    _mkprofile(home, "beta", "DISCORD_BOT_TOKEN=tok-beta\n")
+    _mkprofile(home, "alpha", "WEIXIN_TOKEN=tok-alpha\nWEIXIN_ACCOUNT_ID=acct-tok-alpha\n")
+    _mkprofile(home, "beta", "FEISHU_APP_ID=cli-tok-beta\nFEISHU_APP_SECRET=tok-beta\n")
 
     extensions: list[float] = []
     monkeypatch.setattr("gateway.systemd_notify.extend_start_timeout", lambda secs: extensions.append(secs) or True)
@@ -471,8 +471,8 @@ async def test_systemd_boot_extension_uses_max_budget_once_for_batch(tmp_path, m
         await _drain_background_tasks(runner)
 
     assert connected == 2
-    tg_budget = runner._platform_connect_timeout_secs(Platform.TELEGRAM, initial=True)
-    dc_budget = runner._platform_connect_timeout_secs(Platform.DISCORD, initial=True)
+    tg_budget = runner._platform_connect_timeout_secs(Platform.WEIXIN, initial=True)
+    dc_budget = runner._platform_connect_timeout_secs(Platform.FEISHU, initial=True)
     expected = max(tg_budget, dc_budget) + 30.0
     assert extensions[-2:] == [expected, expected]
 
@@ -486,7 +486,7 @@ async def test_slow_multi_platform_single_profile_prep_renews_systemd_boot_deadl
     _mkprofile(
         home,
         "solo",
-        "TELEGRAM_BOT_TOKEN=tok-tg\nDISCORD_BOT_TOKEN=tok-dc\nSLACK_BOT_TOKEN=tok-sl\nSLACK_APP_TOKEN=xapp-sl\n",
+        "WEIXIN_TOKEN=tok-tg\nWEIXIN_ACCOUNT_ID=acct-tg\nFEISHU_APP_ID=cli-dc\nFEISHU_APP_SECRET=tok-dc\nDINGTALK_CLIENT_ID=cli-sl\nDINGTALK_CLIENT_SECRET=tok-sl\n",
     )
 
     now = 0.0
@@ -528,7 +528,7 @@ async def test_slow_preparation_renews_systemd_boot_deadline(tmp_path, monkeypat
     runner, home = _make_runner(tmp_path, monkeypatch)
     runner.config.systemd_watchdog_seconds = 30.0
     for name in ("alpha", "beta", "gamma"):
-        _mkprofile(home, name, f"TELEGRAM_BOT_TOKEN=tok-{name}\n")
+        _mkprofile(home, name, f"WEIXIN_TOKEN=tok-{name}\nWEIXIN_ACCOUNT_ID=acct-tok-{name}\n")
 
     now = 0.0
     deadline = 90.0
@@ -570,10 +570,10 @@ async def test_each_preparation_step_renews_a_partly_spent_start_budget(tmp_path
     runner, home = _make_runner(tmp_path, monkeypatch)
     runner.config.systemd_watchdog_seconds = 30.0
     if second_step == "profile_load":
-        _mkprofile(home, "alpha", "TELEGRAM_BOT_TOKEN=tok-alpha\n")
-        _mkprofile(home, "beta", "DISCORD_BOT_TOKEN=tok-beta\n")
+        _mkprofile(home, "alpha", "WEIXIN_TOKEN=tok-alpha\nWEIXIN_ACCOUNT_ID=acct-tok-alpha\n")
+        _mkprofile(home, "beta", "FEISHU_APP_ID=cli-tok-beta\nFEISHU_APP_SECRET=tok-beta\n")
     else:
-        _mkprofile(home, "alpha", "TELEGRAM_BOT_TOKEN=tok-tg\nDISCORD_BOT_TOKEN=tok-dc\n")
+        _mkprofile(home, "alpha", "WEIXIN_TOKEN=tok-tg\nWEIXIN_ACCOUNT_ID=acct-tg\nFEISHU_APP_ID=cli-dc\nFEISHU_APP_SECRET=tok-dc\n")
 
     now, deadline = 60.0, 90.0  # the primary phase already used 60s of the unit's start timeout
     expired: list[tuple[str, float, float]] = []
@@ -619,7 +619,7 @@ async def test_cancellation_during_prepare_releases_staged_claims_without_discon
     without disconnecting never-started adapters."""
     runner, home = _make_runner(tmp_path, monkeypatch)
     for name in ("alpha", "beta"):
-        _mkprofile(home, name, f"TELEGRAM_BOT_TOKEN=tok-{name}\n")
+        _mkprofile(home, name, f"WEIXIN_TOKEN=tok-{name}\nWEIXIN_ACCOUNT_ID=acct-tok-{name}\n")
 
     created: dict[str, _FakeAsyncAdapter] = {}
 
@@ -655,7 +655,7 @@ async def test_cancellation_before_gather_workers_releases_all_claims_without_di
     provisional hold and never calls disconnect() on never-started adapters."""
     runner, home = _make_runner(tmp_path, monkeypatch)
     for name in ("alpha", "beta"):
-        _mkprofile(home, name, f"TELEGRAM_BOT_TOKEN=tok-{name}\n")
+        _mkprofile(home, name, f"WEIXIN_TOKEN=tok-{name}\nWEIXIN_ACCOUNT_ID=acct-tok-{name}\n")
 
     created: dict[str, _FakeAsyncAdapter] = {}
 
@@ -698,7 +698,7 @@ async def test_cancellation_during_handshake_disconnects_untracked_and_preserves
     alone, and preserves holds already transferred to reconnect bridge tasks."""
     runner, home = _make_runner(tmp_path, monkeypatch)
     homes = {
-        name: _mkprofile(home, name, f"TELEGRAM_BOT_TOKEN=tok-{name}\n")
+        name: _mkprofile(home, name, f"WEIXIN_TOKEN=tok-{name}\nWEIXIN_ACCOUNT_ID=acct-tok-{name}\n")
         for name in ("alpha", "beta", "gamma", "delta")
     }
 
@@ -731,8 +731,8 @@ async def test_cancellation_during_handshake_disconnects_untracked_and_preserves
         await asyncio.wait_for(delta_in_flight.wait(), timeout=_BARRIER_TIMEOUT_SECS)
         # Let beta finish its post-failure disconnect + reconnect-bridge handoff before cancelling boot.
         for _ in range(5):
-            if ("beta", Platform.TELEGRAM) in getattr(runner, "_secondary_held_claims", {}) and (
-                runner._secondary_held_claims[("beta", Platform.TELEGRAM)][0] is not created["beta"]
+            if ("beta", Platform.WEIXIN) in getattr(runner, "_secondary_held_claims", {}) and (
+                runner._secondary_held_claims[("beta", Platform.WEIXIN)][0] is not created["beta"]
             ):
                 break
             await asyncio.sleep(0)
@@ -755,16 +755,16 @@ async def test_cancellation_during_handshake_disconnects_untracked_and_preserves
         await _drain_background_tasks(runner)
 
     # Tracked alpha was NOT disconnected; in-flight gamma/delta WERE disconnected under their scopes.
-    assert runner._profile_adapters["alpha"][Platform.TELEGRAM] is created["alpha"]
+    assert runner._profile_adapters["alpha"][Platform.WEIXIN] is created["alpha"]
     assert created["alpha"].disconnect_calls == 0
     assert created["gamma"].disconnect_calls == 1
     assert created["delta"].disconnect_calls == 1
     assert disconnect_scopes["gamma"] == homes["gamma"].resolve()
     assert disconnect_scopes["delta"] == homes["delta"].resolve()
     # Provisional holds for gamma/delta were released; beta's reconnect-bridge hold was preserved.
-    assert ("gamma", Platform.TELEGRAM) not in held_after_cancel
-    assert ("delta", Platform.TELEGRAM) not in held_after_cancel
-    assert ("beta", Platform.TELEGRAM) in held_after_cancel
-    assert held_after_cancel[("beta", Platform.TELEGRAM)][0] is not created["beta"]
+    assert ("gamma", Platform.WEIXIN) not in held_after_cancel
+    assert ("delta", Platform.WEIXIN) not in held_after_cancel
+    assert ("beta", Platform.WEIXIN) in held_after_cancel
+    assert held_after_cancel[("beta", Platform.WEIXIN)][0] is not created["beta"]
 
 

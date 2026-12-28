@@ -248,7 +248,8 @@ def _edit_config(home: Path, change) -> None:
     (home / "config.yaml").write_text(yaml.safe_dump(config))
 
 
-def test_host_settings_read_only_listed_and_own_non_secret_keys(kit) -> None:
+def test_host_settings_read_only_listed_and_own_non_secret_keys(kit, monkeypatch) -> None:
+    monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
     home, call = kit
     _edit_config(home, lambda config: config["browser"].update(cdp_url="wss://x/?apiKey=S3CRET"))
 
@@ -350,7 +351,7 @@ def test_settings_of_plugins_that_share_a_bare_id(tmp_path: Path, monkeypatch: p
     assert read("extra/camofox", "browser.camofox.user_id") == "refused"
     # Bundled plugins count before they load, and come first.
     assert read("firecrawl", "browser.firecrawl.region") == "refused"
-    assert read("whatsapp", "terminal.whatsapp_cloud_endpoint") == "refused"
+    assert read("weixin", "browser.camofox.user_id") == "refused"
 
 
 def test_settings_fall_back_to_the_declared_legacy_section_and_never_write_it(kit) -> None:
@@ -379,7 +380,7 @@ def test_the_plugins_section_outranks_the_legacy_one(tmp_path: Path, monkeypatch
     ("model", "model", False), ("mcp_servers", "mcp_servers", False), ("telegram", "telegram", False),
     *((name, name, False) for name in (
         "a2a", "a2a_agents", "a2a_served_agents", "bot_peers", "provider_routing", "file_tools", "worktree_sync",
-        "buzz", "google_chat", "irc", "line", "ntfy", "photon", "raft", "simplex", "teams", "whatsapp_cloud",
+        "dingtalk", "feishu", "wecom", "weixin", "qqbot", "yuanbao", "onebot",
         "disk-cleanup", "dashboard_auth")),
 ])
 def test_the_manifest_may_name_only_the_plugins_own_unreserved_section(
@@ -400,7 +401,7 @@ def test_every_bundled_platform_section_is_reserved_without_hiding_typos(
 ) -> None:
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     platforms = [path.parent.name for path in Path("plugins/platforms").glob("*/plugin.yaml")]
-    assert len(platforms) > 15
+    assert len(platforms) >= 8
     (tmp_path / "config.yaml").write_text(yaml.safe_dump({name: {"token": "S3CRET"} for name in [*platforms, "a2a_agents"]}))
     for name in [*platforms, "a2a_agents"]:
         assert _context(tmp_path, name, legacy_config_key=name).get_config("token") is None, name

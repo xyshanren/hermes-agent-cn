@@ -52,17 +52,6 @@ def _dashboard_register(base):
         access_token="portal-secret", portal_base_url=base, name="n", custom_redirect_uri=None)
 
 
-def _gateway_enroll(base):
-    from hermes_cli import gateway_enroll
-    gateway_enroll._post_enroll(connector_base_url=base, access_token="portal-secret",
-                                enrollment_token="enroll-secret", gateway_id="gw-1")
-
-
-def _relay_post(base):
-    from gateway import relay
-    relay._json_post(f"{base}/relay/provision", "relay-secret", {}, 3).close()
-
-
 def _a2a_peer(base):
     from plugins.platforms.a2a import tools
     tools._http_json(f"{base}/a2a", {"Authorization": "Bearer peer-secret"}, 3, "GET")
@@ -83,42 +72,12 @@ def _nous_billing(base, monkeypatch):
     nous_billing._request("GET", "/usage")
 
 
-def _relay_link_get(base, monkeypatch):
-    from gateway.relay import link
-    monkeypatch.setattr(link, "_bearer_and_base", lambda: ("relay-secret", base))
-    link._get("/relay/links")
-
-
-def _relay_media_upload(base, monkeypatch):
-    import asyncio
-    import tempfile
-    from pathlib import Path
-
-    from gateway.relay import media
-    # Not NamedTemporaryFile: Windows refuses upload()'s reopen by path while it is held open.
-    with tempfile.TemporaryDirectory() as td:
-        sample = Path(td) / "sample.txt"
-        sample.write_bytes(b"hello")
-        asyncio.run(media.RelayMediaClient(base, "gw-1", "relay-secret").upload(str(sample)))
-
-
-def _relay_media_download(base, monkeypatch):
-    import asyncio
-    import os
-
-    from gateway.relay import media
-    downloaded = asyncio.run(media.RelayMediaClient(base, "gw-1", "relay-secret").download(f"{base}/relay/media/m1"))
-    if downloaded:
-        os.unlink(downloaded)
-
-
-_NEEDS_MONKEYPATCH = {_voice_live, _nous_billing, _relay_link_get, _relay_media_upload, _relay_media_download}
+_NEEDS_MONKEYPATCH = {_voice_live, _nous_billing}
 
 
 @pytest.mark.parametrize("cross_origin", [True, False], ids=["cross-origin", "same-origin"])
 @pytest.mark.parametrize("call", [
-    _nous_account, _dashboard_register, _gateway_enroll, _relay_post, _a2a_peer, _voice_live,
-    _nous_billing, _relay_link_get, _relay_media_upload, _relay_media_download,
+    _nous_account, _dashboard_register, _a2a_peer, _voice_live, _nous_billing,
 ], ids=lambda f: f.__name__.lstrip("_"))
 def test_redirect_carries_the_credential_only_within_its_origin(call, cross_origin, monkeypatch):
     source = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)

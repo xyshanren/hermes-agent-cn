@@ -626,6 +626,7 @@ def _verify_and_restore_one_state_db(home: Path, *, label: str, snapshot_id: str
     never a restore source: either would roll healthy data back (#147938).
     Never raises: a guard that crashes the update tail is worse than what it detects."""
     try:
+        from agent.i18n import t
         from hermes_cli.backup import _quick_snapshot_root, verify_sqlite_integrity
         from persistence_assembly import profile_scope, store_location
         state_path = store_location(profile_scope(home=home))

@@ -25,6 +25,8 @@ async def test_notification_projection_preserves_source_outcome(tmp_path, monkey
     agent.session_prompt_tokens = 3
     agent.session_completion_tokens = 4
     agent.session_total_tokens = 7
+    agent._last_turn_usage = {}
+    agent._inflight_turn_started = 0.0
     delivered = []
     callback = lambda text: delivered.append(text)
     agent.stream_delta_callback = callback
@@ -96,6 +98,8 @@ async def test_http_diagnostic_projection_keeps_source_and_terminal_flags(tmp_pa
     agent.session_prompt_tokens = 3
     agent.session_completion_tokens = 4
     agent.session_total_tokens = 7
+    agent._last_turn_usage = {}
+    agent._inflight_turn_started = 0.0
 
     def create(**kwargs):
         agent.stream_delta_callback = kwargs.get("stream_delta_callback")
@@ -184,6 +188,8 @@ async def test_http_idempotency_does_not_replay_opposite_presentation(tmp_path, 
     agent.session_id = "session"
     agent._last_compaction_in_place = False
     agent.session_prompt_tokens = agent.session_completion_tokens = agent.session_total_tokens = 0
+    agent._last_turn_usage = {}
+    agent._inflight_turn_started = 0.0
     agent.run_conversation.side_effect = lambda **kwargs: {"final_response": "required result", "messages": []}
     with patch.object(adapter, "_create_agent", return_value=agent):
         async with TestClient(TestServer(app)) as client:

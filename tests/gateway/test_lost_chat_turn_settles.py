@@ -2,7 +2,7 @@
 
 The turn's side effects are unknown, so it is never re-run; but pausing the chat behind it only
 made the bot look dead until someone ran /discard. Real runner, authority and SQLite through the
-production boot path (``recover_profile_native_sessions``); the Telegram transport is stubbed.
+production boot path (``recover_profile_native_sessions``); the Feishu transport is stubbed.
 """
 import asyncio
 from contextlib import asynccontextmanager
@@ -14,7 +14,7 @@ STOPPED = 'interrupted before Hermes finished it'
 
 @asynccontextmanager
 async def _crashed_chat(tmp_path, monkeypatch, chats=('42',), send=None, viewer_batch=False):
-    """A Telegram chat (or several) whose first message was running when the owner died, a second queued
+    """A Feishu chat (or several) whose first message was running when the owner died, a second queued
     behind it: ``(runner, booted authority, {chat: (lost, follower)}, sent)``. ``viewer_batch``: a Desktop
     viewer's message ran in the same lost execution, so it needs a person's decision and never settles."""
     from types import SimpleNamespace
@@ -28,10 +28,10 @@ async def _crashed_chat(tmp_path, monkeypatch, chats=('42',), send=None, viewer_
     from tests.gateway.test_command_bypass_active_session import _StubAdapter
 
     monkeypatch.setenv('HERMES_HOME', str(tmp_path))
-    monkeypatch.setenv('TELEGRAM_ALLOWED_USERS', '42')
+    monkeypatch.setenv('FEISHU_ALLOWED_USERS', '42')
     monkeypatch.setattr('gateway.run._hermes_home', tmp_path)
     runner = GatewayRunner(GatewayConfig(multiplex_profiles=False, sessions_dir=tmp_path / 'sessions'))
-    adapter = _StubAdapter(PlatformConfig(enabled=True, token='fixture', typing_indicator=False), Platform.TELEGRAM)
+    adapter = _StubAdapter(PlatformConfig(enabled=True, token='fixture', typing_indicator=False), Platform.FEISHU)
     sent = []
 
     async def record(chat_id, content, **kwargs):
@@ -41,7 +41,7 @@ async def _crashed_chat(tmp_path, monkeypatch, chats=('42',), send=None, viewer_
         return SendResult(success=True, message_id=str(len(sent)))
     monkeypatch.setattr(adapter, 'send', record)
     adapter.gateway_runner = runner
-    runner.adapters = {Platform.TELEGRAM: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     runner._wire_adapter_handlers(adapter)
     register_transport_home(runner, None, tmp_path)
     dead = await initialize_session_authority(runner, profile_id=str(tmp_path), instance_id='dead')
@@ -186,7 +186,7 @@ async def test_boot_rechecks_a_lost_turn_after_another_pass(tmp_path, monkeypatc
 @pytest.mark.asyncio
 @pytest.mark.parametrize('race', [False, True])
 async def test_a_message_redelivered_before_recovery_gets_one_notice_and_no_pause(tmp_path, monkeypatch, race):
-    """Telegram redelivers the lost message to the new owner before startup recovery: it must not be
+    """Feishu redelivers the lost message to the new owner before startup recovery: it must not be
     told the chat is paused (send /discard) and then that it is not (#166028). ``race``: a concurrent
     drain settles the turn between this message's read and its pause; the exact admission and
     generation are re-read first, so no pause goes out."""
