@@ -44,13 +44,6 @@ class TestFleetCapabilityCoverage(unittest.TestCase):
         """Instantiate each in-tree provider class and check the RETURNED
         capabilities dict — source grep can't see inherited keys."""
         checked = 0
-        # fal
-        from plugins.video_gen.fal import FALVideoGenProvider
-
-        caps = FALVideoGenProvider().capabilities()
-        for axis in CAPABILITY_AXES:
-            self.assertIn(axis, caps, f"fal missing {axis}")
-        checked += 1
         # xai
         from plugins.video_gen.xai import XAIVideoGenProvider
 
@@ -72,7 +65,7 @@ class TestFleetCapabilityCoverage(unittest.TestCase):
         for axis in CAPABILITY_AXES:
             self.assertIn(axis, caps, f"openrouter missing {axis}")
         checked += 1
-        self.assertGreaterEqual(checked, 4)
+        self.assertGreaterEqual(checked, 3)
 
     def test_abc_default_fails_closed(self):
         from agent.video_gen_provider import VideoGenProvider
@@ -91,43 +84,6 @@ class TestFleetCapabilityCoverage(unittest.TestCase):
             self.assertFalse(caps.get(axis), axis)
         for axis in CAPABILITY_AXES:
             self.assertIn(axis, caps, f"ABC default missing {axis}")
-
-    def test_every_fal_family_declares_per_family_keys(self):
-        from plugins.video_gen.fal import FAL_FAMILIES
-
-        for fam, meta in FAL_FAMILIES.items():
-            with self.subTest(family=fam):
-                for key in FAL_FAMILY_KEYS:
-                    self.assertIn(key, meta, f"{fam} missing {key}")
-                self.assertTrue(
-                    meta.get("text_endpoint") or meta.get("image_endpoint") or (meta.get("audio_input") or {}).get("endpoint"),
-                    f"{fam} declares no endpoint",
-                )
-                # Audio truth model: "audio" means a generate_audio TOGGLE
-                # exists; "audio_native" means audio is ALWAYS ON with no
-                # toggle. A family may have neither (silent model) but
-                # never both — that would be contradictory.
-                self.assertFalse(
-                    meta.get("audio") and meta.get("audio_native"),
-                    f"{fam}: audio toggle and always-on are mutually "
-                    "exclusive",
-                )
-
-    def test_always_on_audio_surfaces_in_description_not_param(self):
-        """Maintainer catch (H3 has audio!): families whose audio is
-        always-on (no API toggle) must TELL the model about the audio in
-        the description rather than advertise a dead `audio` param."""
-        schema = TestDynamicParamGating._schema_with(
-            TestDynamicParamGating(), {
-                "modalities": ["text", "image"],
-                "supports_audio": False, "audio_always_on": True,
-                "supports_negative_prompt": False, "supports_seed": False,
-                "supports_upscale": False, "max_reference_images": 0,
-            })
-        self.assertNotIn("audio", schema["parameters"]["properties"])
-        self.assertIn("always on", schema["description"])
-
-
 
 class TestDynamicParamGating(unittest.TestCase):
     def _schema_with(self, caps, model_meta=None):

@@ -19,6 +19,7 @@ from hermes_cli.sessions_cmd_browse import _relative_time, _session_browse_picke
 from persistence.core.errors import PersistenceError, PermanentStoreError, AuthorityRefusal, SessionWriteGuarded
 from persistence.housekeeping.maintenance import PruneCriteria
 from session_retention import prune_with_cleanup
+from agent.i18n import t
 
 
 def get_hermes_home():
@@ -73,7 +74,6 @@ def _confirm_or_exit_code(prompt: str, *, declined: str = "Cancelled.", unattend
 
 
 def _not_found(session_id) -> int:
-    from agent.i18n import t
 
     print(t("sessions.session_not_found", session_id=session_id))
     return 1
@@ -103,7 +103,6 @@ def _delete(store, session_id, **fences) -> bool:
 
 
 def _print_dry_run_preview(candidates, filters) -> None:
-    from agent.i18n import t
     from hermes_cli.session_filters import describe_filters
     print(t("sessions.export_would", count=len(candidates), filters=describe_filters(filters)))
     for row in candidates[:100]:
@@ -156,13 +155,11 @@ def _cmd_repair(args):
     from persistence_assembly import open_store_admin, profile_scope, store_location
     db_path = store_location(profile_scope())
     if db_path is None:
-        from agent.i18n import t
 
         print(t("sessions.repair_needs_file_store"))
         return
     admin = open_store_admin(db_path, read_only=False) if db_path.exists() else None
     if admin is None or isinstance(admin, AdminUnsupported):
-        from agent.i18n import t
 
         print(t("sessions.repair_no_db", path=db_path))
         return
@@ -178,58 +175,46 @@ def _cmd_repair(args):
         try:
             reason = admin.schema_drift_reason()
         except (PersistenceError, OSError) as exc:
-            from agent.i18n import t
 
             print(t("sessions.repair_schema_check_failed", error=exc))
             return 1
     repair = admin.repair_declarative_schema if drift_only else admin.repair_schema
     if reason is None:
-        from agent.i18n import t
 
         print(t("sessions.repair_opens_cleanly", path=db_path))
         return
-    from agent.i18n import t
 
     print(t("sessions.repair_not_clean", path=db_path, reason=reason))
     if getattr(args, "check_only", False):
         return 1
-    from agent.i18n import t
 
     print(t("sessions.repair_running"))
     report = repair(backup=not getattr(args, "no_backup", False))
     if report.get("repaired"):
         if report.get("backup_path"):
-            from agent.i18n import t
 
             print(t("sessions.repair_backup", path=report['backup_path']))
-        from agent.i18n import t
 
         print(t("sessions.repair_strategy", strategy=report.get('strategy')))
         try:
             n = admin.session_row_count()
-            from agent.i18n import t
 
             print(t("sessions.repair_done_count", count=n))
         except Exception:
-            from agent.i18n import t
 
             print(t("sessions.repair_done"))
         return
-    from agent.i18n import t
 
     print(t("sessions.repair_failed", error=report.get('error')))
     if drift_only:
         if report.get('backup_path'):
-            from agent.i18n import t
 
             print(t("sessions.repair_backup_preserved", path=report['backup_path']))
         return 1
     if report.get("backup_path"):
-        from agent.i18n import t
 
         print(t("sessions.repair_backup_preserved", path=report['backup_path']))
     # Without this pointer the user is at a dead end; lead with --inspect-only before writing.
-    from agent.i18n import t
 
     source_hint = report.get("backup_path") or db_path
     print(
@@ -261,7 +246,6 @@ def _cmd_recover(args):
     )
     for bad, msg in usage_errors:
         if bad:
-            from agent.i18n import t
 
             print(t("sessions.usage_error", message=msg))
             return 2
@@ -270,7 +254,6 @@ def _cmd_recover(args):
         if inspect_only:
             report = inspect_session_database(source, work_dir=work_dir)
         else:
-            from agent.i18n import t
 
             print(t("sessions.recover_recovering"))
             progress = _RecoveryProgress()
@@ -280,7 +263,6 @@ def _cmd_recover(args):
             )
             progress.finish()
     except (SessionRecoveryError, OSError, sqlite3.DatabaseError) as exc:
-        from agent.i18n import t
 
         print(t("sessions.recover_failed", error=exc))
         return 1
@@ -288,11 +270,9 @@ def _cmd_recover(args):
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
         try:
-            from agent.i18n import t
 
             print(t("sessions.recover_report", path=write_recovery_report(report_path, report)))
         except (FileExistsError, OSError) as exc:
-            from agent.i18n import t
 
             print(t("sessions.recover_report_failed", error=exc))
             return 1
@@ -322,7 +302,6 @@ class _RecoveryProgress:
 
 
 def _print_recovery_verdict(report, output, allow_partial) -> int:
-    from agent.i18n import t
 
     if report.get("complete"):
         print(t("sessions.recover_verified", output=output))
@@ -399,7 +378,6 @@ def _cmd_list(args, *, persistence=None):
             s for s, key in keyed if key and (_needle in key or _needle == os.path.basename(key.rstrip("/\\")))
         ]
     if not sessions:
-        from agent.i18n import t
 
         print(t("sessions.no_sessions"))
         return
@@ -582,7 +560,6 @@ def _export_trace(store, args, filters):
         rows = store.sessions.list_sessions(SessionQuery(order=SessionOrder.LAST_ACTIVE), SessionWindow(limit=1))
         session_id = rows[0].session.session_id if rows else None
         if not session_id:
-            from agent.i18n import t
 
             print(t("sessions.export_none_found"))
             return 1
@@ -616,12 +593,10 @@ def _export_trace(store, args, filters):
         if len(ids) == 1:
             jsonl = _render_trace(ids[0])
             if not jsonl:
-                from agent.i18n import t
 
                 print(t("sessions.export_no_transcript", session_id=ids[0]))
                 return 1
             args.output = _output_file_in_dir(args.output, f"{ids[0]}.trace.jsonl")
-            from agent.i18n import t
 
             _write_output(args.output, jsonl, t("sessions.export_traces_done", count=1, dir=args.output))
         else:
@@ -633,11 +608,9 @@ def _export_trace(store, args, filters):
                 if jsonl:
                     (out_dir / f"{sid}.trace.jsonl").write_text(jsonl, encoding="utf-8")
                     exported += 1
-            from agent.i18n import t
 
             print(t("sessions.export_traces_done", count=exported, dir=out_dir))
     except TraceRedactionError:
-        from agent.i18n import t
 
         print(t("sessions.export_redaction_failed"))
         return 1
@@ -648,7 +621,6 @@ def _export_markdown(store, args, filters, redact):
     from hermes_cli.session_export import to_legacy_export_dict
     from hermes_cli.session_export_md import append_manifest_entry, write_session_markdown
     if args.output == "-":
-        from agent.i18n import t
 
         print(t("sessions.export_stdout_unsupported"))
         return 1
@@ -671,12 +643,10 @@ def _export_markdown(store, args, filters, redact):
         append_manifest_entry(output_dir, data, path, fmt=args.format)
         return data, path, snapshots
     if args.delete_after_verified and not args.yes:
-        from agent.i18n import t
 
         print(t("sessions.usage_error", message="--delete-after-verified requires --yes."))
         return 1
     if args.delete_after_verified and not args.session_id:
-        from agent.i18n import t
 
         print(t("sessions.usage_error", message="--delete-after-verified is only supported with --session-id."))
         return 1
@@ -684,7 +654,6 @@ def _export_markdown(store, args, filters, redact):
     if args.session_id:
         return _export_markdown_single(store, args, _export_one, output_dir, lineage_is_logical)
     if not filters:
-        from agent.i18n import t
 
         print(t("sessions.export_bulk_refuse"))
         return 1
@@ -697,13 +666,11 @@ def _export_markdown(store, args, filters, redact):
         try:
             data, exported_path, _ = _export_one(row.session_id, include_lineage=lineage_is_logical)
         except FileExistsError as e:
-            from agent.i18n import t
 
             print(t("sessions.export_skip_existing", error=e))
             continue
         if data and exported_path:
             exported += 1
-    from agent.i18n import t
 
     print(t("sessions.export_done_sessions", count=exported, dir=output_dir))
 
@@ -723,19 +690,16 @@ def _export_markdown_single(store, args, export_one, output_dir, lineage_is_logi
                 target_id, include_lineage=(target_id == resolved_session_id and lineage_is_logical),
             )
         except FileExistsError as e:
-            from agent.i18n import t
 
             print(t("sessions.export_exists", error=e))
             return 1
         if not data or not exported_path:
-            from agent.i18n import t
 
             print(t("sessions.export_disappeared", session_id=target_id))
             return 1
         exported_items.append((data, exported_path, snapshots))
     message_count = sum(len(data.get("messages") or []) for data, _path, _ in exported_items)
     n = len(exported_items)
-    from agent.i18n import t
 
     print(t("sessions.export_deleted_summary", count=n, messages=message_count,
             target=exported_items[0][1] if n == 1 else output_dir))
@@ -747,25 +711,21 @@ def _export_markdown_single(store, args, export_one, output_dir, lineage_is_logi
     for data, exported_path, snapshots in exported_items:
         ok, reason = verify_export_file(exported_path, data)
         if not ok:
-            from agent.i18n import t
 
             print(t("sessions.export_verify_failed", session_id=data.get('id'), reason=reason))
             return 1
         expected_messages.update(snapshots)
     try:
         if not _delete(store, resolved_session_id, expected_ids=delete_target_ids, expected_display=expected_messages):
-            from agent.i18n import t
 
             print(t("sessions.export_not_deleted_changed", session_id=resolved_session_id))
             return 1
     except SessionWriteGuarded as exc:
-        from agent.i18n import t
 
         print(t("sessions.export_not_deleted_error", error=exc))
         return 1
     delegates = len(delete_target_ids) - 1
     delegate_suffix = f" and {delegates} delegate session{'' if delegates == 1 else 's'}" if delegates else ""
-    from agent.i18n import t
 
     print(t("sessions.export_deleted", session_id=resolved_session_id, delegate_suffix=delegate_suffix))
 
@@ -780,27 +740,23 @@ def _cmd_delete(args, *, persistence=None):
     record = persistence.sessions.get(resolved_session_id)
     _pinned_note = " (this session is PINNED)" if record is not None and record.pinned else ""
     if not args.yes:
-        from agent.i18n import t
 
         refused = _confirm_or_exit_code(t("sessions.delete_confirm", session_id=resolved_session_id, pinned=_pinned_note),
                                         declined=t("sessions.cancelled"))
         if refused is not None:
             return refused
     elif _pinned_note:
-        from agent.i18n import t
 
         print(t("sessions.delete_pinned_warning", session_id=resolved_session_id))
     try:
         if not _delete(persistence, resolved_session_id):
             return _not_found(args.session_id)
     except SessionWriteGuarded as exc:
-        from agent.i18n import t
 
         print(t("sessions.delete_active_failed", error=exc))
         return 1
     except AuthorityRefusal as exc:
         # The ledger refuses to delete a session with accepted, unfinished turns; say what to do.
-        from agent.i18n import t
 
         if exc.reason == 'unknown_execution':
             print(t("sessions.delete_turn_lost", session_id=resolved_session_id))
@@ -809,7 +765,6 @@ def _cmd_delete(args, *, persistence=None):
         else:
             print(t("sessions.delete_refused", session_id=resolved_session_id, reason=exc.reason))
         return 1
-    from agent.i18n import t
 
     print(t("sessions.delete_done", session_id=resolved_session_id))
 
@@ -832,19 +787,16 @@ def _prune_never_active_keyed(store, args):
     if older_than is not None:
         seconds = parse_duration_seconds(str(older_than))
         if seconds is None:
-            from agent.i18n import t
 
             print(t("sessions.older_than_invalid", value=older_than))
             return 1
         days = seconds / 86400.0
     candidates = store.routing.never_active_keyed_sessions(older_than_days=days)
     if not candidates:
-        from agent.i18n import t
 
         print(t("sessions.prune_none", days=f"{days:g}"))
         return
     shown = candidates if args.dry_run else candidates[:15]
-    from agent.i18n import t
 
     print(t("sessions.never_active_header", count=len(candidates), days=f"{days:g}"))
     for s in shown:
@@ -853,7 +805,6 @@ def _prune_never_active_keyed(store, args):
     if len(candidates) > len(shown):
         print_truncated(len(candidates) - len(shown))
     if args.dry_run:
-        from agent.i18n import t
 
         print(t("sessions.dry_run_nothing_deleted"))
         return
@@ -879,11 +830,9 @@ def _prune_never_active_keyed(store, args):
             store.routing.sweep_routing_entries_for_sessions(outcome.deleted_ids)
         deleted, routing_deleted, skipped = (
             outcome.sessions_deleted, outcome.routing_entries_deleted, outcome.sessions_skipped)
-    from agent.i18n import t
 
     print(t("sessions.prune_done", deleted=deleted, routing=routing_deleted))
     if skipped:
-        from agent.i18n import t
 
         print(t("sessions.prune_skipped_locked", count=skipped))
 
@@ -897,7 +846,6 @@ def _note_pinned_skipped(store, filters, action):
     skipped = int(store.maintenance.count_prune_matches(**bounds, criteria=criteria, pinned_only=True))
     if not skipped:
         return
-    from agent.i18n import t
 
     if action == "prune":
         verb = t("sessions.verb_deleted")
@@ -988,13 +936,11 @@ def _cmd_prune_or_archive(args, action, *, persistence=None):
         outcome = prune_with_cleanup(
             persistence, persistence.scope.profile_dir, _sessions_dir(), **bounds, criteria=criteria,
             exclude_active_write_guards=True, media_root=_media_root())
-        from agent.i18n import t
 
         print(t("sessions.pruned_db", count=outcome.count))
     else:
         from session_retention import archive_sessions
         archived = archive_sessions(persistence, persistence.scope.profile_dir, **bounds, criteria=criteria)
-        from agent.i18n import t
 
         print(t("sessions.archived_done", count=archived))
 
@@ -1006,7 +952,6 @@ def _cmd_rename(args, *, persistence=None):
     if not resolved_session_id:
         return _not_found(args.session_id)
     title = " ".join(args.title)
-    from agent.i18n import t
 
     # Empty titles render as "—" and newlines corrupt the `list` table; length is validated in set_title.
     if not title.strip():
@@ -1054,7 +999,6 @@ def _cmd_pinned(args, *, persistence=None):
                           for s in pinned_rows], indent=2))
         return
     if not pinned_rows:
-        from agent.i18n import t
 
         print(t("sessions.no_pinned"))
         return
@@ -1072,7 +1016,6 @@ def _cmd_retitle_skills(args, *, persistence=None):
     apply_changes = bool(getattr(args, "apply", False))
     candidates = persistence.sessions.list_skill_scaffolded_sessions(limit=limit)
     if not candidates:
-        from agent.i18n import t
 
         print(t("sessions.no_titled"))
         return
@@ -1107,7 +1050,6 @@ def _cmd_retitle_skills(args, *, persistence=None):
     if not changed:
         print("  every title already reflects the user's request.")
     elif apply_changes:
-        from agent.i18n import t
 
         print(t("sessions.retitled", count=changed))
 
@@ -1117,7 +1059,6 @@ def _cmd_browse(args, *, persistence=None):
     sessions = _surface_reader(persistence).list_sessions_rich(limit=limit, **_listing_scope(args))
     if not sessions:
         persistence.close()
-        from agent.i18n import t
 
         print(t("sessions.no_sessions"))
         return
@@ -1126,11 +1067,9 @@ def _cmd_browse(args, *, persistence=None):
     finally:
         persistence.close()
     if not selected_id:
-        from agent.i18n import t
 
         print(t("sessions.cancelled"))
         return
-    from agent.i18n import t
 
     print(t("sessions.resuming", session_id=selected_id))
     from hermes_cli.relaunch import relaunch
@@ -1163,7 +1102,6 @@ def _cmd_optimize(args, *, persistence=None):
     if admin is None:
         return
     before_mb = _size_mb(db_path)
-    from agent.i18n import t
 
     print(t("sessions.optimizing_fts"))
     try:
@@ -1171,14 +1109,12 @@ def _cmd_optimize(args, *, persistence=None):
     except Exception as e:
         print(t("sessions.optimize_failed", error=e))
         return 1
-    from agent.i18n import t
 
     print(t("sessions.optimized_fts", count=n))
     _print_size_change(admin, db_path, before_mb)
 
 
 def _cmd_clean_markers(args, *, persistence=None):
-    from agent.i18n import t
 
     print(f"{'Dry run — scanning' if args.dry_run else 'Scanning'} for stale tool-call marker rows (#78148)…")
     report = persistence.messages.purge_stale_tool_call_markers(dry_run=args.dry_run, backup=not args.no_backup)
@@ -1248,7 +1184,6 @@ class _OptimizeProgress:
 def _cmd_optimize_storage(args, *, persistence=None):
     admin, db_path = _store_admin(persistence)
     if admin is None or not admin.fts_optimize_available():
-        from agent.i18n import t
 
         print(t("sessions.layout_compact"))
         return
@@ -1262,7 +1197,6 @@ def _cmd_optimize_storage(args, *, persistence=None):
     except Exception:
         free_bytes = None
     need_bytes = before_bytes if do_vacuum else int(before_bytes * 0.3)
-    from agent.i18n import t
 
     print(t("sessions.optimize_header", path=db_path, size=f"{before_mb:.1f} MB"))
     if free_bytes is not None:
@@ -1293,7 +1227,6 @@ def _cmd_optimize_storage(args, *, persistence=None):
     if not result.get("ok"):
         print(t("sessions.optimize_not_ok", reason=result.get('reason', 'unknown')))
         return 1
-    from agent.i18n import t
 
     print(t("sessions.optimize_done"))
     _print_size_change(admin, db_path, before_mb, prefix="  ")
@@ -1305,7 +1238,6 @@ def _cmd_optimize_storage(args, *, persistence=None):
 
 
 def _cmd_repair_routing(args, *, persistence=None):
-    from agent.i18n import t
 
     records = persistence.routing.orphaned_sessions(max_gap_s=getattr(args, "max_gap_seconds", None))
     adoptable = [r for r in records if r.adoptable]
@@ -1335,7 +1267,6 @@ def _cmd_repair_routing(args, *, persistence=None):
     for record in adoptable:
         if persistence.routing.adopt_orphan(record.orphan_id, record.donor_id):
             repaired += 1
-            from agent.i18n import t
 
             print(t("sessions.adopt_done", orphan_id=record.orphan_id, session_key=record.session_key))
         else:
@@ -1386,7 +1317,6 @@ def _cmd_repair_prompts(args, *, persistence=None):
     reported as unverifiable and never changed by a scan. An explicit session_id remains the
     operator escape hatch and clears that row regardless of detector evidence.
     """
-    from agent.i18n import t
 
     findings = []
     unverifiable = []
@@ -1525,7 +1455,6 @@ def _cmd_refresh_prompts(args, *, persistence=None):
 
 
 def _cmd_stats(args, *, persistence=None):
-    from agent.i18n import t
     from persistence_assembly import store_location
 
     reader = _surface_reader(persistence)
@@ -1582,7 +1511,6 @@ _DB_HANDLERS = {
 
 def _print_empty_store(action: str, args) -> None:
     """A profile that never created state.db: report empty instead of opening a writer that creates it."""
-    from agent.i18n import t
 
     if action == "stats":
         print(t("sessions.totals", sessions=0, messages=0))
@@ -1636,7 +1564,6 @@ def cmd_sessions(args, sessions_parser=None):
         if observational and not path.exists():
             return _print_empty_store(action, args)
         from storage_user_copy import disk_full_notice, out_of_space
-        from agent.i18n import t
 
         if out_of_space(e):  # repair needs room too, and nothing is damaged
             print(disk_full_notice("Your session history cannot be opened until there is room."))
@@ -1668,7 +1595,6 @@ def cmd_sessions(args, sessions_parser=None):
             if not observational or not schema_not_built(e):
                 raise
             # A read-only opener skips schema migration, so a store from an older release can lack a column.
-            from agent.i18n import t
 
             print(t("sessions.db_needs_migration", error=e))
             return 1
