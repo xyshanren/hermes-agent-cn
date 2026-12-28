@@ -263,7 +263,7 @@ def _configure_manual_guard(monkeypatch, approval_module, manager, *, fallback=N
         "get_current_session_key",
         lambda *args, **kwargs: "session-a",
     )
-    monkeypatch.setattr(approval_module, "is_approved", lambda *args: False)
+    monkeypatch.setattr(approval_module, "is_approved", lambda *args, **kwargs: False)
     monkeypatch.setattr(approval_prompt, "get_plugin_manager", lambda: manager)
     monkeypatch.setattr(approval_context, "_get_approval_transport_config", lambda: ("phone", fallback))
 
@@ -334,7 +334,7 @@ def test_execute_code_gateway_uses_selected_transport(monkeypatch):
     monkeypatch.setattr(
         tools_approval_context, "get_current_session_key", lambda *args, **kwargs: "session-a"
     )
-    monkeypatch.setattr(approval, "is_approved", lambda *args: False)
+    monkeypatch.setattr(approval, "is_approved", lambda *args, **kwargs: False)
     monkeypatch.setattr(approval_prompt, "get_plugin_manager", lambda: manager)
     monkeypatch.setattr(
         approval_context, "_get_approval_transport_config", lambda: ("phone", None)

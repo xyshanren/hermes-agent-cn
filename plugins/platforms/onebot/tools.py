@@ -380,4 +380,5 @@ def register_tools(ctx) -> None:
             handler=_HANDLERS[name],
             description=_DESCRIPTIONS[name],
             emoji="\U0001f427",  # penguin
+            default_platforms=("onebot",),
         )

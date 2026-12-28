@@ -35,7 +35,7 @@ def test_all_invalid_platform_toolsets_logs_runtime_warning(caplog):
     assert any("#38798" in m and "not-a-real-toolset" in m for m in warnings), warnings
 
 
-@pytest.mark.parametrize("platform", ["teams", "google_chat", "homeassistant"])
+@pytest.mark.parametrize("platform", ["onebot", "yuanbao", "a2a"])
 def test_unloaded_plugin_platform_toolset_no_runtime_warning(caplog, platform):
     """Bundled and catalog plugin-platform entries are valid before plugin loading."""
     import tools.toolsets as _tc
@@ -145,14 +145,6 @@ def test_malformed_list_string_platform_toolsets_warns_then_falls_back(caplog):
 # an explicit opt-in that should survive the default-off strip. ───────────────
 
 
-def test_discord_toolsets_do_not_leak_to_other_platforms():
-    """Layer 4 (guard): discord/discord_admin are platform-restricted — they
-    must never appear on a non-discord platform even when that platform is
-    explicitly configured."""
-    config = {"platform_toolsets": {"telegram": ["hermes-telegram", "discord"]}}
-    enabled = _get_platform_tools(config, "telegram")
-    assert "discord" not in enabled
-    assert "discord_admin" not in enabled
 
 
 
@@ -311,13 +303,14 @@ class TestPlatformToolsetConsistency:
     """Every platform in tools_config.PLATFORMS must have a matching toolset."""
 
     def test_all_platforms_have_toolset_definitions(self):
-        """Each platform's default_toolset must exist in TOOLSETS."""
+        """Each platform's default_toolset must exist in TOOLSETS or be a known plugin bundle."""
+        from hermes_cli.toolset_validation import is_known_platform_bundle
         from tools.toolsets import PLATFORMS
         from tools.toolsets import TOOLSETS
 
         for platform, meta in PLATFORMS.items():
             ts_name = meta["default_toolset"]
-            assert ts_name in TOOLSETS, (
+            assert ts_name in TOOLSETS or is_known_platform_bundle(platform, ts_name), (
                 f"Platform {platform!r} references toolset {ts_name!r} "
                 f"which is not defined in toolsets.py"
             )

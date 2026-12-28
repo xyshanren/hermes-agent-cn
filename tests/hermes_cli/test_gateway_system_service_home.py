@@ -1393,7 +1393,7 @@ def test_stop_preflight_and_adoption_share_the_home_decision(service_account, mo
     monkeypatch.setattr('gateway.status.get_running_pid', lambda **kw: 4242)
     seen = []
     after_move = []
-    def no_live_work(home, profile):
+    def no_live_work(home, profile=None):
         if not seen:
             seen.append(gso.foreign_service_home_account(home))
             if move:

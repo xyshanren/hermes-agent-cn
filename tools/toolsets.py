@@ -232,6 +232,9 @@ TOOLSETS = {
             "hermes-signal", "hermes-bluebubbles", "hermes-email",
             "hermes-sms", "hermes-mattermost", "hermes-matrix",
             "hermes-webhook",
+            # CN (K-74): bundled messaging platforms stay in the gateway union.
+            "hermes-dingtalk", "hermes-feishu", "hermes-wecom", "hermes-wecom-callback",
+            "hermes-weixin", "hermes-qqbot",
         ],
     ),
 }

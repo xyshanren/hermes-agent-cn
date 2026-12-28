@@ -386,7 +386,9 @@ _QQBOT = ("QQ_APP_ID", "QQ_CLIENT_SECRET", "QQ_ALLOWED_USERS", "QQ_GROUP_ALLOWED
 @pytest.mark.parametrize("name", _QQBOT)
 def test_the_qqbot_plugin_saves_its_own_settings(homes, name) -> None:
     launch, _ = homes
-    policy = _context(launch, name="qqbot", kind="platform", optional_env=list(_QQBOT)).policy
+    policy = _context(launch, name="qqbot", kind="platform", optional_env=list(_QQBOT),
+                      key="platforms/qqbot",
+                      path=str(Path(__file__).resolve().parents[2] / "plugins" / "platforms" / "qqbot")).policy
     policy.set_declared_secret(name, "v")
     assert f"{name}=v" in (launch / ".env").read_text()
     policy.delete_declared_secret(name)
