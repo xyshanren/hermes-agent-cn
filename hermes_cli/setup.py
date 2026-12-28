@@ -273,9 +273,9 @@ def prompt_choice(question: str, choices: list, default: int = 0, description: s
     Only a cancel reports a skip: Enter on the highlighted default row is a deliberate choice."""
     idx = _curses_prompt_choice(question, choices, default, description=description)
     if idx < 0:
+        _info(t("cli.setup.skipped_keeping_current"), None)
         return default
     if idx == default:
-        _info(t("cli.setup.skipped_keeping_current"), None)
         return default
     print()
     return idx

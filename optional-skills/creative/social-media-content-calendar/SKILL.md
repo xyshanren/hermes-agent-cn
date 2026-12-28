@@ -8,7 +8,7 @@ platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [Social-Media, Content-Calendar, Campaigns, Publishing]
-    related_skills: [xurl, humanizer]
+    related_skills: [humanizer]
 ---
 
 # Social Media Content Calendar
