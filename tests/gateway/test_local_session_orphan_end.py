@@ -204,7 +204,7 @@ async def test_boot_drops_a_stored_close_whose_session_already_ended(tmp_path, m
 @pytest.mark.parametrize('producer', ['delegation', 'process'])
 async def test_work_finishing_after_close_and_restart_is_noted_on_the_ended_session(tmp_path, monkeypatch, producer):
     """Boot leaves ended sessions unrestored, but not one whose background work has not reported yet."""
-    from tests.gateway.test_completion_admission import pending
+    from tests.gateway.completion_admission_helpers import pending
     from tests.gateway.test_session_end_delegations import _local
     from tests.gateway.test_unviewed_completion_notes import _delegation_note, _process_event, _restart, _target
     import agent.subagents.background as delegation

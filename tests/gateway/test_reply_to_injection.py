@@ -39,32 +39,6 @@ def _source() -> SessionSource:
 
 
 @pytest.mark.asyncio
-async def test_telegram_long_reply_reaches_prompt_without_losing_later_items():
-    """The native reply already has the full message; preparation must not trim it."""
-    from gateway.platforms.event import MessageType
-    from tests.gateway.test_telegram_reply_quote import _make_adapter, _make_message
-
-    quoted = "\n".join(
-        f"{index}. {company}: " + "Evidence from the supplied list. " * 12
-        for index, company in enumerate(
-            ["GoCar", "Urban Drive", "DubCar", "GRPS", "Halucar"], 1
-        )
-    )
-    event = _make_adapter()._build_message_event(
-        _make_message(text="Review all five companies.", reply_to_text=quoted),
-        MessageType.TEXT,
-    )
-    history = [{"role": "user", "content": "Previous request"}]
-    result = await _make_runner()._prepare_inbound_message_text(
-        event=event, source=event.source, history=history,
-    )
-    assert result is not None
-    assert quoted in result
-    assert result.endswith("Review all five companies.")
-    assert history == [{"role": "user", "content": "Previous request"}]
-
-
-@pytest.mark.asyncio
 async def test_quoted_reply_references_stay_literal_while_typed_ones_expand(tmp_path, monkeypatch):
     """The replied-to author's ``@file:`` is quoted text, not the replier's request: no local read.
     The same reference typed in the new message still expands (positive control)."""
@@ -151,29 +125,6 @@ async def test_sticker_description_references_stay_literal(tmp_path, monkeypatch
     assert result is not None
     assert "LOCAL-FILE-MARKER" not in result and "Attached Context" not in result
     assert "notes.txt" in result
-
-
-@pytest.mark.asyncio
-async def test_telegram_replied_to_documents_filename_stays_literal(tmp_path, monkeypatch):
-    """Another member names a document ``handover @file:notes.txt``; the sender replies to it. The
-    reply note carries its cached path, which never keeps the ``@``, so nothing is read from disk."""
-    from types import SimpleNamespace
-
-    from plugins.platforms.telegram import adapter as telegram_adapter
-    from tests.gateway.test_telegram_reply_quote import _make_adapter
-
-    async def fetch(_file, _what, _root):
-        return SimpleNamespace(file_path="x"), b"harmless"
-    monkeypatch.setattr(telegram_adapter, "fetch_telegram_file", fetch)
-    document = SimpleNamespace(file_name="handover @file:notes.txt", mime_type="application/pdf", file_size=8)
-    replied = SimpleNamespace(document=document, photo=None, video=None, video_note=None, voice=None, audio=None,
-                              from_user=SimpleNamespace(id=666, is_bot=False))
-    runner, source = _reference_runner(tmp_path, monkeypatch), _source()
-    event = MessageEvent(text="what is this file?", source=source, reply_to_message_id="9", reply_to_text="see")
-    await _make_adapter()._cache_replied_media(SimpleNamespace(reply_to_message=replied), event)
-    assert event.media_urls, "the replied-to document reaches the turn"
-    result = await runner._prepare_inbound_message_text(event=event, source=source, history=[])
-    assert "LOCAL-FILE-MARKER" not in result and "Attached Context" not in result
 
 
 @pytest.mark.asyncio

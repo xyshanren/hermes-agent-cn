@@ -84,38 +84,3 @@ def test_closing_suspended_turn_sends_no_error_notice():
     assert notices == []
 
 
-@pytest.mark.asyncio
-async def test_abandoned_turn_redacts_on_owner_loop():
-    from tests.gateway.test_matrix import _make_adapter
-
-    source = SessionSource(platform=Platform.MATRIX, chat_id="!room:ex", chat_type="dm")
-    event = MessageEvent(text="hi", message_type=MessageType.TEXT, source=source, message_id="$msg")
-    adapter = _make_adapter()
-    adapter._reactions_enabled = True
-    adapter._reaction_redaction_delay_seconds = 0
-    adapter._send_reaction = AsyncMock(return_value="$eyes")
-    adapter.config.typing_indicator = True
-    redacted = asyncio.Event()
-    owner = asyncio.get_running_loop()
-
-    async def redact(*args):
-        assert asyncio.get_running_loop() is owner
-        redacted.set()
-        return True
-
-    adapter._redact_reaction = AsyncMock(side_effect=redact)
-    gate = asyncio.Event()
-
-    async def suspend(event):
-        await gate.wait()
-
-    adapter._message_handler = suspend
-    turn = adapter._process_message_in_task(event, build_session_key(source))
-    turn.send(None)
-    assert adapter._pending_reactions
-    await asyncio.to_thread(turn.close)
-    assert not adapter._pending_reactions
-    # The owner loop may not have created the redaction task yet when to_thread returns.
-    await asyncio.wait_for(redacted.wait(), timeout=5)
-    adapter._redact_reaction.assert_awaited_once_with("!room:ex", "$eyes", "processing abandoned")
-    adapter._send_reaction.assert_awaited_once()

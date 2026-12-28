@@ -106,11 +106,11 @@ async def test_a_pre_upgrade_watch_notification_retry_is_acknowledged(tmp_path, 
     restores as the process notification it is."""
     from gateway.session_authority import admission_row
     from gateway.session_envelope import restore_native
-    from tests.gateway.test_automation_notification_category import _native_owner
+    from tests.gateway.native_owner_helpers import _native_owner
     runner, authority, _adapter, _, metadata = await _native_owner(tmp_path, monkeypatch, 'human')
     try:
         evt = {'type': 'watch_match', 'event_id': 'w1', 'session_id': 'proc_x', 'session_key': metadata['gateway_session_key'],
-               'platform': 'discord', 'chat_id': '42', 'chat_type': 'dm', 'exit_code': 0, 'output': 'done',
+               'platform': 'feishu', 'chat_id': 'oc_fixture', 'chat_type': 'dm', 'exit_code': 0, 'output': 'done',
                'started_at': 1.0, 'parent_session_id': metadata['gateway_session_id']}
         with monkeypatch.context() as old_build:
             old_build.setattr(MessageEvent, 'set_turn_origin', lambda self, origin: None)

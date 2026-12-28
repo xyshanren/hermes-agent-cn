@@ -16,6 +16,7 @@ import functools
 import json
 import os
 import time
+from types import SimpleNamespace
 from agent.i18n import t
 from agent.session_activity import format_iteration_progress
 from approval.slash_confirm import approval_input_words  # catalog plugins import it from here (scripts/ci/catalog_core_imports)

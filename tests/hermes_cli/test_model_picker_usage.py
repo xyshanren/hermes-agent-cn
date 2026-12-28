@@ -540,7 +540,8 @@ def test_catalog_reads_never_answer_from_another_profiles_cache(monkeypatch):
 def test_picker_words_follow_the_display_language(monkeypatch):
     """Pickers main translates read the catalog: English stays byte-identical, other languages translate."""
     from hermes_cli import model_picker_usage as mpu
-    monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
+    # CN default display.language is zh; pin en for the English-baseline assertions.
+    monkeypatch.setenv("HERMES_LANGUAGE", "en")
     assert mpu.free_label() == "Free"
     assert basis_line(list(_MULTIPLIERS), _MULTIPLIERS, basis=_MULTIPLIER_BASIS) == "1× = example/model-a price"
     spent = _replace_credits(_window_usage(day_used_bp=10_000), True)

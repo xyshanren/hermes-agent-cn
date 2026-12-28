@@ -10,7 +10,6 @@ bug 同 pattern (AST-style 静态 check, 0 yaml 依赖). Live ContextCompressor 
 (`tests/agent/test_context_compressor.py` 已有 50% threshold 覆盖).
 """
 
-import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -20,33 +19,27 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 def test_cli_max_turns_default_500():
-    """K-10 main change: cli.py default max_turns 90→500."""
-    cli_src = (REPO / "cli.py").read_text(encoding="utf-8")
-    # Find the default-config block (跟 plan K-10 §5.2 step 3 "find _config_version: 28 附近" 1:1 配对)
-    m = re.search(r'"max_turns":\s*(\d+)', cli_src)
-    assert m, "max_turns not found in cli.py"
-    assert int(m.group(1)) == 500, (
-        f"max_turns default should be 500 (K-10), got {m.group(1)}"
-    )
+    """K-10 main change: default max_turns 90→500 (now owned by config_defaults)."""
+    from hermes_cli.config_defaults import DEFAULT_CONFIG
+
+    assert DEFAULT_CONFIG["agent"]["max_turns"] == 500
 
 
 # ---------- K-10 config integration: 跟 plan §5.2 step 4 1:1 配对 ----------
 
 
 def test_cli_compression_threshold_050():
-    """K-10 config integration: cli.py compression.threshold 0.50 (1:1 配对 _MAX_TAIL_MESSAGE_FLOOR)."""
-    cli_src = (REPO / "cli.py").read_text(encoding="utf-8")
-    assert '"threshold": 0.50' in cli_src, (
-        "compression.threshold 0.50 missing in cli.py "
-        "(跟 agent_init.py:1231 _compression_cfg.get('threshold', 0.50) 1:1 配对)"
-    )
+    """K-10 config integration: compression.threshold 0.50 (1:1 配对 _MAX_TAIL_MESSAGE_FLOOR)."""
+    from hermes_cli.config_defaults import DEFAULT_CONFIG
+
+    assert DEFAULT_CONFIG["compression"]["threshold"] == 0.50
 
 
 def test_agent_init_reads_compression_threshold_from_config():
-    """K-10 integration point: agent_init.py 读 _compression_cfg.threshold (0 改, 跟 plan §5 1:1 配对)."""
+    """K-10 integration point: agent_init reads compression threshold."""
     src = (REPO / "agent/agent_init.py").read_text(encoding="utf-8")
-    assert '_compression_cfg.get("threshold", 0.50)' in src, (
-        "agent_init.py:_compression_cfg.get('threshold', 0.50) integration point missing"
+    assert 'cfg.get("threshold", 0.50)' in src, (
+        "agent_init.py threshold default 0.50 integration point missing"
     )
 
 

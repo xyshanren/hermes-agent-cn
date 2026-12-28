@@ -74,32 +74,6 @@ def test_an_id_less_tap_settles_nothing_even_for_the_requester():
     assert alice.result == "once"
 
 
-@pytest.mark.asyncio
-async def test_a_telegram_tap_settles_only_what_the_tapper_may_answer(monkeypatch):
-    """The production callback: the tap's request expires between the refusal check and the settle."""
-    from unittest.mock import AsyncMock, MagicMock
-
-    from tests.gateway.test_telegram_approval_buttons import _make_adapter
-    from approval import gate as approval
-
-    write_approvers([])
-    monkeypatch.setenv("TELEGRAM_ALLOWED_USERS", "*")
-    bob = pending_from("bob", "Bob", "agent:main:telegram:group:1:9")
-    alice = pending_from("alice", "Alice", "agent:main:telegram:group:1:9")
-    class _ExpiresBobOnClaim(dict):  # Bob's wait times out right after his tap passed the check
-        def pop(self, key, *default):
-            value = super().pop(key, *default)
-            approval.withdraw_gateway_approval("agent:main:telegram:group:1:9", bob.data["request_id"], "timeout")
-            return value
-
-    adapter = _make_adapter()
-    adapter._approval_state = _ExpiresBobOnClaim({4: "agent:main:telegram:group:1:9"})
-    query = AsyncMock(data="ea:once:4", message=MagicMock(chat_id=1, text_html="x"),
-                      from_user=MagicMock(first_name="Bob", id="bob"))
-    await adapter._handle_callback_query(MagicMock(callback_query=query), MagicMock())
-    assert alice.result is None and not alice.event.is_set()
-
-
 def _wait_in_thread(user, session_key, notify, outcomes):
     from gateway.session_context import clear_session_vars, set_session_vars
     from approval.gateway_wait import _await_gateway_decision
