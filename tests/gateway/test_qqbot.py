@@ -144,7 +144,7 @@ class TestVoiceAttachmentTempCleanup:
             seen["wav_path"] = path
             raise httpx.TransportError("boom")
 
-        with mock.patch("tools.url_safety.is_safe_url", return_value=True):
+        with mock.patch("utils.url_safety.is_safe_url", return_value=True):
             adapter._call_stt = mock.AsyncMock(side_effect=_raise_transport_error)
             transcript = asyncio.run(
                 adapter._stt_voice_attachment(

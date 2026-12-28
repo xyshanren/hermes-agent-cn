@@ -109,7 +109,7 @@ def test_a_member_allowed_reload_answers_the_reload_mcp_confirm(monkeypatch, gra
     non-admin who may type ``/reload mcp`` may also answer its confirmation."""
     import asyncio
 
-    from tests.gateway.test_approval_answer_slash_gate import ADMIN, MEMBER, _event, _runner
+    from tests.gateway.approval_slash_gate_helpers import ADMIN, MEMBER, _event, _runner
     from approval import slash_confirm
 
     monkeypatch.setenv("TELEGRAM_ALLOWED_USERS", "*")
@@ -132,7 +132,7 @@ def test_a_typed_answer_settles_an_earlier_reload_mcp_prompt(monkeypatch):
     "yes" reloads nothing a second time."""
     import asyncio
 
-    from tests.gateway.test_approval_answer_slash_gate import ADMIN, _event, _runner
+    from tests.gateway.approval_slash_gate_helpers import ADMIN, _event, _runner
     from approval import slash_confirm
 
     monkeypatch.setenv("TELEGRAM_ALLOWED_USERS", "*")
@@ -157,7 +157,7 @@ def test_a_reload_skills_grant_does_not_answer_a_reload_mcp_confirm(monkeypatch)
     another member opened."""
     import asyncio
 
-    from tests.gateway.test_approval_answer_slash_gate import ADMIN, MEMBER, _event, _runner
+    from tests.gateway.approval_slash_gate_helpers import ADMIN, MEMBER, _event, _runner
     from approval import slash_confirm
 
     monkeypatch.setenv("TELEGRAM_ALLOWED_USERS", "*")

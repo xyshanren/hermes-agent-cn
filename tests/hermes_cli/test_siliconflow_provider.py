@@ -131,7 +131,7 @@ def test_siliconflow_folds_under_one_picker_row():
     """Both sites fold into one row in ``hermes model`` / ``/model``, matching
     every other split global+China vendor (minimax, kimi, qwen). Display-only:
     the slugs stay individually addressable via ``--provider``."""
-    from hermes_cli.models import provider_group_for_slug
+    from hermes_cli.models_catalog_static import provider_group_for_slug
 
     assert provider_group_for_slug("siliconflow") == "siliconflow"
     assert provider_group_for_slug("siliconflow-cn") == "siliconflow"

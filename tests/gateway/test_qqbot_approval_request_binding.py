@@ -19,7 +19,7 @@ def _adapter():
 
 def _queue(n):
     """``n`` pending exec approvals in SESSION, each on its own waiting thread; returns their entries."""
-    from tools import approval
+    from approval import gate as approval
     entries = []
     for i in range(n):
         from approval.gateway_wait import _ApprovalEntry
@@ -51,7 +51,7 @@ async def _sent_card(adapter, request_id):
 
 @pytest.mark.asyncio
 async def test_tap_on_the_newest_card_resolves_the_newest_request():
-    from tools import approval
+    from approval import gate as approval
     old, new = _queue(2)
     try:
         adapter = _adapter()
@@ -69,7 +69,7 @@ async def test_tap_on_the_newest_card_resolves_the_newest_request():
 
 @pytest.mark.asyncio
 async def test_card_of_a_settled_request_resolves_nothing():
-    from tools import approval
+    from approval import gate as approval
     (pending,) = _queue(1)
     try:
         stale = build_approval_keyboard(SESSION, request_id="0" * 32).content.rows[0].buttons[0].action.data

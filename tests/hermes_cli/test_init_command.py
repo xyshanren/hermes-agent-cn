@@ -134,3 +134,31 @@ class TestSessionActiveDirectory:
             assert str(gone) not in prompt
         finally:
             clear_session_cwd("desktop:123")
+
+
+class TestInitCommandDispatch:
+    """K-8 contract after K-85: /init lives on the CLI/gateway path (the ACP-local handler and
+    its k7/init modules are gone), so a bump that drops the registry entry or the CLI dispatch
+    must fail here."""
+
+    def test_slash_registry_advertises_init(self):
+        from hermes_cli.commands import resolve_command
+
+        assert resolve_command("init") is not None
+
+    def test_cli_handler_queues_agents_md_prompt(self, tmp_path, monkeypatch):
+        from hermes_cli.cli_commands_mixin import CLICommandsMixin
+
+        monkeypatch.chdir(tmp_path)
+        queued = []
+
+        class Host:
+            def _queue_prompt_turn(self, msg, label, ack):
+                queued.append((msg, label))
+
+        CLICommandsMixin._handle_init_command(Host(), "/init keep it short")
+        assert len(queued) == 1
+        prompt, label = queued[0]
+        assert label == "/init"
+        assert "AGENTS.md" in prompt
+        assert "keep it short" in prompt

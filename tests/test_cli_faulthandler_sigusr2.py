@@ -94,7 +94,7 @@ def test_cli_registers_sigusr2_with_chain_disabled():
     import re
     from pathlib import Path
 
-    src = (Path(__file__).resolve().parents[2] / "cli.py").read_text()
+    src = (Path(__file__).resolve().parents[1] / "cli.py").read_text()
     call = re.search(r"faulthandler\.register\((?P<args>.*?)\)", src, re.DOTALL)
     assert call, "cli.py no longer registers a faulthandler signal handler"
     args = call.group("args")
