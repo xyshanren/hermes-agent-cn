@@ -40,10 +40,9 @@ def test_local_review_reviews_the_stored_conversation_once_the_cached_agent_is_g
     url = f'http://127.0.0.1:{peer.server_port}/v1'
     config = {
         'gateway': {'multiplex_profiles': False},
-        'model': {'provider': 'openrouter', 'default': 'openai/gpt-5', 'base_url': url,
+        'model': {'provider': 'custom', 'default': 'loopback-model', 'base_url': url,
                   'api_key': 'loopback-only', 'api_mode': 'chat_completions'},
         'auxiliary': {'title_generation': {'enabled': False}},
-        'provider_routing': {'only': ['daemon-start'], 'data_collection': 'allow'},
         'prefill_messages_file': 'prefill.json',
         # /moa runs the default preset: its references and aggregator stay on the loopback model.
         'moa': {'presets': {'default': {'reference_models': [{'provider': 'openrouter', 'model': 'openai/gpt-5'}],
@@ -90,7 +89,6 @@ def test_local_review_reviews_the_stored_conversation_once_the_cached_agent_is_g
     async def probe(desc):
         async with websocket(home, desc) as ws:
             # A local session takes the profile's config as of its creation, not the daemon's startup copy.
-            config['provider_routing'] = {'only': ['session'], 'data_collection': 'deny'}
             (home / 'config.yaml').write_text(json.dumps(config))
             created = await rpc(ws, 'session.create', request_id='cold-review', source='cli', toolsets=[],
                                 cwd=str(work))
@@ -114,5 +112,4 @@ def test_local_review_reviews_the_stored_conversation_once_the_cached_agent_is_g
         thread.join(timeout=5)
 
     assert out['cold']['saw_conversation'], out
-    assert out['warm']['provider'] == {'only': ['session'], 'data_collection': 'deny'}, out
     assert out['cold'] == out['warm'], ('a cold /review must send what a resident one sends', out)

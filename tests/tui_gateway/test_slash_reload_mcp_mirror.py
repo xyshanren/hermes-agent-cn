@@ -122,10 +122,11 @@ def test_reload_mcp_cancel_reloads_nothing(reload_session, confirm):
     assert not _has_tool(reload_session.agent)
 
 
-def test_reload_mcp_reads_a_several_word_answer_whole(reload_session):
+def test_reload_mcp_reads_a_several_word_answer_whole(reload_session, monkeypatch):
     """A locale's confirm word may be several words: Afrikaans "laat maar" is a cancel, "laat" alone is nothing."""
     from agent.i18n import t
 
+    monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
     _write_config(servers=reload_session.servers, confirm=False, language="af")
 
     output = _slash(reload_session.sid, "/reload mcp laat maar")["result"]["output"]

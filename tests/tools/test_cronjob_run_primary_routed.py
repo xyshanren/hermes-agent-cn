@@ -15,7 +15,7 @@ import pytest
 
 from hermes_cli.cron import _run_outcome
 
-ROUTED_TARGET = "telegram:-1004306455751:14"
+ROUTED_TARGET = "feishu:oc_routed:om_14"
 
 
 @pytest.fixture
@@ -26,8 +26,8 @@ def keeper_job(tmp_path, monkeypatch):
     keeper_home.mkdir(parents=True)
     (root / "config.yaml").write_text(json.dumps({"gateway": {  # YAML is a JSON superset; the test env ships no pyyaml
         "multiplex_profiles": True,
-        "profile_routes": [{"name": "ops", "platform": "telegram", "chat_id": "-1004306455751",
-                            "thread_id": "14", "profile": "keeper"}],
+        "profile_routes": [{"name": "ops", "platform": "feishu", "chat_id": "oc_routed",
+                            "thread_id": "om_14", "profile": "keeper"}],
     }}), encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(keeper_home))  # what `hermes -p keeper` sets
     from cron.jobs import create_job
@@ -54,7 +54,8 @@ def test_routed_run_is_queued_for_the_gateway_that_serves_the_profile(keeper_job
     assert _run_outcome(out["job"]) == "It will run on the next scheduler tick."
 
     # Control: a profile holding its own credential for the platform runs in-process as before.
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123456:keeper-own-bot")
+    monkeypatch.setenv("FEISHU_APP_ID", "cli_keeper")
+    monkeypatch.setenv("FEISHU_APP_SECRET", "keeper-own-secret")
     _, m_run = _run(keeper_job["id"], gateway_serves_profile=True)
     m_run.assert_called_once()
 

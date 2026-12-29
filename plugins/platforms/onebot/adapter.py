@@ -2182,7 +2182,6 @@ class OneBotAdapter(BasePlatformAdapter):
         if len(data) > AUDIO_MAX_BYTES:
             logger.debug("[onebot] voice too large, skipping (%d bytes)", len(data))
             return None
-
         tmp = _ensure_media_dir()
         stem = f"{int(time.time() * 1000)}_{uuid.uuid4().hex[:8]}"
         in_path = tmp / f"voice_{stem}.bin"
@@ -2201,6 +2200,7 @@ class OneBotAdapter(BasePlatformAdapter):
                 "-f",
                 "wav",
                 str(out_path),
+                stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
             )

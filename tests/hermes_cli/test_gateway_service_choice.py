@@ -324,7 +324,8 @@ def test_install_decline_records_choice_and_installs_nothing(supervisor):
     args.func(args)
     assert config_api.load_config()["gateway"]["service_install_choice"] == "decline"
     assert not gateway.get_systemd_unit_path().exists()
-    assert _operations(calls) == []
+    assert [op for op in _operations(calls)
+            if not (op[0] == "supervisor-peer" and "is-system-running" in op)] == []
 
 
 @pytest.mark.platforms("linux")

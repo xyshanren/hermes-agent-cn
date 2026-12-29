@@ -108,6 +108,7 @@ def test_gateway_health_metrics_reach_loopback_collector():
     import pytest
 
     pytest.importorskip("opentelemetry.sdk.metrics", reason="otlp extra not installed")
+    pytest.importorskip("opentelemetry.exporter.otlp.proto.http", reason="otlp extra not installed")
     from opentelemetry.proto.collector.metrics.v1.metrics_service_pb2 import ExportMetricsServiceRequest
     from agent.monitoring.gateway_health_export import start_gateway_health_export
 

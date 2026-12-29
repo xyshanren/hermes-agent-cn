@@ -432,7 +432,6 @@ def _apply_profile_override() -> None:
         # A profile WAS requested: the default would read/write the wrong profile (#152716)
         # CN：沿用上游的 fail-hard 语义（override 失败不能静默起在错的 profile 上），保留汉化文案。
         from agent.i18n import t
-
         print(t("startup.profile_override_failed", error=exc), file=sys.stderr)
         sys.exit(1)
     os.environ["HERMES_HOME"] = hermes_home
@@ -449,9 +448,10 @@ if __name__ == "__main__" and getattr(sys.modules.get("__main__"), "__file__", N
     # override on the stripped argv, and `--profile default` would fall to the sticky profile.
     sys.modules.setdefault("hermes_cli.main", sys.modules["__main__"])
 _apply_profile_override()
-if sys.argv[1:3] == ["gateway", "service-status"]:  # read-only probe: answer before any home writes
+from hermes_cli._parser import command_argv as _early_command_argv
+if _early_command_argv(sys.argv[1:])[:2] == ["gateway", "service-status"]:  # read-only probe: before home writes
     from hermes_cli.gateway_runtime_cli import answer_service_status_early
-    answer_service_status_early(sys.argv[1:])
+    answer_service_status_early(_early_command_argv(sys.argv[1:]))
 # ``-p``/active_profile re-homed the process: re-point temp vars at THIS home's scratch (a user TMPDIR stays).
 try:
     from hermes_constants import export_scratch_tmp_env as _export_scratch_tmp_env

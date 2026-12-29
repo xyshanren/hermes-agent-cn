@@ -1,9 +1,7 @@
-"""With ``agent.max_turns`` unset the TUI (and desktop, which runs through it) resolves the same
-unlimited turn budget as load_config, the CLI, the gateway and cron, and says so in /config."""
+"""With ``agent.max_turns`` unset the TUI resolves CN's 500-turn safety budget and says so in /config."""
 
 from unittest.mock import patch
 
-from hermes_cli.config import TURN_LIMIT_UNLIMITED
 from tui_gateway import server
 from tui_gateway.agent_factory import _make_agent
 from tui_gateway.method_ctx import rebind
@@ -30,7 +28,7 @@ def test_an_unset_max_turns_gives_the_tui_agent_an_unlimited_budget(monkeypatch)
     _stub_make_agent(monkeypatch, {})
     with patch("run_agent.AIAgent") as agent:
         rebind(_make_agent, server.__dict__)("sid", "key")
-    assert agent.call_args.kwargs["max_iterations"] == TURN_LIMIT_UNLIMITED
+    assert agent.call_args.kwargs["max_iterations"] == 500
 
 
 def test_the_config_panel_shows_unlimited_or_the_user_value(monkeypatch):
@@ -43,7 +41,7 @@ def test_the_config_panel_shows_unlimited_or_the_user_value(monkeypatch):
         sections = {s["title"]: dict(s["rows"]) for s in response["result"]["sections"]}
         return sections["Agent"]["Max Turns"]
 
-    assert max_turns_row({}) == "unlimited"
+    assert max_turns_row({}) == "500"
     assert max_turns_row({"agent": {"max_turns": 12}}) == "12"
 
 

@@ -376,7 +376,7 @@ def register_tools(ctx) -> None:
         ctx.register_tool(
             name=name,
             toolset="qq",
-            schema=schema,
+            schema={"name": name, "description": _DESCRIPTIONS[name], "parameters": schema},
             handler=_HANDLERS[name],
             description=_DESCRIPTIONS[name],
             emoji="\U0001f427",  # penguin

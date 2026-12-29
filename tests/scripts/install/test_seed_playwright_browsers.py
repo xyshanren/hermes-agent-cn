@@ -6,9 +6,12 @@ playwright-core 1.58.2 (v2026.8.18's pin) prints, with file:// archives instead 
 from __future__ import annotations
 
 import importlib.util
+import shutil
 import sys
 import zipfile
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tests" / "install" / "e2e-assets" / "seed_playwright_browsers.py"
@@ -48,6 +51,8 @@ def _zip(path: Path, top: str) -> str:
 
 
 def test_each_browser_lands_complete_once(tmp_path):
+    if shutil.which("unzip") is None:
+        pytest.skip("seed_playwright_browsers extracts with unzip")
     cache = tmp_path / "Library" / "Caches" / "ms-playwright"
     chrome = _zip(tmp_path / "chrome.zip", "chrome-mac-arm64")
     ffmpeg = _zip(tmp_path / "ffmpeg.zip", "ffmpeg-mac")

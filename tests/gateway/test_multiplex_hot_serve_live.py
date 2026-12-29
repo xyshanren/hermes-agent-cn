@@ -300,7 +300,7 @@ def test_invalid_hot_profile_config_is_parked_and_unserved(mux):
     proc, desc = start_daemon(mux)
     try:
         invalid = json.loads(json.dumps(mux['config']))
-        invalid['whatsapp'] = {'enabled': True, 'dm_policy': 'open'}
+        invalid['weixin'] = {'enabled': True, 'dm_policy': 'open'}
 
         added = root / 'profiles' / 'invalid-hot'
         added.mkdir(parents=True, mode=0o700)

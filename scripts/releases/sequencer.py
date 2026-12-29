@@ -775,7 +775,7 @@ def reconcile(env: dict, *, run=output, read_head=None, advance_head=None,
             notice(f"Stable channels advanced to {record['version']}", title="Stable sequencer")
 
     with group("Verify"):
-        attempts = discover(repository, run)
+        attempts = discover(repository, run, read_log=read_log)
         final = {record["version"]: record for record in attempts}
     for step in steps:
         if "flip" in step and final[step["flip"]]["state"] != "published":

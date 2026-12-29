@@ -951,15 +951,18 @@ def test_event_dict_includes_run_id(client):
 @pytest.fixture
 def with_home_channels(monkeypatch):
     """Simulate a user with home channels set on telegram and discord."""
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "abc:fake")
-    monkeypatch.setenv("TELEGRAM_HOME_CHANNEL", "1234567")
-    monkeypatch.setenv("TELEGRAM_HOME_CHANNEL_THREAD_ID", "42")
-    monkeypatch.setenv("TELEGRAM_HOME_CHANNEL_NAME", "Main TG")
-    monkeypatch.setenv("DISCORD_BOT_TOKEN", "disc_fake")
-    monkeypatch.setenv("DISCORD_HOME_CHANNEL", "9999999")
-    monkeypatch.setenv("DISCORD_HOME_CHANNEL_NAME", "Main Discord")
-    # Slack has a token but NO home — should be excluded from the list.
-    monkeypatch.setenv("SLACK_BOT_TOKEN", "slack_fake")
+    monkeypatch.setenv("FEISHU_APP_ID", "cli_fake")
+    monkeypatch.setenv("FEISHU_APP_SECRET", "fake_secret")
+    monkeypatch.setenv("FEISHU_HOME_CHANNEL", "oc_1234567")
+    monkeypatch.setenv("FEISHU_HOME_CHANNEL_THREAD_ID", "om_42")
+    monkeypatch.setenv("FEISHU_HOME_CHANNEL_NAME", "Main Feishu")
+    monkeypatch.setenv("WEIXIN_TOKEN", "wx_fake")
+    monkeypatch.setenv("WEIXIN_ACCOUNT_ID", "acct_fake")
+    monkeypatch.setenv("WEIXIN_HOME_CHANNEL", "9999999")
+    monkeypatch.setenv("WEIXIN_HOME_CHANNEL_NAME", "Main Weixin")
+    # DingTalk has credentials but NO home — should be excluded from the list.
+    monkeypatch.setenv("DINGTALK_CLIENT_ID", "ding_fake")
+    monkeypatch.setenv("DINGTALK_CLIENT_SECRET", "ding_secret")
 
 def test_home_channels_lists_only_platforms_with_home(client, with_home_channels):
     """GET /home-channels returns entries only for platforms where the
@@ -967,7 +970,7 @@ def test_home_channels_lists_only_platforms_with_home(client, with_home_channels
     r = client.get("/api/plugins/kanban/home-channels")
     assert r.status_code == 200
     platforms = {h["platform"] for h in r.json()["home_channels"]}
-    assert platforms == {"telegram", "discord"}, (
+    assert platforms == {"feishu", "weixin"}, (
         f"slack has a token but no home — must not appear. got {platforms}"
     )
     for h in r.json()["home_channels"]:

@@ -33,9 +33,9 @@ ENTRY = CatalogEntry(
 def test_the_head_downloads_with_the_model_from_its_own_repo_and_is_priced_before_download():
     without_head = replace(ENTRY, mtp_head=None)
 
-    urls = [url for url, _, _ in local_models._download_plan(ENTRY, BUILD)]
-    assert "https://huggingface.co/other/Head-Model-GGUF/resolve/0123abc/mtp-Head-Model-Q8_0.gguf" in urls
-    assert all("/org/Head-Model-GGUF/resolve/main/" in url for url in urls[:2])
+    urls = [urls[0] for urls, _, _ in local_models._download_plan(ENTRY, BUILD)]
+    assert "https://www.modelscope.cn/models/other/Head-Model-GGUF/resolve/master/mtp-Head-Model-Q8_0.gguf" in urls
+    assert all("/org/Head-Model-GGUF/resolve/" in url for url in urls[:2])
     assert ENTRY.mtp_capable and not without_head.mtp_capable
     with_plan = ENTRY.launch_plan(BUILD, UNIFIED_128)
     without_plan = without_head.launch_plan(BUILD, UNIFIED_128)

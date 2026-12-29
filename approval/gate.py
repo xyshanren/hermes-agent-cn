@@ -2102,7 +2102,7 @@ def check_execute_code_guard(code: str | Callable[[], str], env_type: str, has_h
     session_key = get_current_session_key()
     # Without this, "Approve session" / "Always" choices are stored but never
     # consulted, so every execute_code call re-prompts (#39275).
-    if is_approved(session_key, pattern_key, command=code):
+    if is_approved(session_key, pattern_key, command=code if isinstance(code, str) else None):
         return _approved()
 
     # Built only past the early-return gates (a grant included) so common paths don't copy a potentially-large script

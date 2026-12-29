@@ -98,11 +98,11 @@ async def test_a_handed_off_bot_chat_opens_on_its_lane_after_a_restart(tmp_path,
     head = SessionRef('fixture', warm.persistence.bindings.receipt(ref.session_id).entry['session_id']
                       if history == 'reset' else ref.session_id)
 
-    telegram = _source()
+    feishu = _source('feishu')
     with monkeypatch.context() as patch:
         if handed_off_by == 'an older build':
             _as_an_older_build(patch)
-        route = await _handoff(runner, warm, ref.session_id, telegram)
+        route = await _handoff(runner, warm, ref.session_id, feishu)
     assert warm.logical_owner(runner.session_store.lookup_by_session_key(route).session_id) == head.session_id
     if handed_off_by == 'this build':
         # The Desktop that ran /handoff still holds the chat open.
@@ -120,10 +120,10 @@ async def test_a_handed_off_bot_chat_opens_on_its_lane_after_a_restart(tmp_path,
     cold.authorize(webapp, head, 'session:control')  # pin, rename, archive
 
     live = cold.sessions[head.session_id]
-    assert (live.source.platform, live.route) == (Platform.TELEGRAM, route)
+    assert (live.source.platform, live.route) == (Platform.FEISHU, route)
     assert not _receipt_held(cold, ref.session_id)
     tip = session_row(cold.persistence, cold.physical_target(head))
-    assert json.loads(tip['origin_json'])['platform'] == 'telegram'
+    assert json.loads(tip['origin_json'])['platform'] == 'feishu'
     if history == 'reset':  # the earlier segment opens off that lane
         cold.authorize(webapp, ref, 'session:read')
         assert cold.sessions[ref.session_id].detached  # Teknium's ruling: off that lane, on its own key
@@ -145,11 +145,11 @@ async def test_a_receipt_whose_current_segment_is_still_local_is_never_released(
                                              'model': 'frozen', 'toolsets': []})
     runner.session_store.reset_session(warm.sessions[ref.session_id].route)
     head = warm.persistence.bindings.receipt(ref.session_id).entry['session_id']
-    store, telegram = runner.session_store, _source()
+    store, feishu = runner.session_store, _source('feishu')
     with monkeypatch.context() as patch:  # the older build's watcher: switch_session(route, <the id>)
         _as_an_older_build(patch)
-        store.get_or_create_session(telegram)
-        store.switch_session(store._generate_session_key(telegram), ref.session_id, preserve_prompt_pin=False)
+        store.get_or_create_session(feishu)
+        store.switch_session(store._generate_session_key(feishu), ref.session_id, preserve_prompt_pin=False)
 
     cold = await initialize_session_authority(_Runner(tmp_path), profile_id='fixture', instance_id='cold')
     assert cold.persistence.bindings.receipt(ref.session_id).entry['session_id'] == head
@@ -157,7 +157,7 @@ async def test_a_receipt_whose_current_segment_is_still_local_is_never_released(
 
 
 async def _handed_off_bot_chat(tmp_path):
-    """A Bot Chat the Desktop minted and a ``/handoff`` moved to Telegram, still open in that Desktop."""
+    """A Bot Chat the Desktop minted and a ``/handoff`` moved to Feishu, still open in that Desktop."""
     from gateway.session_authority import initialize_session_authority
     from gateway.session_contract import SessionActor
     from gateway.session_local import create_local_session
@@ -168,10 +168,10 @@ async def _handed_off_bot_chat(tmp_path):
     ref = create_local_session(warm, owner, {'request_id': 'bot-chat', 'source': 'gui', 'cwd': str(tmp_path),
                                              'model': 'frozen', 'toolsets': []})
     warm.persistence.sessions.set_title(ref.session_id, 'Bot Chat')
-    telegram = _source()
-    route = await _handoff(runner, warm, ref.session_id, telegram)
+    feishu = _source('feishu')
+    route = await _handoff(runner, warm, ref.session_id, feishu)
     warm.authorize(owner, ref, 'session:control')
-    return runner, warm, owner, ref, telegram, route
+    return runner, warm, owner, ref, feishu, route
 
 
 @pytest.mark.asyncio
@@ -181,7 +181,7 @@ async def test_a_handed_off_bot_chat_stays_the_bots_chat_while_its_lane_holds_it
     from gateway.session_authority import initialize_session_authority
     from gateway.session_bot import _target, displaceable_bot_chat
     from gateway.session_local_title import resolve_titled_session
-    _runner, _warm, owner, ref, _telegram, route = await _handed_off_bot_chat(tmp_path)
+    _runner, _warm, owner, ref, _feishu, route = await _handed_off_bot_chat(tmp_path)
     cold = await initialize_session_authority(_Runner(tmp_path), profile_id='fixture', instance_id='cold')
     assert displaceable_bot_chat(cold, cold.persistence.sessions.get_by_title('Bot Chat')) is None
     target, live, entry = await _target(cold, owner)
@@ -221,11 +221,11 @@ async def test_a_handed_off_bot_chat_whose_lane_moved_on_is_moved_aside(tmp_path
     from gateway.session_authority import initialize_session_authority
     from gateway.session_bot import _target
     from gateway.session_controls import AuthorityConnection
-    runner, warm, owner, ref, telegram, route = await _handed_off_bot_chat(tmp_path)
+    runner, warm, owner, ref, feishu, route = await _handed_off_bot_chat(tmp_path)
     assert await _bot_row(warm, owner) == ref.session_id
-    runner.session_store.reset_session(route)  # Telegram's /new
+    runner.session_store.reset_session(route)  # Feishu's /new
     assert await _bot_row(warm, owner) is None
-    newer = warm.register(telegram)
+    newer = warm.register(feishu)
     assert newer != ref and warm.sessions[newer.session_id].route == route
     assert warm.sessions[ref.session_id].detached and warm.agent(ref) is None
     warm.authorize(owner, ref, 'session:control')  # Teknium's ruling: writable, detached off the lane
@@ -247,21 +247,21 @@ async def test_a_handed_off_bot_chat_whose_lane_moved_on_is_moved_aside(tmp_path
     assert fresh not in (ref.session_id, newer.session_id)
     assert await _bot_row(cold, owner) == fresh
     moved = session_row(cold.persistence, ref.session_id)
-    assert moved['title'] == f'Bot Chat (telegram {ref.session_id})' and not moved['hidden']
+    assert moved['title'] == f'Bot Chat (feishu {ref.session_id})' and not moved['hidden']
 
 
 @pytest.mark.asyncio
 async def test_a_second_chat_handed_off_to_the_same_home_chat_supersedes_the_first(tmp_path):
-    """Desktop A handed off its Bot Chat H to the Telegram home chat; Desktop B then hands off its
+    """Desktop A handed off its Bot Chat H to the Feishu home chat; Desktop B then hands off its
     own open chat Y there. The lane names Y now: H is history, detached for the Desktop still
     viewing it (a Stop or turn through it would act on Y), and its canonical title moves aside."""
     from gateway.session_authority import initialize_session_authority
     from gateway.session_local import create_local_session
-    runner, warm, owner, ref, telegram, route = await _handed_off_bot_chat(tmp_path)
+    runner, warm, owner, ref, feishu, route = await _handed_off_bot_chat(tmp_path)
     other = create_local_session(warm, owner, {'request_id': 'other-chat', 'source': 'gui', 'cwd': str(tmp_path),
                                                'model': 'frozen', 'toolsets': []})
     warm.authorize(owner, other, 'session:control')
-    assert await _handoff(runner, warm, other.session_id, telegram) == route
+    assert await _handoff(runner, warm, other.session_id, feishu) == route
     assert warm.logical_owner(runner.session_store.lookup_by_session_key(route).session_id) == other.session_id
     warm.authorize(owner, other, 'session:submit')
     warm.authorize(owner, ref, 'session:submit')  # Teknium's ruling: writable, detached off the lane
@@ -269,7 +269,7 @@ async def test_a_second_chat_handed_off_to_the_same_home_chat_supersedes_the_fir
     assert await _bot_row(warm, owner) is None
 
     # H handed off there again: the lane names H once more, and Y is the one that is history now.
-    await _handoff(runner, warm, ref.session_id, telegram)
+    await _handoff(runner, warm, ref.session_id, feishu)
     warm.authorize(owner, ref, 'session:submit')
     warm.authorize(owner, other, 'session:submit')  # Teknium's ruling: writable, detached off the lane
 
@@ -295,11 +295,11 @@ async def test_the_bots_own_bot_chat_after_a_reset_handoff_and_the_lanes_new_is_
                                                      'session:submit'}), 'socket')
     first = (await _target(warm, owner))[0]
     runner.session_store.reset_session(warm.sessions[first.session_id].route)
-    telegram = _source()
-    route = await _handoff(runner, warm, first.session_id, telegram)
+    feishu = _source('feishu')
+    route = await _handoff(runner, warm, first.session_id, feishu)
     head = runner.session_store.lookup_by_session_key(route).session_id
     assert warm.persistence.sessions.get_by_title('Bot Chat').session_id == head
-    runner.session_store.reset_session(route)  # Telegram's /new
+    runner.session_store.reset_session(route)  # Feishu's /new
     fresh = (await _target(warm, owner))[0].session_id
     assert fresh not in (first.session_id, head)
     assert warm.persistence.sessions.get_by_title('Bot Chat').session_id == fresh
@@ -313,7 +313,7 @@ async def test_a_delivery_racing_the_lanes_new_mints_the_fresh_bot_chat(tmp_path
     canonical Bot Chat, a fresh one, instead of failing on the title that vanished under it."""
     from gateway import session_bot
     from gateway.session_persistence import authority_persistence
-    runner, warm, owner, ref, _telegram, route = await _handed_off_bot_chat(tmp_path)
+    runner, warm, owner, ref, _feishu, route = await _handed_off_bot_chat(tmp_path)
     runner._adapter_for_source = lambda source: runner.adapters.get(source.platform)
     runner._cached_agent_for = lambda route: None
     release, displaceable = session_bot.release_superseded_bot_chat, session_bot.displaceable_bot_chat
@@ -334,7 +334,7 @@ async def test_a_delivery_racing_the_lanes_new_mints_the_fresh_bot_chat(tmp_path
     fresh = (await session_bot._target(warm, owner))[0].session_id
     assert fresh != ref.session_id
     assert warm.persistence.sessions.get_by_title('Bot Chat').session_id == fresh
-    assert session_row(warm.persistence, ref.session_id)['title'] == f'Bot Chat (telegram {ref.session_id})'
+    assert session_row(warm.persistence, ref.session_id)['title'] == f'Bot Chat (feishu {ref.session_id})'
 
 
 def _resume_gateway(runner, authority):
@@ -358,7 +358,7 @@ def _resume_gateway(runner, authority):
 @pytest.mark.asyncio
 async def test_a_platform_resume_of_a_local_conversation_continues_its_current_head(tmp_path):
     """Bot Chat X, then a local ``/new`` (the receipt names the new segment X2), then an admin's
-    ``/resume --all Bot Chat`` on Telegram: the title still names X, the first segment. The lane
+    ``/resume --all Bot Chat`` on Feishu: the title still names X, the first segment. The lane
     continues the conversation's head, as ``/handoff`` carries it, so X2 never stays a local row
     whose receipt was released (refused ``storage_unavailable`` after a restart)."""
     from gateway.platforms.event import MessageEvent
@@ -374,10 +374,10 @@ async def test_a_platform_resume_of_a_local_conversation_continues_its_current_h
     warm.persistence.sessions.set_title(ref.session_id, 'Bot Chat')
     runner.session_store.reset_session(warm.sessions[ref.session_id].route)
     head = SessionRef('fixture', warm.persistence.bindings.receipt(ref.session_id).entry['session_id'])
-    telegram = _source()
+    feishu = _source('feishu')
     reply = await _resume_gateway(runner, warm)._handle_resume_command(
-        MessageEvent(text='/resume --all Bot Chat', source=telegram))
-    route = runner.session_store._generate_session_key(telegram)
+        MessageEvent(text='/resume --all Bot Chat', source=feishu))
+    route = runner.session_store._generate_session_key(feishu)
     assert runner.session_store.lookup_by_session_key(route).session_id == head.session_id, reply
 
     cold = await initialize_session_authority(_Runner(tmp_path), profile_id='fixture', instance_id='cold')
@@ -393,7 +393,7 @@ async def test_a_platform_resume_of_a_local_conversation_continues_its_current_h
 @pytest.mark.parametrize('history', ['plain', 'reset'])
 async def test_a_moved_conversation_stays_writable_once_its_lane_is_taken_over(tmp_path, history, door, takeover,
                                                                              opened):
-    """Bot Chat X (``reset``: a local ``/new`` moved it to X2) moves onto a Telegram lane, which
+    """Bot Chat X (``reset``: a local ``/new`` moved it to X2) moves onto a Feishu lane, which
     continues its head, writable there. Once that lane is taken over (another chat handed off to
     it, or the platform's ``/new`` and its next inbound) the head is the lane's history, however it
     was mounted: the Desktop that followed it, a viewer or the lane's inbound after a restart. Its
@@ -413,29 +413,29 @@ async def test_a_moved_conversation_stays_writable_once_its_lane_is_taken_over(t
     if history == 'reset':
         runner.session_store.reset_session(warm.sessions[ref.session_id].route)
     head = SessionRef('fixture', warm.persistence.bindings.receipt(ref.session_id).entry['session_id'])
-    telegram = _source()
+    feishu = _source('feishu')
     if door == '/handoff':
-        route = await _handoff(runner, warm, ref.session_id, telegram)
+        route = await _handoff(runner, warm, ref.session_id, feishu)
     else:
         await _resume_gateway(runner, warm)._handle_resume_command(
-            MessageEvent(text='/resume --all Bot Chat', source=telegram))
-        route = runner.session_store._generate_session_key(telegram)
+            MessageEvent(text='/resume --all Bot Chat', source=feishu))
+        route = runner.session_store._generate_session_key(feishu)
     assert runner.session_store.lookup_by_session_key(route).session_id == head.session_id
     if opened != 'followed by the Desktop':
         runner = _Runner(tmp_path)
         warm = await initialize_session_authority(runner, profile_id='fixture', instance_id='restarted')
     if opened == 'a viewer after a restart':
         warm.authorize(owner, head, 'session:read')
-    warm.register(telegram)  # the lane's next inbound
+    warm.register(feishu)  # the lane's next inbound
     warm.authorize(owner, head, 'session:submit')  # the lane's conversation: writable there
 
     if takeover == 'another chat handed off':
         other = create_local_session(warm, owner, {'request_id': 'other-chat', 'source': 'gui',
                                                    'cwd': str(tmp_path), 'model': 'frozen', 'toolsets': []})
-        await _handoff(runner, warm, other.session_id, telegram)
+        await _handoff(runner, warm, other.session_id, feishu)
     else:
         runner.session_store.reset_session(route)
-        warm.register(telegram)
+        warm.register(feishu)
     assert warm.logical_owner(runner.session_store.lookup_by_session_key(route).session_id) != head.session_id
 
     cold = await initialize_session_authority(_Runner(tmp_path), profile_id='fixture', instance_id='cold')
@@ -449,7 +449,7 @@ async def test_a_moved_conversation_stays_writable_once_its_lane_is_taken_over(t
 @pytest.mark.asyncio
 async def test_a_moved_conversation_mounted_by_startup_recovery_stays_writable_once_its_lane_is_taken_over(
         tmp_path, monkeypatch):
-    """Bot Chat A moves onto a Telegram chat and stays there for months: its idle local routing entry
+    """Bot Chat A moves onto a Feishu chat and stays there for months: its idle local routing entry
     is pruned (``session_store_max_age_days``). A restart finds the lane's input still queued, so
     startup recovery is what mounts A, and the lane's next inbound reuses that mount. Once another
     chat is handed off to the lane, A is its history, detached: a viewer's turn runs on A alone."""
@@ -463,13 +463,13 @@ async def test_a_moved_conversation_mounted_by_startup_recovery_stays_writable_o
     from gateway.session_ingress_context import native_callback, register_transport_home
     from gateway.session_local import create_local_session
     from tests.gateway.test_command_bypass_active_session import _StubAdapter
-    monkeypatch.setenv('TELEGRAM_ALLOWED_USERS', '42')
+    monkeypatch.setenv('FEISHU_ALLOWED_USERS', '42')
     monkeypatch.setattr('gateway.run._hermes_home', tmp_path)
 
     def boot():
         runner = GatewayRunner(GatewayConfig(multiplex_profiles=False, sessions_dir=tmp_path / 'sessions'))
-        adapter = _StubAdapter(PlatformConfig(enabled=True, token='fixture'), Platform.TELEGRAM)
-        adapter.gateway_runner, runner.adapters = runner, {Platform.TELEGRAM: adapter}
+        adapter = _StubAdapter(PlatformConfig(enabled=True, token='fixture'), Platform.FEISHU)
+        adapter.gateway_runner, runner.adapters = runner, {Platform.FEISHU: adapter}
         register_transport_home(runner, None, tmp_path)
         return runner, adapter.build_source(chat_id='42', chat_type='dm', user_id='42')
 
@@ -479,14 +479,14 @@ async def test_a_moved_conversation_mounted_by_startup_recovery_stays_writable_o
         authority.persistence.sessions.set_title(ref.session_id, title)
         return ref
 
-    runner, telegram = boot()
+    runner, feishu = boot()
     warm = await initialize_session_authority(runner, profile_id=str(tmp_path), instance_id='warm')
     warm._schedule = lambda ref: None
     owner = SessionActor('owner', warm.profile_id, frozenset({'session:create', 'session:read', 'session:control',
                                                            'session:submit'}), 'socket')
     a = chat(warm, 'Chat A')
-    route = await _handoff(runner, warm, a.session_id, telegram)
-    queued = MessageEvent(text='still queued at the restart', source=telegram, message_id='queued')
+    route = await _handoff(runner, warm, a.session_id, feishu)
+    queued = MessageEvent(text='still queued at the restart', source=feishu, message_id='queued')
     with native_callback(runner, queued, tmp_path):
         assert (await warm.admit_native(queued)).ref == a
     store = runner.session_store
@@ -496,14 +496,14 @@ async def test_a_moved_conversation_mounted_by_startup_recovery_stays_writable_o
     assert store.prune_old_entries(90) == 1
     store.close_all_db_handles()
 
-    runner, telegram = boot()
+    runner, feishu = boot()
     try:
         cold = await initialize_session_authority(runner, profile_id=warm.profile_id, instance_id='restarted')
         cold._schedule = lambda ref: None
         assert await recover_profile_native_sessions(runner, cold) == {a.session_id: 'ready'}
-        cold.register(telegram)
+        cold.register(feishu)
         cold.authorize(owner, a, 'session:submit')  # the lane's conversation: writable there
-        await _handoff(runner, cold, chat(cold, 'Chat B').session_id, telegram)
+        await _handoff(runner, cold, chat(cold, 'Chat B').session_id, feishu)
         cold.authorize(owner, a, 'session:read')
         for capability in ('session:submit', 'session:control'):
             cold.authorize(owner, a, capability)  # Teknium's ruling: writable, detached off the lane
@@ -514,7 +514,7 @@ async def test_a_moved_conversation_mounted_by_startup_recovery_stays_writable_o
 
 @pytest.mark.asyncio
 async def test_a_moved_conversation_resumed_on_another_chat_moves_there(tmp_path):
-    """Bot Chat A moves onto Telegram chat 4242, chat B is handed off there in turn (A is that chat's
+    """Bot Chat A moves onto Feishu chat 4242, chat B is handed off there in turn (A is that chat's
     history now), then an admin's ``/resume --all Chat A`` brings A to chat 77. Its mount follows it:
     a turn or a Stop through it acts on chat 77, never on B, which holds 4242; and once chat 77 moves
     on (its ``/new``) A is that chat's history, detached again."""
@@ -533,7 +533,7 @@ async def test_a_moved_conversation_resumed_on_another_chat_moves_there(tmp_path
         warm.persistence.sessions.set_title(ref.session_id, title)
         return ref
 
-    first, second = _source(), _source(chat_id='77')
+    first, second = _source('feishu'), _source('feishu', chat_id='77')
     a = chat('Chat A')
     await _handoff(runner, warm, a.session_id, first)
     await _handoff(runner, warm, chat('Chat B').session_id, first)
@@ -568,7 +568,7 @@ async def test_a_moved_receipt_with_a_malformed_lineage_never_stops_the_boot(tmp
                                              'model': 'frozen', 'toolsets': []})
     with monkeypatch.context() as patch:
         _as_an_older_build(patch)
-        await _handoff(runner, warm, ref.session_id, _source())
+        await _handoff(runner, warm, ref.session_id, _source('feishu'))
     key = policy_key(ref.session_id)
     raw_holder(warm.persistence)._execute_write(lambda conn: conn.execute(
         "UPDATE state_meta SET value=json_set(value, '$.lineage', json(?)) WHERE key=?",
@@ -579,14 +579,14 @@ async def test_a_moved_receipt_with_a_malformed_lineage_never_stops_the_boot(tmp
 
 def _serve(tmp_path, monkeypatch):
     """A multiplexed gateway's homes: the default profile and a named ``bot`` profile, each with its
-    own ``state.db``; ``bot`` delivers to a Telegram home channel."""
+    own ``state.db``; ``bot`` delivers to a Feishu home channel."""
     from pathlib import Path
     root = tmp_path / '.hermes'
     bot = root / 'profiles' / 'bot'
     bot.mkdir(parents=True, mode=0o700)
     (bot / 'config.yaml').write_text(
-        'platforms:\n  telegram:\n    enabled: true\n    token: fixture\n'
-        '    home_channel: {platform: telegram, chat_id: "-1001", name: Bot Home}\n')
+        'platforms:\n  feishu:\n    enabled: true\n    token: fixture\n'
+        '    home_channel: {platform: feishu, chat_id: "-1001", name: Bot Home}\n')
     monkeypatch.setattr(Path, 'home', lambda: tmp_path)  # the profiles root is HOME-anchored
     monkeypatch.setenv('HERMES_HOME', str(root))
     return root, bot
@@ -641,7 +641,7 @@ async def test_a_named_profiles_handed_off_bot_chat_opens_on_its_lane_after_a_re
     process_ownership.reserve([root, bot])
     try:
         runner = await _boot(root, bot, policy)
-        runner._profile_adapters = {'bot': {Platform.TELEGRAM: SimpleNamespace(
+        runner._profile_adapters = {'bot': {Platform.FEISHU: SimpleNamespace(
             create_handoff_thread=AsyncMock(return_value=thread_id))}}
         runner._handle_message = AsyncMock(return_value='')  # the synthetic handoff turn itself
         async with _async_profile_runtime_scope(bot):
@@ -655,7 +655,7 @@ async def test_a_named_profiles_handed_off_bot_chat_opens_on_its_lane_after_a_re
             with raw_holder(warm.persistence)._read_ctx() as conn:
                 receipt = conn.execute('SELECT key, value FROM state_meta WHERE key IN (?,?)', keys).fetchall()
             assert receipt
-            await runner._process_handoff({'id': ref.session_id, 'title': 'Bot Chat', 'handoff_platform': 'telegram'},
+            await runner._process_handoff({'id': ref.session_id, 'title': 'Bot Chat', 'handoff_platform': 'feishu'},
                                           'bot')
             if handed_off_by == 'an older build':
                 raw_holder(warm.persistence)._execute_write(lambda conn: conn.executemany(
@@ -672,8 +672,8 @@ async def test_a_named_profiles_handed_off_bot_chat_opens_on_its_lane_after_a_re
             assert resolve_titled_session(cold, webapp, 'Bot Chat') == ref
             cold.authorize(webapp, ref, 'session:control')  # pin, rename, archive
             live = cold.sessions[ref.session_id]
-            assert live.source.platform == Platform.TELEGRAM
-            assert live.route == 'agent:bot:telegram:group:-1001' + suffix
+            assert live.source.platform == Platform.FEISHU
+            assert live.route == f'agent:bot:feishu:{live.source.chat_type}:-1001' + (suffix if thread_id is not None else '')
             assert not _receipt_held(cold, ref.session_id)
         _shutdown(runner)
         with sqlite3.connect(root / 'state.db') as conn:  # never the default profile's store

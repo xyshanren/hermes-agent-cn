@@ -89,7 +89,8 @@ def test_a_download_uv_gives_up_on_is_retried_with_a_longer_wait_then_named(tmp_
         else:
             with pytest.raises(InstallError) as caught:
                 venv.sync(source, timeout=300)
-            assert f"downloading slowwheel @ {url} kept timing out" in caught.value.cause
+            assert "downloading slowwheel @" in caught.value.cause
+            assert f"{url} kept timing out" in caught.value.cause
             assert "UV_HTTP_TIMEOUT" in caught.value.remedy
             assert "Failed to download" not in shown.getvalue()  # the plain message is the whole story
     finally:

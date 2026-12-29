@@ -73,9 +73,6 @@ def test_desktop_route_turn_images_sends_native_parts_for_opus(tmp_path):
     for provider, model in (
         ("anthropic", "claude-opus-4-8"),
         ("anthropic", "claude-opus-4-8-fast"),
-        ("claude-oauth", "claude-opus-4-8"),
-        ("bedrock", "us.anthropic.claude-opus-4-6-v1"),
-        ("vertex", "claude-opus-4-8@default"),
     ):
         agent = SimpleNamespace(provider=provider, model=model, requested_provider="", api_mode="anthropic_messages")
         with patch("agent.models_dev.fetch_models_dev", return_value={}), \

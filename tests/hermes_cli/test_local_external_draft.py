@@ -269,8 +269,11 @@ def test_installed_models_missing_their_draft_get_it_from_the_engine_update(monk
 
     plan = lm._missing_drafts("b11671")
 
-    assert plan == [("https://huggingface.co/lab/Hybrid-DFlash-GGUF/resolve/0123abc/Hybrid-DFlash.gguf",
-                     dest, GIB)]
+    assert plan == [(
+        ("https://www.modelscope.cn/models/lab/Hybrid-DFlash-GGUF/resolve/master/Hybrid-DFlash.gguf",
+         ("https://www.modelscope.cn/models/lab/Hybrid-DFlash-GGUF/resolve/main/Hybrid-DFlash.gguf",)),
+        dest, GIB,
+    )]
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.touch()
     assert lm._missing_drafts("b11671") == []

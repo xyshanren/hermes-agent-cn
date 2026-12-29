@@ -19,11 +19,11 @@ from gateway.session import SessionSource
 
 class _Adapter(BasePlatformAdapter):
     def __init__(self):
-        super().__init__(PlatformConfig(enabled=True, token="x"), Platform.TELEGRAM)
+        super().__init__(PlatformConfig(enabled=True, token="x"), Platform.FEISHU)
 
     @property
     def name(self):
-        return "telegram"
+        return "feishu"
 
     async def connect(self, *, is_reconnect=False):
         return True
@@ -41,9 +41,9 @@ class _Adapter(BasePlatformAdapter):
 def _wedged_turn(monkeypatch, timeout: str, step: str = "_hmwa_resolve_session"):
     monkeypatch.setenv("HERMES_AGENT_TIMEOUT", timeout)
     adapter = _Adapter()
-    runner = GatewayRunner(config=GatewayConfig(platforms={Platform.TELEGRAM: PlatformConfig(enabled=True, token="x")}))
-    runner.adapters = {Platform.TELEGRAM: adapter}
-    source = SessionSource(platform=Platform.TELEGRAM, chat_id="c1", chat_type="dm", user_id="u1", user_name="tester")
+    runner = GatewayRunner(config=GatewayConfig(platforms={Platform.FEISHU: PlatformConfig(enabled=True, token="x")}))
+    runner.adapters = {Platform.FEISHU: adapter}
+    source = SessionSource(platform=Platform.FEISHU, chat_id="c1", chat_type="dm", user_id="u1", user_name="tester")
     event = MessageEvent(text="hello", message_type=MessageType.TEXT, source=source, message_id="m1")
     key = adapter._event_session_key(event)
     entered = asyncio.Event()
@@ -143,7 +143,7 @@ async def test_stop_latched_for_the_claim_before_setup_builds_no_agent(monkeypat
     runner._run_agent, runner._persist_prompt_pins = _run_agent, _pins
     monkeypatch.setattr(authorities, "active_authority",
                         lambda _runner: SimpleNamespace(pending_stops={"owner-sid": 7}))
-    source = SessionSource(platform=Platform.TELEGRAM, chat_id="c1", chat_type="dm", user_id="u1", user_name="tester")
+    source = SessionSource(platform=Platform.FEISHU, chat_id="c1", chat_type="dm", user_id="u1", user_name="tester")
     event = MessageEvent(text="queued", message_type=MessageType.TEXT, source=source, message_id="m3")
     event._claimed_owner = ("owner-sid", 7)
     generation = runner._begin_session_run_generation(key)
@@ -188,10 +188,10 @@ async def test_a_stalled_setup_is_a_failed_turn_so_goal_never_grades_the_resend_
 @pytest.mark.parametrize("stop", [False, True])
 async def test_ended_setup_never_reenters_stalled_session_lookup(monkeypatch, stop):
     monkeypatch.setenv("HERMES_AGENT_TIMEOUT", "600" if stop else "0.2")
-    monkeypatch.setenv("TELEGRAM_ALLOWED_USERS", "42")
+    monkeypatch.setenv("FEISHU_ALLOWED_USERS", "42")
     runner = GatewayRunner(config=GatewayConfig())
-    runner.adapters = {Platform.TELEGRAM: _Adapter()}
-    source = SessionSource(platform=Platform.TELEGRAM, chat_id="42", chat_type="dm", user_id="42")
+    runner.adapters = {Platform.FEISHU: _Adapter()}
+    source = SessionSource(platform=Platform.FEISHU, chat_id="42", chat_type="dm", user_id="42")
     if stop:
         event = runner._loop_tick_event(source, "hello", "claim", "loop-owner", quiet=False)
     else:
@@ -240,7 +240,7 @@ async def test_stop_during_setup_ack_fences_the_waiting_followup(monkeypatch):
     monkeypatch.setenv("HERMES_GATEWAY_BUSY_ACK_ENABLED", "true")
     runner = GatewayRunner(config=GatewayConfig())
     authority = await initialize_session_authority(runner, profile_id="default", instance_id="owner")
-    source = SessionSource(platform=Platform.TELEGRAM, chat_id="42", chat_type="dm", user_id="42")
+    source = SessionSource(platform=Platform.FEISHU, chat_id="42", chat_type="dm", user_id="42")
     event = MessageEvent(text="follow-up", source=source)
     key = runner._session_key_for_source(source)
     turn = runner._session_state(key).turn

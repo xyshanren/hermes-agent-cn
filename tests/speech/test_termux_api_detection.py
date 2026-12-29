@@ -148,6 +148,7 @@ class TestDetectAudioEnvironmentTermuxFallback:
             lambda name: "/data/data/com.termux/files/usr/bin/termux-microphone-record"
             if name == "termux-microphone-record" else None,
         )
+        monkeypatch.setattr("speech.voice.mode.is_wsl", lambda: False)
 
         from speech.voice.mode import detect_audio_environment
         result = detect_audio_environment()

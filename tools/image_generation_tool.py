@@ -695,7 +695,10 @@ def _dispatch_to_plugin_provider(
 
 def _normalize_krea_model(model_id: Optional[str]) -> Optional[str]:
     """Return ``model_id`` when it is one of the Krea plugin's model ids, else ``None``."""
-    from plugins.image_gen.krea import KREA_MODEL_IDS
+    try:
+        from plugins.image_gen.krea import KREA_MODEL_IDS
+    except ImportError:  # CN subtraction: the image_gen plugin is not in this build
+        return None
 
     candidate = model_id.strip() if isinstance(model_id, str) else None
     return candidate if candidate in KREA_MODEL_IDS else None

@@ -77,6 +77,7 @@ class TestNoOverlayFlag:
         monkeypatch.setenv("DISPLAY", ":0")
         monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
         monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
+        monkeypatch.setattr(cua_backend, "is_wsl", lambda: False)
         with patch("hermes_cli.config.load_config", return_value={}):
             assert cua_backend._cua_no_overlay() is False
 

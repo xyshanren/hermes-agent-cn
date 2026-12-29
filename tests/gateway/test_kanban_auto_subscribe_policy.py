@@ -59,7 +59,7 @@ async def test_slash_create_respects_profile_auto_subscribe_policy(tmp_path, mon
                 subs = kbn.list_notify_subs(conn, task.id)
             enabled = name != "disabled"
             assert bool(subs) is enabled
-            assert ("subscribed" in reply.lower()) is enabled
+            assert ("subscribed" in reply.lower() or "已订阅" in reply) is enabled
             if not enabled:
                 # The automatic opt-out must still allow an explicit passive
                 # subscription, without turning it into an agent wake.

@@ -315,8 +315,10 @@ def stage_uv_cache(source: Path, destination: Path) -> None:
     rebuild falls back to wanting the sdist download and fails closed.
 
     On macOS and Linux, uv's wheel entries (``wheels-v*/pypi/<name>/<version>``,
-    a hash directory deeper for URL, git and named-index sources) are relative
-    symlinks into ``archive-v0/``, and they ship as links. Following them
+    a hash directory deeper for URL, git and named-index sources) are
+    symlinks into ``archive-v0/``, and they ship as links. Some uv versions
+    write those links absolute (into the build cache); they are rebased to
+    relative payload links so the payload is relocatable. Following them
     stored every unpacked wheel a second time and gave the seeded machine
     cache directories where uv renames its own links (#141891).
 
@@ -337,6 +339,22 @@ def stage_uv_cache(source: Path, destination: Path) -> None:
         return set()
 
     shutil.copytree(source, destination, ignore=ignore, symlinks=True)
+    source_root, destination_root = source.resolve(), destination.resolve()
+    for directory, dirs, names in os.walk(destination):
+        for name in dirs + names:
+            entry = Path(directory) / name
+            if not entry.is_symlink():
+                continue
+            target = os.readlink(entry)
+            if not os.path.isabs(target):
+                continue
+            try:
+                relative = Path(target).resolve().relative_to(source_root)
+            except ValueError:
+                continue  # an external link is not a build-cache entry to rebase
+            rebased = os.path.relpath(destination_root / relative, entry.parent.resolve())
+            entry.unlink()
+            os.symlink(rebased, entry)
 
 
 def link_cache_to_venv(cache: Path, site_packages: Path) -> int:

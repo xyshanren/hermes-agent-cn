@@ -990,7 +990,8 @@ def test_a_publish_that_died_before_the_retarget_is_repaired():
     # The attempt was published past a waived test: the repair keeps the notice.
     tags["waived-rc.1-v0.21.5-1"] = ("9" * 40, "a" * 40, {
         "schema": 1, "version": "0.21.5", "attempt": 1, "attemptRef": "rc.1-v0.21.5", "runId": 7,
-        "runAttempt": 1, "jobs": {"nix": ["nix / nix flake check"]}, "reason": "cache blip", "waivedBy": "maint"})
+        "runAttempt": 1, "jobs": {"ci": ["Full CI pipeline / Python tests / Run tests (1/3)"]},
+        "reason": "cache blip", "waivedBy": "maint"})
     events = []
     head = ["0.21.4"]
 
@@ -1011,7 +1012,8 @@ def test_a_publish_that_died_before_the_retarget_is_repaired():
     assert releases[0]["tag_name"] == "v0.21.5" and releases[0]["draft"] is False
     # The waiver note ends the notes (owner rule: never at the top).
     note = releases[0]["body"].rsplit("\n\n", 1)[-1]
-    assert note.startswith("> [!NOTE]\n> Published with waived test: `nix / nix flake check` (cache blip"), note
+    assert note.startswith("> [!NOTE]\n> Published with waived test: "
+                           "`Full CI pipeline / Python tests / Run tests (1/3)` (cache blip"), note
 
 
 def test_a_release_that_skipped_bundles_ships_only_its_tag_release_and_docker_aliases(monkeypatch):

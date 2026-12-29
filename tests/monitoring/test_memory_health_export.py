@@ -156,6 +156,7 @@ def test_memory_gauges_reach_loopback_collector(home: Path) -> None:
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
     pytest.importorskip("opentelemetry.sdk.metrics", reason="otlp extra not installed")
+    pytest.importorskip("opentelemetry.exporter.otlp.proto.http", reason="otlp extra not installed")
     request_type = pytest.importorskip("opentelemetry.proto.collector.metrics.v1.metrics_service_pb2",
                                        reason="otlp extra not installed").ExportMetricsServiceRequest
 

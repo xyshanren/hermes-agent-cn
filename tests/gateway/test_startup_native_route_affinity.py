@@ -26,11 +26,11 @@ async def test_recovered_route_read_off_loop_and_egress_primed_on_loop(tmp_path,
     from tests.gateway.test_command_bypass_active_session import _StubAdapter
 
     monkeypatch.setenv('HERMES_HOME', str(tmp_path))
-    monkeypatch.setenv('TELEGRAM_ALLOWED_USERS', '42')
+    monkeypatch.setenv('FEISHU_ALLOWED_USERS', '42')
     monkeypatch.setattr('gateway.run._hermes_home', tmp_path)
     monkeypatch.setattr('hermes_state.DEFAULT_DB_PATH', tmp_path / 'state.db')
     runner = GatewayRunner(GatewayConfig(multiplex_profiles=False, sessions_dir=tmp_path / 'sessions'))
-    adapter = _StubAdapter(PlatformConfig(enabled=True, token='fixture', typing_indicator=False), Platform.TELEGRAM)
+    adapter = _StubAdapter(PlatformConfig(enabled=True, token='fixture', typing_indicator=False), Platform.FEISHU)
     loop_thread = threading.get_ident()
     events = []
 
@@ -43,7 +43,7 @@ async def test_recovered_route_read_off_loop_and_egress_primed_on_loop(tmp_path,
     monkeypatch.setattr(adapter, 'send', send)
     monkeypatch.setattr(adapter, 'prime_routing_cache', prime_routing_cache, raising=False)
     adapter.gateway_runner = runner
-    runner.adapters = {Platform.TELEGRAM: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     runner._wire_adapter_handlers(adapter)
     register_transport_home(runner, None, tmp_path)
     source = adapter.build_source(chat_id='42', chat_type='dm', user_id='42')

@@ -1056,7 +1056,20 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="hermes pm")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    from agent.i18n import t as _t
+    try:
+        from agent.i18n import t as _t
+    except ImportError:  # PM also runs standalone, without the agent tree
+        _t = {
+            "cli.pm.lock_help": "relock uv.lock from pyproject.toml (or --bump a tool pin in pm/lock.json)",
+            "cli.pm.lock_description": "With no arguments: re-resolve uv.lock from pyproject.toml. "
+                                       "With --bump NAME VERSION: pin a pm tool's artifacts in pm/lock.json.",
+            "cli.pm.lock_bump_help": "pin tool NAME at VERSION in pm/lock.json instead of relocking uv.lock",
+            "cli.pm.lock_version_help": "the tool version (only with --bump)",
+            "cli.pm.install_help": "install packages (default: all required + optional defaults)",
+            "cli.pm.install_without_help": "leave an optional default package or recorded extra out of default installs",
+            "cli.pm.environment_help": "make a named side environment current and print its python",
+            "cli.pm.environment_description": "Build or reuse HERMES_HOME/environments/NAME, an isolated venv.",
+        }.get
 
     lock_parser = p = sub.add_parser(
         "lock", help=_t("cli.pm.lock_help"),

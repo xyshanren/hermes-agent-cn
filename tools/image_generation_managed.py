@@ -40,7 +40,10 @@ _FAL_KREA_PREFIX = "fal-ai/krea/"
 
 def managed_backend_for_model(model_id: Optional[str]) -> str:
     """Gateway that serves ``model_id`` under the managed selection (unset → FAL default)."""
-    from plugins.image_gen.krea import KREA_MODEL_IDS
+    try:
+        from plugins.image_gen.krea import KREA_MODEL_IDS
+    except ImportError:  # CN subtraction: the image_gen plugin/backend is absent
+        KREA_MODEL_IDS = frozenset()
 
     candidate = current_model_id(model_id)
     if not candidate or candidate in FAL_MODELS:

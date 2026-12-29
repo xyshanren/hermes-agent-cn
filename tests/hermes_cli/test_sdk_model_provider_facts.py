@@ -108,9 +108,7 @@ _NAMED = {"providers": {"lab": {"base_url": "https://user:pw@lab.example/v1?key=
     (_main("zai"), {}, ""),
     (_main("zai"), {"GLM_BASE_URL": _PROXY}, _PROXY),
     (_main("nous"), {}, ""),
-    (_main("lmstudio"), {}, ""),
     (_main("actual"), {}, ""),
-    (_main("lmstudio", _OPENROUTER), {}, ""),
 ])
 def test_the_route_names_its_endpoint_only_when_certain(home, monkeypatch, config, env, expected) -> None:
     for name, value in env.items():
@@ -287,8 +285,6 @@ def test_a_kimi_code_key_is_never_named_at_the_saved_moonshot_url(home, monkeypa
 @pytest.mark.parametrize(("provider", "extra", "ordinary"), [
     ("lab", {"providers": {"lab": {"base_url": _PROXY}}}, _PROXY),
     ("openai", {}, "https://api.openai.com/v1"),
-    ("openai-codex", {}, "https://chatgpt.com/backend-api/codex"),
-    ("codex", {}, "https://chatgpt.com/backend-api/codex"),
 ])
 def test_the_codex_runtime_leaves_the_route_unnamed(home, provider, extra, ordinary) -> None:
     for runtime, expected in (("codex_app_server", ""), ("auto", ordinary)):

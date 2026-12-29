@@ -21,7 +21,7 @@ from gateway.run_turn_bubble_cleanup import register_bubble_cleanup
 from gateway.session import SessionSource
 from tests.gateway.test_shared_busy_receive_loop import Adapter, _statuses, _wait_for
 
-KEY = "agent:main:telegram:group:-1001:7"
+KEY = "agent:main:feishu:group:-1001:7"
 CHAT = "-1001"
 
 
@@ -29,7 +29,7 @@ class CleanupAdapter(BasePlatformAdapter):
     """Records every delete_message call (the temp-bubble cleanup's only effect)."""
 
     def __init__(self):
-        super().__init__(PlatformConfig(enabled=True, token="***"), Platform.TELEGRAM)
+        super().__init__(PlatformConfig(enabled=True, token="***"), Platform.FEISHU)
         self.deleted = []
 
     async def connect(self, *, is_reconnect: bool = False) -> bool:
@@ -50,7 +50,7 @@ class CleanupAdapter(BasePlatformAdapter):
 
 
 def _event(text):
-    return MessageEvent(text=text, source=SessionSource(platform=Platform.TELEGRAM, chat_id=CHAT),
+    return MessageEvent(text=text, source=SessionSource(platform=Platform.FEISHU, chat_id=CHAT),
                         message_id=text)
 
 
@@ -84,11 +84,11 @@ async def test_authority_busy_follow_up_deletes_its_own_progress_bubbles(monkeyp
     from gateway.session_authority import initialize_session_authority
     from gateway.session_results import execution_result
 
-    monkeypatch.setenv('TELEGRAM_ALLOWED_USERS', 'fixture-user')
+    monkeypatch.setenv('FEISHU_ALLOWED_USERS', 'fixture-user')
     runner = GatewayRunner(GatewayConfig())
     adapter = _AuthorityAdapter()
     adapter.gateway_runner = runner  # as GatewayRunner._create_adapter binds every adapter
-    runner.adapters = {Platform.TELEGRAM: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     authority = await initialize_session_authority(runner, profile_id='default', instance_id='owner')
     runner._wire_adapter_handlers(adapter)
     source = adapter.build_source(chat_id='busy-chat', chat_type='dm', user_id='fixture-user')
@@ -132,7 +132,7 @@ async def test_busy_follow_up_goal_notice_keeps_its_bubble_cleanup_without_adapt
 
     runner = GatewayRunner(GatewayConfig())
     adapter = CleanupAdapter()
-    runner.adapters = {Platform.TELEGRAM: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     event = _event("follow-up")
     event._hermes_run_generation = 7
     notices = []
@@ -188,7 +188,7 @@ async def test_busy_follow_up_loop_notice_keeps_its_bubble_cleanup_without_adapt
 
     runner = GatewayRunner(GatewayConfig())
     adapter = CleanupAdapter()
-    runner.adapters = {Platform.TELEGRAM: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     event = _event("tick")
     event._hermes_run_generation = 7
     notices = []

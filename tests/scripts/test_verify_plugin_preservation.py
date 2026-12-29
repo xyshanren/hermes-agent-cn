@@ -601,7 +601,7 @@ def test_external_profiles_dir_honors_staging_and_in_flight_rules(home, tmp_path
         ),
         (
             "default-plugins.installing-weixin",
-            "plugins:\n  enabled: [platforms/weixin]\n",
+            "plugins:\n  enabled: [weixin]\n",
             "weixin",
             "name: weixin\n",
         ),

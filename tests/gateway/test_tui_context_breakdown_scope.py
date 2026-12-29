@@ -351,7 +351,7 @@ def test_the_idle_window_is_the_resolver_offline_for_every_route(tmp_path, monke
     loop = 'http://127.0.0.1:9/v1'
     routes = {'': '', 'openrouter': OPENROUTER_BASE_URL, 'anthropic': 'https://api.anthropic.com',
               'deepseek': 'https://api.deepseek.com/v1', 'minimax': 'https://api.minimax.io/anthropic',
-              'nous': 'https://inference-api.nousresearch.com/v1', 'novita': 'https://api.novita.ai/openai/v1',
+              'nous': 'https://inference-api.nousresearch.com/v1',
               'custom': loop, 'loopalt': loop}
     models = ['claude-opus-4-6', 'deepseek-chat', 'MiniMax-M3', 'cached-model-y', 'or-only-model', 'unlisted-model-x']
     configs = [

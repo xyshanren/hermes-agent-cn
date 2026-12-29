@@ -83,28 +83,6 @@ async def test_handoff_is_refused_to_a_viewer_without_control(tmp_path, monkeypa
 
 
 @pytest.mark.asyncio
-async def test_handoff_to_a_relay_fronted_platform_is_queued(tmp_path, monkeypatch):
-    """A relay-fronted gateway has only a RELAY block; the watcher still delivers Discord through it
-    (``resolve_delivery_transport``), so the owner queues it as the classic CLI always did."""
-    monkeypatch.setenv('HERMES_HOME', str(tmp_path))
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv('GATEWAY_RELAY_PLATFORMS', 'discord')
-    monkeypatch.delenv('DISCORD_HOME_CHANNEL', raising=False)
-    (tmp_path / 'config.yaml').write_text(
-        "platforms:\n  relay:\n    enabled: true\n  discord:\n    enabled: false\n"
-        "    home_channel:\n      platform: discord\n      chat_id: '777'\n      name: Lab\n", encoding='utf-8')
-    _store, authority, owner = _owner(tmp_path, monkeypatch, handle=None)
-    ref = _local(authority, owner, tmp_path)
-    reply = await _call(owner, 'handoff.request', session_id=ref.session_id, platform='discord')
-    assert reply.get('result', {}).get('home_name') == 'Lab', reply
-    monkeypatch.setenv('GATEWAY_RELAY_PLATFORMS', 'slack')  # a platform the relay does not front
-    authority.persistence.coordination.fail_handoff(session_id=ref.session_id, error='reset')
-    refused = await _call(owner, 'handoff.request', session_id=ref.session_id, platform='discord')
-    assert refused['error']['data']['reason'] == 'invalid_params', refused
-    authority.persistence.close()
-
-
-@pytest.mark.asyncio
 async def test_handoff_waits_for_durable_work_the_owner_has_no_task_for(tmp_path, monkeypatch):
     """A turn recovered ``unknown`` after an owner restart has no resident drain task, yet still owns
     the conversation: the request is refused, and so is the watcher's repoint of a row queued before

@@ -398,32 +398,3 @@ def test_builtin_oauth_providers_managed_classification(monkeypatch):
     assert _session_override_uses_managed_oauth({"provider": "qwen-oauth", "base_url": "https://staging-qwen.invalid/v1"})
 
 
-def test_oauth_alias_override_canonicalizes_and_registry_api_key_stops_fallthrough(monkeypatch, request):
-    """Profile aliases (e.g. ``codex``) classify and validate against their canonical id, while
-    a provider registered with ``registry_auth_type='api_key'`` never falls through to ``profile.auth_type``."""
-    from gateway.run_turn_prepare import _resolve_session_override_runtime, _session_override_uses_managed_oauth
-    from providers import ProviderProfile
-
-    codex_url = PROVIDER_REGISTRY["openai-codex"].inference_base_url
-    assert _session_override_uses_managed_oauth({"provider": "codex", "base_url": codex_url})
-    monkeypatch.setattr(
-        "gateway.run_turn_prepare.resolve_override_runtime_kwargs",
-        lambda provider, model, base_url: {
-            "provider": "openai-codex", "base_url": codex_url, "api_key": "fresh-codex-token",
-        },
-    )
-    resolved = _resolve_session_override_runtime(
-        {"provider": "codex", "model": "gpt-5.4", "base_url": codex_url},
-        managed_oauth=True,
-    )
-    assert resolved["api_key"] == "fresh-codex-token"
-
-    slug = "test-api-key-setup-oauth-plugin"
-    endpoint = "https://api-key-plugin.invalid/v1"
-    _register_temp_provider(request, ProviderProfile(
-        name=slug,
-        auth_type="oauth_external",
-        registry_auth_type="api_key",
-        base_url=endpoint,
-    ))
-    assert not _session_override_uses_managed_oauth({"provider": slug, "base_url": endpoint})

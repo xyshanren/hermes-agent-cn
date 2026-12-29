@@ -308,8 +308,8 @@ def test_provider_store_is_open_to_the_plugins_own_model_provider_only(tunes):
         providers.refresh_bound_home()
         assert "rival" in PROVIDER_REGISTRY, providers.plugin_load_errors()
         # Refused: a provider of another package, and built-in ones, even from a folder of that name.
-        for name, folder in (("rival", _home() / "elsewhere" / "rival"), ("openrouter", _home() / "plugins" / "openrouter"),
-                             ("deepseek", _home() / "plugins" / "deepseek")):
+        for name, folder in (("rival", _home() / "elsewhere" / "rival"), ("deepseek", _home() / "plugins" / "deepseek"),
+                             ("anthropic", _home() / "plugins" / "anthropic")):
             entry = {"id": name, "authorize_url": "https://idp.example.com/a", "token_url": TOKEN_URL, "scopes": ["x"],
                      "client_id_env": "TUNES_CLIENT_ID", "hosts": ["api.example.com"], "store": "provider"}
             manifest = {"name": name, "optional_env": ["TUNES_CLIENT_ID"], "oauth": [entry]}

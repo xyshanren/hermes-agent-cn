@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import time
@@ -148,7 +149,18 @@ tidy.tidy_partial_clone_packs(Path(sys.argv[1]))
 """
 
 
-@pytest.mark.parametrize("midx_layout", [[], ["--incremental"]])
+def _git_supports_incremental_midx() -> bool:
+    result = subprocess.run(["git", "--version"], capture_output=True, text=True, check=False)
+    match = re.search(r"(\d+)\.(\d+)", result.stdout)
+    return bool(match and (int(match.group(1)), int(match.group(2))) >= (2, 44))
+
+
+@pytest.mark.parametrize("midx_layout", [
+    pytest.param([], id="midx_layout0"),
+    pytest.param(["--incremental"], id="midx_layout1",
+                 marks=pytest.mark.skipif(not _git_supports_incremental_midx(),
+                                          reason="git < 2.44 lacks incremental multi-pack-index")),
+])
 def test_a_refused_or_killed_erase_leaves_git_reading_and_is_finished_later(
         clone: Path, monkeypatch: pytest.MonkeyPatch, midx_layout: list) -> None:
     pack_dir = clone / ".git" / "objects" / "pack"

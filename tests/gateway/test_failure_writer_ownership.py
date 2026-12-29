@@ -49,6 +49,7 @@ def test_gateway_failure_writer_preserves_accepted_turn_identity(tmp_path):
         stdin=subprocess.DEVNULL,
         timeout=90,
         check=False,
+        env={**__import__("os").environ, "HERMES_LANGUAGE": "en"},
     )
     assert receipt.exists(), result.stdout + result.stderr
     data = json.loads(receipt.read_text())
@@ -97,12 +98,12 @@ def test_failure_owner_follows_only_live_lineage_markers(tmp_path):
             )
             seed_messages(db, sid, {"role": "user", "content": "same [screenshot]"})
             middle = sid + "-middle"
-            seed_session(db, middle, "telegram", parent_session_id=sid)
+            seed_session(db, middle, "feishu", parent_session_id=sid)
             orphan = sid + "-orphan"
             child = sid + "-live"
-            seed_session(db, orphan, "telegram", parent_session_id=middle)
+            seed_session(db, orphan, "feishu", parent_session_id=middle)
             db.sessions.end(orphan, "ws_orphan_reap")
-            seed_session(db, child, "telegram", parent_session_id=middle)
+            seed_session(db, child, "feishu", parent_session_id=middle)
             target = {"ancestor": sid, "middle-ancestor": middle, "reaped": orphan}.get(location, child)
             marker = {"gateway_input_owner": "foreign-writer"} if location == "foreign" else metadata
             [current_id] = seed_messages(db, target, {
@@ -264,7 +265,7 @@ def test_escaped_refusal_after_compression_retains_exactly_the_refused_input(tmp
         seed_messages(db, sid, {"role": "user", "content": "parent ask"},
                       {"role": "assistant", "content": "parent answer"})
         child = sid + "-child"
-        seed_session(db, child, "telegram", parent_session_id=sid)
+        seed_session(db, child, "feishu", parent_session_id=sid)
         db.sessions.end(sid, "compression")  # the agent compressed; the gateway entry still names the parent
         seed_messages(db, child, {"role": "user", "content": "earlier ask"},
                       {"role": "assistant", "content": "earlier answer"},

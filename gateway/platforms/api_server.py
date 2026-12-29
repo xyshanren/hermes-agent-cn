@@ -3331,7 +3331,10 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
         a long turn never trips NAS's timeout; the store CAS claim guards double-fire on retry."""
         # Startup-wait budget starts here so a slow JWKS fetch cannot outlast the forwarder timeout.
         received_at = asyncio.get_running_loop().time()
-        from plugins.cron_providers.chronos.verify import fire_verification_settings, get_fire_verifier
+        try:
+            from plugins.cron_providers.chronos.verify import fire_verification_settings, get_fire_verifier
+        except ImportError:  # CN subtraction: the Chronos/NAS cron provider is not in this build
+            return web.json_response({"error": "cron fire requires the chronos plugin"}, status=404)
         auth = request.headers.get("Authorization", "")
         token = auth[7:].strip() if auth.startswith("Bearer ") else ""
         verifier = get_fire_verifier()
@@ -3376,7 +3379,6 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
             refusal, adapters = await live_adapters_once_started(self, request, job_id, received_at=received_at)
             if refusal is not None:
                 return refusal
-
             def _detach_fire(fire_fn, *fire_args) -> web.Response:
                 # The done callback owns the reservation once the task is detached.
                 task = asyncio.create_task(_api_runs.on_turn_executor(fire_fn, *fire_args, adapters=adapters, loop=loop))
@@ -3384,7 +3386,6 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
                 task.add_done_callback(lambda _task: _release_pending_api_work(self, reservation))
                 self._track_background_task(task, tolerate_missing=True)
                 return web.json_response({"status": "accepted", "job_id": job_id}, status=202)
-
             if not provider_supports_split_fire(provider):
                 # A legacy single-phase provider overrides ``fire_due`` but inherits the base
                 # ``claim_fire``; the split path would silently bypass that override.
@@ -3400,9 +3401,7 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
             if claimed_job is None:
                 return web.json_response({"status": "duplicate", "job_id": job_id}, status=200)
             return _detach_fire(provider.fire_claimed, claimed_job)
-
     # -- Agent execution --------------------------------------------------------------
-
     def _track_background_task(self, task, *, tolerate_missing: bool = False) -> None:
         """Register a task in ``_background_tasks`` (tolerates test doubles) with auto-discard.
         ``tolerate_missing`` (cron fire paths) also swallows AttributeError from the whole

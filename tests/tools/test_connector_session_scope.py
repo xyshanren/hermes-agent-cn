@@ -78,7 +78,7 @@ def test_ordinary_platform_defaults_grant_connections_without_widening_webhook()
     from tools.toolsets import _get_platform_tools
     from tools.toolsets import resolve_toolset
 
-    for platform in ("cli", "telegram"):
+    for platform in ("cli", "feishu"):
         enabled = _get_platform_tools({}, platform)
         assert "connections" in enabled
         assert "manage_connections" in {name for ts in enabled for name in resolve_toolset(ts)}

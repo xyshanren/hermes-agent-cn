@@ -1131,6 +1131,7 @@ class TestGitHubTokenCheck:
             return types.SimpleNamespace(returncode=0, stdout=b"", stderr=b"Logged in to github.com")
 
         monkeypatch.setattr(subprocess, "run", gh_2_98)
+        monkeypatch.setattr("hermes_cli.doctor_tools._safe_which", lambda _name: True)
         assert doctor_state._gh_authenticated() is True
 
 

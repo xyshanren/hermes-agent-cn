@@ -12,8 +12,8 @@ def test_operator_allowlist_shaped_vars_are_not_gates_but_platform_gates_are():
     assert not is_profile_gate_env("DEMO_ALLOWED_SENDER")
     assert not is_profile_gate_env("ACCESS_ALLOWED_CALLBACK_ACE_TYPE")
     assert not is_profile_gate_env("HERMES_MEDIA_ALLOW_DIRS")
-    for gate in ("DISCORD_ALLOWED_CHANNELS", "TELEGRAM_GROUP_ALLOWED_CHATS", "GATEWAY_ALLOW_ALL_USERS",
-                 "WHATSAPP_GROUP_ALLOW_FROM", "QQ_GROUP_ALLOWED_USERS", "IRC_ALLOW_ALL_USERS"):
+    for gate in ("FEISHU_ALLOWED_USERS", "FEISHU_ALLOW_ALL_USERS", "WEIXIN_ALLOWED_USERS",
+                 "WEIXIN_GROUP_ALLOWED_USERS", "DINGTALK_ALLOWED_USERS", "GATEWAY_ALLOW_ALL_USERS"):
         assert is_profile_gate_env(gate), gate
 
 
@@ -29,7 +29,7 @@ def test_routed_no_agent_script_env_keeps_operator_allowlist_and_drops_platform_
     (other / ".env").write_text("OTHER_MARKER=1\n", encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(launch))
     monkeypatch.setenv("DEMO_ALLOWED_SENDER", "someone@example.com")
-    monkeypatch.setenv("DISCORD_ALLOWED_CHANNELS", "111")
+    monkeypatch.setenv("FEISHU_ALLOWED_USERS", "ou_111")
 
     ht = set_hermes_home_override(str(other))
     st = set_secret_scope(build_profile_secret_scope(other), profile_home=str(other))
@@ -39,5 +39,5 @@ def test_routed_no_agent_script_env_keeps_operator_allowlist_and_drops_platform_
         reset_secret_scope(st)
         reset_hermes_home_override(ht)
     assert env.get("DEMO_ALLOWED_SENDER") == "someone@example.com"
-    assert "DISCORD_ALLOWED_CHANNELS" not in env
-    assert os.environ["DISCORD_ALLOWED_CHANNELS"] == "111"  # the strip never mutates the process env
+    assert "FEISHU_ALLOWED_USERS" not in env
+    assert os.environ["FEISHU_ALLOWED_USERS"] == "ou_111"  # the strip never mutates the process env

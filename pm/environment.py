@@ -169,7 +169,10 @@ def git_fetch_failure(output: str) -> str | None:
     (a resolver or build error, a bad URL, a missing repository)."""
     import re
 
-    lowered = output.lower()
+    # uv wraps git's diagnostic into 80-column lines, splitting "Failed to connect to" across a
+    # newline; compare markers on whitespace-normalized text so the transport still classifies.
+    text = re.sub(r"\s+", " ", output)
+    lowered = text.lower()
     if any(marker in lowered for marker in (*_RESOLVER_MARKERS, *_BUILD_MARKERS)):
         return None
     if not any(marker in lowered for marker in _GIT_FETCH_MARKERS):
@@ -179,7 +182,7 @@ def git_fetch_failure(output: str) -> str | None:
         return None
     if not any(marker in diagnostics for marker in _GIT_NETWORK_MARKERS):
         return None
-    found = re.search(r"(?:https?|ssh|file)://[^\s'\"`@]+", output)
+    found = re.search(r"(?:https?|ssh|file)://[^\s'\"`@]+", text)
     return found.group(0) if found else "a git repository"
 
 

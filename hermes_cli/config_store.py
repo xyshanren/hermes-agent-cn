@@ -577,6 +577,7 @@ class ConfigStore:
             backup=backup,
             allow_backup=allow_backup,
             fail_closed=fail_closed,
+            ensure_home=not readonly,
         )
 
     def _read_effective(

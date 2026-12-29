@@ -743,10 +743,17 @@ def test_staged_cache_ships_full_wheel_set_and_rebuilds_offline(tmp_path):
         # or built: a per-install venv rebuild must not depend on network
         # reachability for any package the payload already shipped.
         assert any(shipped.rglob("wheel_proof*")), "downloadable wheels ship in the full cache"
-        # uv's wheel entries are links into archive-v0/ (POSIX); each ships as the same link.
+        # uv's wheel entries are links into archive-v0/ (POSIX); each ships as a link whose
+        # relative target resolves to the same cache entry inside the payload.
+        source_root, shipped_root = cache.resolve(), shipped.resolve()
         for link in (path for path in cache.rglob("*") if path.is_symlink()):
             copy = shipped / link.relative_to(cache)
-            assert copy.is_symlink() and os.readlink(copy) == os.readlink(link), copy
+            assert copy.is_symlink() and not os.path.isabs(os.readlink(copy)), copy
+            target = link.resolve()
+            if target.is_relative_to(source_root):
+                assert copy.resolve() == shipped_root / target.relative_to(source_root), copy
+            else:
+                assert os.readlink(copy) == os.readlink(link), copy
         # The payload prunes its cache to the lock after staging; the rebuild below reads that.
         native.prune_uv_cache_to_lock(shipped, project)
 

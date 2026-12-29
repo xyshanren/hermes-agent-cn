@@ -26,6 +26,7 @@ _FONT_FALLBACK_PATHS = [
     "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
     "/usr/share/fonts/opentype/unifont/unifont.otf",
     "/usr/share/fonts/opentype/unifont/unifont_upper.otf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
 ]
 
 _FONT_CACHE: dict = {}
@@ -170,10 +171,13 @@ def build_font_chain(size: int) -> list[tuple[ImageFont.FreeTypeFont, set]]:
         try:
             index = _ttc_sc_index(path) if path.endswith(".ttc") else 0
             pil_font = ImageFont.truetype(path, size, index=index)
-            from fontTools.ttLib import TTFont
+            try:
+                from fontTools.ttLib import TTFont
 
-            tt = TTFont(path, fontNumber=index, lazy=True)
-            cmap = set(tt.getBestCmap().keys())
+                tt = TTFont(path, fontNumber=index, lazy=True)
+                cmap = set(tt.getBestCmap().keys())
+            except ImportError:  # fontTools is an optional plugin dependency; the face still renders
+                cmap = set()
             chain.append((pil_font, cmap))
         except Exception:
             continue

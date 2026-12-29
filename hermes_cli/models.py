@@ -1678,7 +1678,7 @@ def _relay_model_catalog(normalized: str, relay: str) -> Optional[list[str]]:
 
 # Registry ids with no profile whose fetcher resolves `model.base_url` itself (`_openai_catalog` via
 # `_openai_discovery_base_url`); profiles declare it with ``ProviderProfile.relay_aware_catalog``.
-_RELAY_AWARE_CATALOG_FETCHERS = frozenset({"openai", "openai-api"})
+_RELAY_AWARE_CATALOG_FETCHERS = frozenset({"openai", "openai-api", "anthropic"})
 
 
 def _static_catalog(normalized: str, fetcher: Any) -> list[str]:

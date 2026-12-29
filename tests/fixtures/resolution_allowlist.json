@@ -6,7 +6,22 @@
   },
   {
     "path": "agent/anthropic_adapter.py",
+    "symbol": "<module>",
+    "kind": "known_path_table"
+  },
+  {
+    "path": "agent/anthropic_adapter.py",
     "symbol": "_claude_code_candidates",
+    "kind": "bare_which"
+  },
+  {
+    "path": "agent/environment_probe.py",
+    "symbol": "_build_probe_line",
+    "kind": "bare_which"
+  },
+  {
+    "path": "agent/environment_probe.py",
+    "symbol": "_py_out",
     "kind": "bare_which"
   },
   {
@@ -32,6 +47,11 @@
   {
     "path": "agent/lsp/servers.py",
     "symbol": "_which",
+    "kind": "bare_which"
+  },
+  {
+    "path": "agent/pet/cross_tool_monitor.py",
+    "symbol": "detect_agent_installed",
     "kind": "bare_which"
   },
   {
@@ -70,8 +90,8 @@
     "kind": "bare_which"
   },
   {
-    "path": "apps/desktop/electron/fixtures/source-backend.py",
-    "symbol": "main",
+    "path": "browser/lightpanda.py",
+    "symbol": "find_lightpanda_binary",
     "kind": "bare_which"
   },
   {
@@ -102,6 +122,26 @@
   {
     "path": "gateway/slash_commands.py",
     "symbol": "_spawn_detached_update",
+    "kind": "bare_which"
+  },
+  {
+    "path": "gateway/systemd_scope.py",
+    "symbol": "_build_systemd_scope_argv",
+    "kind": "bare_which"
+  },
+  {
+    "path": "gateway/systemd_scope.py",
+    "symbol": "_stop_systemd_unit",
+    "kind": "bare_which"
+  },
+  {
+    "path": "gateway/systemd_scope.py",
+    "symbol": "_systemd_run_user_scope_available",
+    "kind": "bare_which"
+  },
+  {
+    "path": "gateway/systemd_scope.py",
+    "symbol": "list_systemd_user_scope_units",
     "kind": "bare_which"
   },
   {
@@ -268,11 +308,6 @@
     "kind": "bare_which"
   },
   {
-    "path": "hermes_cli/main_desktop_tcc.py",
-    "symbol": "_desktop_macos_setup_tcc_identity",
-    "kind": "bare_which"
-  },
-  {
     "path": "hermes_cli/main_desktop.py",
     "symbol": "_install_rebuilt_macos_bundles",
     "kind": "bare_which"
@@ -280,6 +315,11 @@
   {
     "path": "hermes_cli/main_desktop.py",
     "symbol": "cmd_gui",
+    "kind": "bare_which"
+  },
+  {
+    "path": "hermes_cli/main_desktop_tcc.py",
+    "symbol": "_desktop_macos_setup_tcc_identity",
     "kind": "bare_which"
   },
   {
@@ -303,12 +343,6 @@
     "kind": "bare_which"
   },
   {
-    "path": "persistence/sqlite/admin/_lost_and_found.py",
-    "symbol": "find_sqlite3_cli",
-    "kind": "bare_which",
-    "reason": "the SQLite backend's salvage resolves the sqlite3 CLI the way hermes_cli/session_lost_and_found.py::find_sqlite3_cli does"
-  },
-  {
     "path": "hermes_cli/setup_tts.py",
     "symbol": "_install_neutts_deps",
     "kind": "bare_which"
@@ -322,6 +356,12 @@
     "path": "hermes_cli/source_build.py",
     "symbol": "run_source_script",
     "kind": "bare_which"
+  },
+  {
+    "path": "hermes_cli/source_check.py",
+    "symbol": "_installed_git",
+    "kind": "bare_which",
+    "reason": "only asks whether the caller's bare git is on PATH; when it is not (Desktop on a Windows install whose only git is install.ps1's PM-staged copy) it defers to update_pause_record._git_executable, the updater's own resolution"
   },
   {
     "path": "hermes_cli/stdio.py",
@@ -355,6 +395,12 @@
     "reason": "records, as an absolute path, the git this updater already runs (git_cmd[0] on the PATH expose_pm_git extended) so the launch-time repair can rerun it without importing pm"
   },
   {
+    "path": "hermes_cli/update_pause_record.py",
+    "symbol": "_git_executable",
+    "kind": "bare_which",
+    "reason": "gate reads of the paused gateways' checkout run outside the updater, where install.ps1's PM-staged git is not on PATH; falls back to that staged git (moves to hermes_cli._early_recovery._git_executable when #132361 lands)"
+  },
+  {
     "path": "hermes_cli/update_restart_recovery.py",
     "symbol": "_systemctl_scopes",
     "kind": "bare_which"
@@ -383,6 +429,12 @@
     "path": "hermes_constants.py",
     "symbol": "find_node_executable",
     "kind": "bare_which"
+  },
+  {
+    "path": "persistence/sqlite/admin/_lost_and_found.py",
+    "symbol": "find_sqlite3_cli",
+    "kind": "bare_which",
+    "reason": "the SQLite backend's salvage resolves the sqlite3 CLI the way hermes_cli/session_lost_and_found.py::find_sqlite3_cli does"
   },
   {
     "path": "pm/build_compilers.py",
@@ -415,13 +467,63 @@
     "kind": "bare_which"
   },
   {
+    "path": "speech/synthesis/delivery.py",
+    "symbol": "_concat_audio_files",
+    "kind": "bare_which"
+  },
+  {
+    "path": "speech/synthesis/delivery.py",
+    "symbol": "_finalize_wav_output",
+    "kind": "bare_which"
+  },
+  {
+    "path": "speech/synthesis/delivery.py",
+    "symbol": "_write_wav_bytes_as",
+    "kind": "bare_which"
+  },
+  {
+    "path": "speech/transcription/audio.py",
+    "symbol": "_convert_caf_to_wav",
+    "kind": "bare_which"
+  },
+  {
+    "path": "speech/transcription/audio.py",
+    "symbol": "_find_binary",
+    "kind": "bare_which"
+  },
+  {
+    "path": "tools/bot_desktop/browser.py",
+    "symbol": "_system_executable",
+    "kind": "bare_which"
+  },
+  {
+    "path": "tools/bot_desktop/install.py",
+    "symbol": "_run",
+    "kind": "bare_which"
+  },
+  {
+    "path": "tools/bot_desktop/runtime.py",
+    "symbol": "installable",
+    "kind": "bare_which"
+  },
+  {
+    "path": "tools/bot_desktop/runtime.py",
+    "symbol": "missing_binaries",
+    "kind": "bare_which"
+  },
+  {
+    "path": "tools/bot_desktop/runtime.py",
+    "symbol": "package_manager",
+    "kind": "bare_which"
+  },
+  {
     "path": "tools/bot_relay.py",
     "symbol": "_hermes_cli",
     "kind": "bare_which"
   },
   {
-    "path": "browser/lightpanda.py",
-    "symbol": "find_lightpanda_binary",
+    "path": "tools/builtin/files/extract.py",
+    "symbol": "_pdf_page_texts",
     "kind": "bare_which"
   },
   {
@@ -440,23 +542,8 @@
     "kind": "bare_which"
   },
   {
-    "path": "agent/environment_probe.py",
-    "symbol": "_build_probe_line",
-    "kind": "bare_which"
-  },
-  {
-    "path": "agent/environment_probe.py",
-    "symbol": "_py_out",
-    "kind": "bare_which"
-  },
-  {
     "path": "tools/environments/docker.py",
     "symbol": "find_docker",
-    "kind": "bare_which"
-  },
-  {
-    "path": "tools/environments/local.py",
-    "symbol": "_resolve_hermes_bin_dir",
     "kind": "bare_which"
   },
   {
@@ -465,13 +552,18 @@
     "kind": "bare_which"
   },
   {
+    "path": "tools/environments/local.py",
+    "symbol": "_resolve_hermes_bin_dir",
+    "kind": "bare_which"
+  },
+  {
     "path": "tools/environments/ssh.py",
     "symbol": "_ensure_ssh_available",
     "kind": "bare_which"
   },
   {
-    "path": "tools/mcp_tool_config.py",
-    "symbol": "_resolve_stdio_command",
+    "path": "tools/file_operations_lint.py",
+    "symbol": "Linter._run_managed_node_linter",
     "kind": "bare_which"
   },
   {
@@ -490,58 +582,13 @@
     "kind": "bare_which"
   },
   {
-    "path": "gateway/systemd_scope.py",
-    "symbol": "_build_systemd_scope_argv",
-    "kind": "bare_which"
-  },
-  {
-    "path": "gateway/systemd_scope.py",
-    "symbol": "_stop_systemd_unit",
-    "kind": "bare_which"
-  },
-  {
-    "path": "gateway/systemd_scope.py",
-    "symbol": "_systemd_run_user_scope_available",
-    "kind": "bare_which"
-  },
-  {
-    "path": "gateway/systemd_scope.py",
-    "symbol": "list_systemd_user_scope_units",
-    "kind": "bare_which"
-  },
-  {
-    "path": "tools/builtin/files/extract.py",
-    "symbol": "_pdf_page_texts",
+    "path": "tools/mcp_tool_config.py",
+    "symbol": "_resolve_stdio_command",
     "kind": "bare_which"
   },
   {
     "path": "tools/skillevaluator_scan.py",
     "symbol": "run_tier1_scan",
-    "kind": "bare_which"
-  },
-  {
-    "path": "speech/transcription/audio.py",
-    "symbol": "_convert_caf_to_wav",
-    "kind": "bare_which"
-  },
-  {
-    "path": "speech/transcription/audio.py",
-    "symbol": "_find_binary",
-    "kind": "bare_which"
-  },
-  {
-    "path": "speech/synthesis/delivery.py",
-    "symbol": "_concat_audio_files",
-    "kind": "bare_which"
-  },
-  {
-    "path": "speech/synthesis/delivery.py",
-    "symbol": "_finalize_wav_output",
-    "kind": "bare_which"
-  },
-  {
-    "path": "speech/synthesis/delivery.py",
-    "symbol": "_write_wav_bytes_as",
     "kind": "bare_which"
   },
   {
@@ -578,52 +625,5 @@
     "path": "tui_gateway/methods_prompt.py",
     "symbol": "_",
     "kind": "bare_which"
-  },
-  {
-    "path": "agent/anthropic_adapter.py",
-    "symbol": "<module>",
-    "kind": "known_path_table"
-  },
-  {
-    "path": "tools/bot_desktop/browser.py",
-    "symbol": "_system_executable",
-    "kind": "bare_which"
-  },
-  {
-    "path": "tools/bot_desktop/install.py",
-    "symbol": "_run",
-    "kind": "bare_which"
-  },
-  {
-    "path": "tools/bot_desktop/runtime.py",
-    "symbol": "missing_binaries",
-    "kind": "bare_which"
-  },
-  {
-    "path": "tools/bot_desktop/runtime.py",
-    "symbol": "package_manager",
-    "kind": "bare_which"
-  },
-  {
-    "path": "tools/bot_desktop/runtime.py",
-    "symbol": "installable",
-    "kind": "bare_which"
-  },
-  {
-    "path": "tools/file_operations_lint.py",
-    "symbol": "Linter._run_managed_node_linter",
-    "kind": "bare_which"
-  },
-  {
-    "path": "hermes_cli/update_pause_record.py",
-    "symbol": "_git_executable",
-    "kind": "bare_which",
-    "reason": "gate reads of the paused gateways' checkout run outside the updater, where install.ps1's PM-staged git is not on PATH; falls back to that staged git (moves to hermes_cli._early_recovery._git_executable when #132361 lands)"
-  },
-  {
-    "path": "hermes_cli/source_check.py",
-    "symbol": "_installed_git",
-    "kind": "bare_which",
-    "reason": "only asks whether the caller's bare git is on PATH; when it is not (Desktop on a Windows install whose only git is install.ps1's PM-staged copy) it defers to update_pause_record._git_executable, the updater's own resolution"
   }
 ]

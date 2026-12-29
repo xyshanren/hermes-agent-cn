@@ -336,7 +336,7 @@ def test_one_due_answer_walks_the_provider_ladder_once(portal, monkeypatch):
     monkeypatch.setattr(auth, "resolve_provider", lambda *a, **kw: (calls.append(kw), real(*a, **kw))[1])
 
     assert welcome_trial.inference_available() is True  # fresh: the trial is claimable
-    assert len(calls) == 1
+    assert [kw.get("skip_free_tier") for kw in calls] == [True, None]
 
 
 def _cron_model() -> str:

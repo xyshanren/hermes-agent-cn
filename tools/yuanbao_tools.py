@@ -279,10 +279,7 @@ _TOOLS = (
     (
         {
             "name": "yb_query_group_info",
-            "description": (
-                "Query basic info about a group (called '派/Pai' in the app), "
-                "including group name, owner, and member count."
-            ),
+            "description": "Query a group's basic info: name, owner, and member count.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -348,11 +345,9 @@ _TOOLS = (
         {
             "name": "yb_send_dm",
             "description": (
-                "Send a private/direct message (DM) to a user in a group, with optional media files. "
-                "This tool automatically looks up the user by name in the group member list "
-                "and sends the message. Use this when someone asks to privately message / 私信 / DM a user. "
-                "Supports text, images, and file attachments. "
-                "You can also provide user_id directly if already known."
+                "Send a private/direct message (DM) to a group user with optional media. "
+                "The user is resolved by name in the group member list; text, images and files are supported. "
+                "Use this when someone asks to privately message / 私信 / DM a user."
             ),
             "parameters": {
                 "type": "object",

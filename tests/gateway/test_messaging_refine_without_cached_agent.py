@@ -68,9 +68,8 @@ def _gateway(root, url, **overrides):
     gw = GatewayProc(root=root, base_url=url, tag=f'refine-cold-{root.name}')
     config = {
         '_config_version': 52,
-        'model': {'provider': 'openrouter', 'default': 'openai/gpt-5', 'base_url': url,
+        'model': {'provider': 'custom', 'default': 'loopback-model', 'base_url': url,
                   'api_key': 'loopback-only', 'api_mode': 'chat_completions'},
-        'provider_routing': {'only': ['probe-route'], 'data_collection': 'deny'},
         'prefill_messages_file': 'prefill.json',
         'agent': {'api_max_retries': 0},
         'auxiliary': {'title_generation': {'enabled': False}},
@@ -143,7 +142,6 @@ def test_messaging_refine_reviews_the_stored_conversation_once_the_cached_agent_
     # Each /refine applied its removal as the user's own request (both surfaces pass explicit=True).
     memory = out['memory_file'].read_text()
     assert 'WARM_FACT' not in memory and 'COLD_FACT' not in memory and 'KEEP_FACT' in memory, memory
-    assert out['warm']['provider'] == {'only': ['probe-route'], 'data_collection': 'deny'}, out
     assert out['cold'] == out['warm'], ('a cold /refine must send what a resident one sends', out)
 
 

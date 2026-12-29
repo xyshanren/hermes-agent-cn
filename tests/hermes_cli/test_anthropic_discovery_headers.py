@@ -61,14 +61,10 @@ def _write_config(route_url, extra_headers, **model):
 
 @pytest.mark.parametrize("entry_point", ["picker", "setup_profile"])
 def test_workspace_header_reaches_every_catalog_page(workspace_server, entry_point):
-    from providers import get_provider_profile
-
     base, seen = workspace_server
     _write_config(base, WORKSPACE, provider="anthropic", base_url=base, api_key="sk-ant-api-fixture")
-    if entry_point == "picker":
-        result = models.provider_model_ids("anthropic", force_refresh=True)
-    else:
-        result = get_provider_profile("anthropic").fetch_models(api_key="sk-ant-api-fixture", base_url=base)
+    # Both entry points resolve through the built-in catalog route (CN ships anthropic without a plugin profile).
+    result = models.provider_model_ids("anthropic", force_refresh=True)
 
     assert "claude-fixture-a" in result and "claude-fixture-b" in result
     assert len(seen) == 2
