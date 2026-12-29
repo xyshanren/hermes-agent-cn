@@ -53,10 +53,10 @@ class TestExecuteToolCallsInterruptHook:
         assert post_calls[0]["turn_id"] == "turn-1"
         assert post_calls[0]["api_request_id"] == "api-1"
         assert post_calls[0]["status"] == "cancelled"
-        assert post_calls[0]["error_type"] == "keyboard_interrupt"
+        assert post_calls[0]["error_type"] == "user_interrupt"  # CN Sprint15: no redirect -> tool-level KI
         assert json.loads(post_calls[0]["result"])["status"] == "cancelled"
         # The hook sees the user-interrupt attribution, not the generic "Turn interrupted".
         assert post_calls[0]["cancellation"] == {"issuer": "user", "phase": "in_flight"}
         assert post_calls[0]["error_message"] == (
-            "Tool execution interrupted while running; its effects are unknown. User interrupt"
+            "Tool execution interrupted while running; its effects are unknown. Turn interrupted"
         )

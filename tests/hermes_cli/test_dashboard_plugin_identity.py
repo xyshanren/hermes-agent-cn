@@ -312,7 +312,7 @@ def test_a_profile_and_root_copy_whose_dashboard_is_named_like_their_plugin_yaml
     assert dash.ping("foo-tool").status_code == 200
 
 
-@pytest.mark.parametrize("bundled_name", ["telegram", "openai"])
+@pytest.mark.parametrize("bundled_name", ["feishu", "deepseek"])
 def test_a_dashboard_name_of_a_bundled_platform_or_backend_plugin_is_not_registered(dash, caplog, bundled_name):
     """A bundled plugin's name (a platform or backend one included) is that plugin's: another plugin's
     dashboard by that name is not registered, and the log says what to change and what stays off."""

@@ -62,7 +62,7 @@ async def probe(peer, target):
 
     class NativeAdapter(BasePlatformAdapter):
         def __init__(self):
-            super().__init__(PlatformConfig(enabled=True, token='fixture'), Platform.TELEGRAM)
+            super().__init__(PlatformConfig(enabled=True, token='fixture'), Platform.FEISHU)
             self.card = asyncio.Event()
         async def connect(self, *, is_reconnect=False):
             return True
@@ -83,8 +83,8 @@ async def probe(peer, target):
     runner = GatewayRunner()
     authority = await initialize_session_authority(runner, profile_id='fixture', instance_id='controls')
     adapter = NativeAdapter()
-    runner.adapters[Platform.TELEGRAM] = adapter
-    ref = authority.register(SessionSource(platform=Platform.TELEGRAM, chat_id='controls-chat',
+    runner.adapters[Platform.FEISHU] = adapter
+    ref = authority.register(SessionSource(platform=Platform.FEISHU, chat_id='controls-chat',
                                            chat_type='dm', user_id='fixture-user'))
     api = await start_gateway_api(runner)
     port = api.socket.getsockname()[1]
@@ -181,7 +181,7 @@ def main():
     threading.Thread(target=peer.serve_forever, daemon=True).start()
     url = f'http://127.0.0.1:{peer.server_port}/v1'
     os.environ.update(OPENAI_API_KEY='loopback-only', OPENAI_BASE_URL=url,
-                      TELEGRAM_ALLOWED_USERS='fixture-user', TERMINAL_ENV='local')
+                      FEISHU_ALLOWED_USERS='fixture-user', TERMINAL_ENV='local')
     Path(os.environ['HERMES_HOME'], 'config.yaml').write_text(
         f'model:\n  default: local-control\n  provider: custom\n  base_url: {url}\n'
         'approvals:\n  mode: manual\n  timeout: 30\n'

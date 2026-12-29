@@ -36,7 +36,7 @@ def _usage(total, cache_read=0):
 
 def _turn(session_id, task_id, result, *, calls=(), tools=(), model="model-a", **start):
     """One user turn: ``calls`` are the usages of its primary calls, ``tools`` the tools it ran."""
-    base = {"session_id": session_id, "task_id": task_id, "provider": "openrouter", "model": model}
+    base = {"session_id": session_id, "task_id": task_id, "provider": "deepseek", "model": model}
     lifecycle.invoke_hook("pre_llm_call", **base, platform="cli", **start)
     for i, usage in enumerate(calls or [None]):
         request = {**base, "api_request_id": f"{task_id}-r{i}"}
@@ -55,7 +55,7 @@ def _agent(session_id="s1", model="model-a", tools=None):
         {"type": "function", "function": {"name": name, "description": "d" * 400, "parameters": {"type": "object"}}}
         for name in ("read_file", "terminal", "acme_private_tool")
     ]
-    return SimpleNamespace(provider="openrouter", model=model, session_id=session_id, tools=tools,
+    return SimpleNamespace(provider="deepseek", model=model, session_id=session_id, tools=tools,
                            valid_tool_names={t["function"]["name"] for t in tools})
 
 
@@ -63,7 +63,7 @@ def _dims(**kw):
     return tuple(sorted(kw.items()))
 
 
-ROUTE = {"model": "model-a", "provider": "openrouter"}
+ROUTE = {"model": "model-a", "provider": "deepseek"}
 
 
 def test_task_cost_is_one_row_per_user_turn_with_its_tokens_and_work(direct_runtime, tmp_path):
@@ -98,11 +98,11 @@ def test_undo_and_retry_count_the_tokens_of_the_turns_they_discard(direct_runtim
     _turn("s1", "t1", {"completed": True}, calls=[_usage(1_000)])
     _turn("s1", "t2", {"completed": True}, calls=[_usage(20_000)])
     _turn("s1", "t3", {"completed": True}, calls=[_usage(300_000)])
-    record_model_friction("undo", session_id="s1", provider="openrouter", model="model-a", turns=2)
+    record_model_friction("undo", session_id="s1", provider="deepseek", model="model-a", turns=2)
     _turn("s1", "t4", {"interrupted": True, "turn_exit_reason": "interrupted_by_user"}, calls=[_usage(5_000)])
-    record_model_friction("undo", session_id="s1", provider="openrouter", model="model-a")
-    record_model_friction("retry", session_id="s1", provider="openrouter", model="model-a")
-    record_model_friction("retry", session_id="gone", provider="openrouter", model="model-a")
+    record_model_friction("undo", session_id="s1", provider="deepseek", model="model-a")
+    record_model_friction("retry", session_id="s1", provider="deepseek", model="model-a")
+    record_model_friction("retry", session_id="gone", provider="deepseek", model="model-a")
 
     assert _rows(tmp_path, "hermes.wasted_tokens.count") == sorted([
         (_dims(**ROUTE, reason="undo", tokens_bucket="200k_to_1m"), 1),
@@ -209,7 +209,7 @@ def test_a_provider_miss_says_whether_hermes_changed_the_prompt_it_resent(tmp_pa
     agent = _agent()
     system = {"role": "system", "content": "secret-system-text"}
     user = {"role": "user", "content": "secret-user-text"}
-    base = {"session_id": "s1", "task_id": "t1", "provider": "openrouter", "model": "model-a"}
+    base = {"session_id": "s1", "task_id": "t1", "provider": "deepseek", "model": "model-a"}
     lifecycle.invoke_hook("pre_llm_call", **base, platform="cli")
     requests = [
         ([system, user], 8_000),
@@ -234,7 +234,7 @@ def test_prompt_rebuild_names_a_model_switch_apart_from_other_rebuilds(monkeypat
     causes = []
     monkeypatch.setattr(eff, "record_cache_break", lambda agent, cause: causes.append(cause))
     agent = _agent(model="model-b")
-    stored = "You are Hermes.\nModel: model-a\nProvider: openrouter\n"
+    stored = "You are Hermes.\nModel: model-a\nProvider: deepseek\n"
     eff.record_prompt_rebuild(agent, stored, "stale_runtime", stored.replace("model-a", "model-b"))
     eff.record_prompt_rebuild(_agent(model="model-a"), stored, "stale_runtime", stored + "Host: x\n")
     eff.record_prompt_rebuild(agent, None, "null", "rebuilt")

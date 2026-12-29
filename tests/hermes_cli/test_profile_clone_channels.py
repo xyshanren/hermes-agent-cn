@@ -22,25 +22,23 @@ from hermes_cli.profile_channels import (
 from hermes_cli.profiles import create_profile
 
 _SOURCE_ENV = (
-    "OPENAI_API_KEY=sk-model-key\n"
+    "DEEPSEEK_API_KEY=sk-model-key\n"
     "FIRECRAWL_API_KEY=fc-tool-key\n"
-    "# telegram\n"
-    "TELEGRAM_BOT_TOKEN=111111:default-telegram-token\n"
-    "TELEGRAM_ALLOWED_USERS=12345\n"
-    "TELEGRAM_GROUP_ALLOWED_CHATS=-100999\n"
-    "DISCORD_BOT_TOKEN=default-discord-token-abcdef\n"
-    "DISCORD_ALLOWED_USERS=777\n"
-    "WHATSAPP_ENABLED=true\n"
+    "# feishu / weixin\n"
+    "FEISHU_APP_ID=cli-default\n"
+    "FEISHU_APP_SECRET=default-feishu-secret\n"
+    "FEISHU_ALLOWED_USERS=ou_12345\n"
+    "WEIXIN_TOKEN=default-weixin-token\n"
+    "WEIXIN_ACCOUNT_ID=acct-default\n"
     "API_SERVER_KEY=default-api-server-key-0123456789\n"
 )
 _SOURCE_CONFIG = {
-    "model": {"default": "gpt-5", "provider": "openai"},
+    "model": {"default": "deepseek-chat", "provider": "deepseek"},
     "memory": {"provider": "builtin"},
-    "platforms": {"telegram": {"enabled": True, "token": "111111:default-telegram-token"},
-                  "discord": {"enabled": True}},
-    "telegram": {"reactions": True, "allowed_chats": "-100999"},
-    "discord": {"require_mention": False, "dm_role_auth_guild": "42"},
-    "gateway": {"multiplex_profiles": True, "profile_routes": [{"profile": "x", "platform": "telegram"}],
+    "platforms": {"feishu": {"enabled": True}, "weixin": {"enabled": True}},
+    "feishu": {"allow_bots": "mentions"},
+    "weixin": {"dm_policy": "open"},
+    "gateway": {"multiplex_profiles": True, "profile_routes": [{"profile": "x", "platform": "feishu"}],
                 "platform_connect_timeout": 45},
 }
 
@@ -52,8 +50,8 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setenv("HERMES_HOME", str(root))
     monkeypatch.setattr(hermes_constants, "_default_hermes_root_memo", None)
-    for name in ("TELEGRAM_BOT_TOKEN", "DISCORD_BOT_TOKEN", "API_SERVER_KEY", "WHATSAPP_ENABLED",
-                 "GATEWAY_MULTIPLEX_PROFILES", "TELEGRAM_ALLOWED_USERS"):
+    for name in ("FEISHU_APP_ID", "FEISHU_APP_SECRET", "WEIXIN_TOKEN", "WEIXIN_ACCOUNT_ID",
+                 "API_SERVER_KEY", "GATEWAY_MULTIPLEX_PROFILES", "FEISHU_ALLOWED_USERS"):
         monkeypatch.delenv(name, raising=False)
     (root / ".env").write_text(_SOURCE_ENV, encoding="utf-8")
     (root / "config.yaml").write_text(yaml.safe_dump(_SOURCE_CONFIG), encoding="utf-8")
@@ -71,20 +69,20 @@ def _fingerprints(profile_home: Path) -> set:
 
 def test_clone_strips_every_channel_credential_but_keeps_model_and_tool_keys(home):
     source_claims = _fingerprints(home)
-    assert {p for p, _ in source_claims} >= {"telegram", "discord"}
+    assert {p for p, _ in source_claims} >= {"feishu", "weixin"}
 
     profile_dir = create_profile("bot2", clone_config=True, no_alias=True)
 
     assert _fingerprints(profile_dir).isdisjoint(source_claims)
     assert shared_channel_credentials(profile_dir, home) == []
     env_text = (profile_dir / ".env").read_text(encoding="utf-8")
-    assert "OPENAI_API_KEY=sk-model-key" in env_text and "FIRECRAWL_API_KEY=fc-tool-key" in env_text
-    assert "TELEGRAM" not in env_text and "DISCORD" not in env_text
-    assert "WHATSAPP_ENABLED" not in env_text and "API_SERVER_KEY" not in env_text
+    assert "DEEPSEEK_API_KEY=sk-model-key" in env_text and "FIRECRAWL_API_KEY=fc-tool-key" in env_text
+    assert "FEISHU" not in env_text and "WEIXIN" not in env_text
+    assert "API_SERVER_KEY" not in env_text
     cfg = yaml.safe_load((profile_dir / "config.yaml").read_text(encoding="utf-8"))
     assert cfg["model"] == _SOURCE_CONFIG["model"] and cfg["memory"] == _SOURCE_CONFIG["memory"]
     assert (profile_dir / "SOUL.md").read_text(encoding="utf-8") == "Be helpful."
-    for section in ("platforms", "telegram", "discord"):
+    for section in ("platforms", "feishu", "weixin"):
         assert section not in cfg
     # The clone must not think it is the host's multiplexer, but unrelated gateway knobs survive.
     assert "multiplex_profiles" not in cfg["gateway"] and "profile_routes" not in cfg["gateway"]
@@ -97,8 +95,8 @@ def test_clone_strips_every_channel_credential_but_keeps_model_and_tool_keys(hom
 def test_clone_channels_opt_in_keeps_the_source_channels(home):
     profile_dir = create_profile("twin", clone_config=True, no_alias=True, clone_channels=True)
     assert _fingerprints(profile_dir) == _fingerprints(home)
-    assert set(shared_channel_credentials(profile_dir, home)) >= {"telegram", "discord"}
-    assert set(channel_platforms_configured(profile_dir)) >= {"telegram", "discord", "whatsapp", "api_server"}
+    assert set(shared_channel_credentials(profile_dir, home)) >= {"feishu", "weixin"}
+    assert set(channel_platforms_configured(profile_dir)) >= {"feishu", "weixin", "api_server"}
     assert gm.build_migration_plan().blocked
 
 
@@ -148,7 +146,7 @@ def test_strip_env_file_keeps_comments_and_unknown_keys_verbatim(tmp_path):
 # --- post-merge review of #109502 (gaoanze888): clone safety + ownership-based inventory ---------
 
 
-_LINKED_KEEPERS = {".env": "OPENAI_API_KEY=sk-model-key", "config.yaml": "gpt-5", "SOUL.md": "Be helpful."}
+_LINKED_KEEPERS = {".env": "DEEPSEEK_API_KEY=sk-model-key", "config.yaml": "deepseek-chat", "SOUL.md": "Be helpful."}
 
 
 @pytest.mark.require_symlinks
@@ -230,7 +228,7 @@ def test_clone_all_never_writes_through_a_symlinked_source_env(home, tmp_path):
 
     assert shared.read_text(encoding="utf-8") == _SOURCE_ENV
     assert not (profile_dir / ".env").is_symlink()
-    assert "TELEGRAM_BOT_TOKEN" not in (profile_dir / ".env").read_text(encoding="utf-8")
+    assert "FEISHU_APP_SECRET" not in (profile_dir / ".env").read_text(encoding="utf-8")
 
 
 def test_clone_is_published_atomically_after_stripping(home, monkeypatch):
@@ -293,7 +291,8 @@ def test_ownership_inventory_strips_policy_relay_and_aliases_but_keeps_tool_cred
 
     keys = {line.split("=", 1)[0] for line in (profile_dir / ".env").read_text(encoding="utf-8").splitlines()
             if "=" in line and not line.startswith("#")}
-    assert keys == {"OPENAI_API_KEY", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"}
+    assert keys == {"OPENAI_API_KEY", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER",
+                    "EMAIL_ADDRESS", "EMAIL_PASSWORD", "EMAIL_SMTP_HOST", "EMAIL_IMAP_HOST"}
 
 
 @pytest.mark.parametrize(("config", "stripped"), [
@@ -348,10 +347,10 @@ def test_plugin_platform_shared_env_prefixes_follow_the_ownership_rule(home, ena
 
 
 def test_clone_all_drops_directory_shaped_channel_state(home):
-    (home / "google_chat_user_tokens").mkdir()
-    (home / "google_chat_user_tokens" / "u@x.json").write_text("{}", encoding="utf-8")
+    (home / "feishu_user_tokens").mkdir()
+    (home / "feishu_user_tokens" / "u@x.json").write_text("{}", encoding="utf-8")
     profile_dir = create_profile("full", clone_all=True, no_alias=True)
-    assert not (profile_dir / "google_chat_user_tokens").exists()
+    assert not (profile_dir / "feishu_user_tokens").exists()
 
 
 # --- #144711: a credential every profile may share (push relay install key) is not a bot collision ---

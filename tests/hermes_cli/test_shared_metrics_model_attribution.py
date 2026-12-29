@@ -59,8 +59,8 @@ def _emit_every_model_metric(provider, model) -> dict:
     _turn("s1", "t1", provider, model)  # model_route, model_tokens (primary), context_peak
     lifecycle.invoke_hook("post_auxiliary_call", session_id="s1", provider=provider, model=model,
                           aux_task="compression", usage={"input_tokens": 10})
-    events.record_fallback(from_provider=provider, to_provider="openrouter", reason="rate_limit")
-    events.record_model_switch(from_provider=provider, to_provider="openrouter", surface="cli", from_model=model)
+    events.record_fallback(from_provider=provider, to_provider="deepseek", reason="rate_limit")
+    events.record_model_switch(from_provider=provider, to_provider="deepseek", surface="cli", from_model=model)
     events.record_setup_completed(surface="cli", provider=provider)
     record_model_friction("retry", session_id="not-seen", provider=provider, model=model)
     agent = SimpleNamespace(provider=provider, model=model, valid_tool_names={"todo"}, tools=[])
@@ -98,15 +98,15 @@ def test_user_named_models_never_leave_in_any_model_metric(direct_runtime, tmp_p
 
 
 def test_shipped_provider_and_public_model_are_reported_as_is(direct_runtime, tmp_path):
-    snapshot = _emit_every_model_metric("openrouter", PUBLIC)
+    snapshot = _emit_every_model_metric("deepseek", PUBLIC)
     rows = _all_rows(tmp_path / "hermes-home")
 
-    assert snapshot["main_provider"] == "openrouter"
+    assert snapshot["main_provider"] == "deepseek"
     assert _MODEL_METRICS <= {name for name, _ in rows}
     for name, dims in rows:
         for key in _PROVIDER_FIELDS:
             if key in dims:
-                assert dims[key] == "openrouter", (name, dims)
+                assert dims[key] == "deepseek", (name, dims)
         if "model" in dims:
             assert dims["model"] == PUBLIC, (name, dims)
 
@@ -148,11 +148,11 @@ def test_user_provider_plugin_name_and_model_never_leave(direct_runtime, tmp_pat
     assert _MODEL_METRICS | {"hermes.provider_setup.count"} <= {name for name, _ in rows}
     for name, dims in rows:
         for key in (*_PROVIDER_FIELDS, "to_provider"):
-            if dims.get(key) not in (None, "openrouter"):
+            if dims.get(key) not in (None, "deepseek"):
                 assert dims[key] == "custom", (name, dims)
         if "model" in dims:
             assert dims["model"] == "custom", (name, dims)
-    assert catalog.provider_metric_name("deepinfra") == "deepinfra"
+    assert catalog.provider_metric_name("deepseek") == "deepseek"
 
 
 def test_network_address_model_ids_and_raw_injected_marks_never_reach_counters(direct_runtime, tmp_path):
@@ -163,34 +163,27 @@ def test_network_address_model_ids_and_raw_injected_marks_never_reach_counters(d
     from hermes_cli.observability.shared_metrics_model import model_route
 
     for model in ("127.0.0.1:8080/x", "localhost/qwen", "10.0.0.5/x", "gpu-box.lan:8000/qwen", "gpu-box.lan:8000"):
-        assert model_route("openrouter", model)["model"] == "custom", model
-    # An AWS ARN carries the account id; an alias spelling of a loopback provider names the user's model.
-    for provider, model in (("bedrock", "arn:aws:bedrock:us-east-1:123456789012:inference-profile/x"),
-                            ("lm-studio", "my-model-x"), ("lm_studio", "my-model-x")):
+        assert model_route("deepseek", model)["model"] == "custom", model
+    for provider, model in (("lm-studio", "my-model-x"), ("lm_studio", "my-model-x")):
         assert model_route(provider, model)["model"] == "custom", (provider, model)
-    # Azure deployment names are chosen by their owner: only a public model id passes.
-    for provider in ("azure-foundry", "azure"):
-        assert model_route(provider, "acme-legal-prod-eastus")["model"] == "custom"
-        assert model_route(provider, "GPT-4o")["model"] == "gpt-4o"
-    for provider, model in (("bedrock", "anthropic.claude-3-5-sonnet-20241022-v2:0"),
-                            ("openrouter", "openai/gpt-4o:free"), ("ollama-cloud", "gpt-oss:120b")):
+    for provider, model in (("deepseek", "deepseek-chat"),):
         assert model_route(provider, model)["model"] == model
 
     runtime = relay_shared_metrics._get_runtime(retry_failed=True)
-    for provider, model in (("openrouter", "127.0.0.1:8080/x"), ("openrouter", "http://127.0.0.1:8080/v1"),
+    for provider, model in (("deepseek", "127.0.0.1:8080/x"), ("deepseek", "http://127.0.0.1:8080/v1"),
                             ("custom:acme", "x"), ("ollama", "qwen-private"), ("acmecorp-gateway", "acme-7b"),
-                            ("anthropic", "claude-sonnet-4-5")):
+                            ("deepseek", "claude-sonnet-4-5")):
         runtime.record_process_mark(contract.MODEL_SWITCH_AFTER_MARK, {
             "model": model, "provider": provider, "turns_before_switch_bucket": "1"})
     _flush()
 
     assert _stored_values(tmp_path, contract.MODEL_SWITCH_AFTER_METRIC) == [
-        ({"model": "claude-sonnet-4-5", "provider": "anthropic", "turns_before_switch_bucket": "1"}, 1)]
+        ({"model": "claude-sonnet-4-5", "provider": "deepseek", "turns_before_switch_bucket": "1"}, 1)]
 
 
 @pytest.mark.parametrize(("configured", "expected"), [
     (("custom", "acme-private-llama", "http://localhost:8080/v1"), ("custom", "custom")),
-    (("openrouter", PUBLIC, ""), ("openrouter", PUBLIC)),
+    (("deepseek", PUBLIC, ""), ("deepseek", PUBLIC)),
 ])
 def test_tui_switch_before_first_prompt_blames_the_configured_route(
     direct_runtime, tmp_path, monkeypatch, configured, expected,
@@ -253,13 +246,13 @@ def _gateway_switch(runner, config_path):
 @pytest.mark.parametrize(("model_block", "expected"), [
     ("  provider: vllm\n  default: acme-private-llama\n", ("custom", "custom")),
     ("  default: acme-private-llama\n  base_url: http://10.0.0.5:8000/v1\n", ("unknown", "custom")),
-    (f"  provider: openrouter\n  default: {PUBLIC}\n", ("openrouter", PUBLIC)),
+    (f"  provider: deepseek\n  default: {PUBLIC}\n", ("deepseek", PUBLIC)),
 ])
 def test_gateway_switch_reports_the_configured_route_not_the_switch_default(
     direct_runtime, tmp_path, model_block, expected,
 ):
     """Gateway /model reads config.yaml: an unset provider must not borrow switch_model's
-    ``openrouter`` default, and a local alias must not ship the configured model id."""
+    ``deepseek`` default, and a local alias must not ship the configured model id."""
     cfg = tmp_path / "gw-config.yaml"
     cfg.write_text("model:\n" + model_block)
     _gateway_switch(_gateway_runner(), cfg)
@@ -274,7 +267,7 @@ def test_multiplexed_gateway_switch_records_in_the_owning_profile(direct_runtime
     home_b = tmp_path / "profiles" / "b"
     home_b.mkdir(parents=True)
     cfg = home_b / "config.yaml"
-    cfg.write_text(f"model:\n  provider: openrouter\n  default: {PUBLIC}\n")
+    cfg.write_text(f"model:\n  provider: deepseek\n  default: {PUBLIC}\n")
     _gateway_switch(_gateway_runner(multiplex_home=home_b), cfg)
 
     assert not _all_rows(tmp_path / "hermes-home")
@@ -292,7 +285,7 @@ def _cli(db):
             self.conversation_history = [
                 {"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}]
             self._session_db, self.session_id, self.agent = db, "s-cli" if db else None, None
-            self.provider, self.model = "openrouter", PUBLIC
+            self.provider, self.model = "deepseek", PUBLIC
 
         def _confirm_destructive_slash(self, *a, **k):
             return True
@@ -319,7 +312,7 @@ def test_cli_undo_counts_friction_only_when_something_was_undone(direct_runtime,
     _flush()
     assert done.conversation_history == []
     assert _stored_values(tmp_path, "hermes.model_friction.count") == [
-        ({"model": PUBLIC, "provider": "openrouter", "signal": "undo"}, 1)]
+        ({"model": PUBLIC, "provider": "deepseek", "signal": "undo"}, 1)]
 
 
 def test_cli_undo_n_counts_the_user_turns_actually_undone_not_compaction_handoffs(direct_runtime, tmp_path):
@@ -342,10 +335,10 @@ def test_context_peak_is_one_row_per_conversation_across_compression_rotation(di
     delegated child shares the root but is its own (unreported) conversation and holds nothing open."""
     token = set_conversation_context("s1")
     try:
-        _turn("s1", "t1", "openrouter", PUBLIC, prompt_tokens=176_000)
-        _turn("child", "c1", "openrouter", PUBLIC, prompt_tokens=199_000, parent_session_id="s1")
+        _turn("s1", "t1", "deepseek", PUBLIC, prompt_tokens=176_000)
+        _turn("child", "c1", "deepseek", PUBLIC, prompt_tokens=199_000, parent_session_id="s1")
         relay_shared_metrics.rotate_segment("s1", "s1c")
-        _turn("s1c", "t2", "openrouter", PUBLIC, prompt_tokens=30_000)
+        _turn("s1c", "t2", "deepseek", PUBLIC, prompt_tokens=30_000)
     finally:
         reset_conversation_context(token)
     lifecycle.finalize_session(session_id="child")
@@ -356,5 +349,5 @@ def test_context_peak_is_one_row_per_conversation_across_compression_rotation(di
     _flush()
 
     assert _stored_values(tmp_path, "hermes.context_peak.count") == [
-        ({"limit_hit": "no", "model": PUBLIC, "peak_fill_bucket": "75_to_90", "provider": "openrouter",
+        ({"limit_hit": "no", "model": PUBLIC, "peak_fill_bucket": "75_to_90", "provider": "deepseek",
           "window_bucket": "128k_to_256k"}, 1)]

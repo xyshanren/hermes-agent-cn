@@ -2,7 +2,7 @@
 
 Under multiplexing the launch profile's bound scope is ``launch_secret_scope``: its ``.env`` over
 the env frozen at activation, which is where systemd / ``op run`` / docker ``-e`` credentials and
-the YAML-bridged allowlists (``telegram.allow_from`` -> ``TELEGRAM_ALLOWED_USERS``) live. A forced
+the YAML-bridged allowlists (``telegram.allow_from`` -> ``DINGTALK_ALLOWED_USERS``) live. A forced
 discovery that re-applies plugin secret sources refreshes the installed scope in place; rebuilt
 from the files alone it dropped those env-only values for the rest of the body.
 """
@@ -40,12 +40,12 @@ def launch_home(tmp_path, monkeypatch):
     (home / "profiles" / "ops").mkdir(parents=True)
     (home / "config.yaml").write_text(
         "allow_all_users: true\n"
-        "telegram:\n  allow_from: ['111']\n"
+        "dingtalk:\n  allowed_users: ['111']\n"
         "plugins:\n  enabled: [fixture-secret-source]\n"
         "secrets:\n  fixturevault:\n    enabled: true\n",
         encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(home))
-    for key in ("TELEGRAM_ALLOWED_USERS", "GATEWAY_ALLOW_ALL_USERS", "GATEWAY_ALLOWED_USERS", "VAULT_ONLY_KEY"):
+    for key in ("DINGTALK_ALLOWED_USERS", "GATEWAY_ALLOW_ALL_USERS", "GATEWAY_ALLOWED_USERS", "VAULT_ONLY_KEY"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("SYSTEMD_ONLY_TOKEN", "env-only")  # e.g. systemd Environment=, no .env line
     reg._reset_registry_for_tests()
@@ -66,28 +66,28 @@ def test_forced_rediscovery_keeps_launch_env_in_the_bound_launch_scope(launch_ho
     from hermes_cli.plugins import get_plugin_manager
     from tui_gateway.launch_profile_policy import activate_multi_profile_hosting
 
-    load_gateway_config()  # the launch YAML bridge: allow_from -> TELEGRAM_ALLOWED_USERS, allow-all grant
-    assert os.environ["TELEGRAM_ALLOWED_USERS"] == "111"
+    load_gateway_config()  # the launch YAML bridge: allow_from -> DINGTALK_ALLOWED_USERS, allow-all grant
+    assert os.environ["DINGTALK_ALLOWED_USERS"] == "111"
     manager = get_plugin_manager()
     manager.discover_and_load()  # gateway boot discovery
     activate_multi_profile_hosting()
     try:
         with _profile_runtime_scope(launch_home):  # a launch-profile turn
-            assert platform_gate_env("TELEGRAM_ALLOWED_USERS") == "111"
+            assert platform_gate_env("DINGTALK_ALLOWED_USERS") == "111"
             # A tool in the turn force-refreshes discovery (image_gen / TTS / STT "provider missing" retry).
             manager.discover_and_load(force=True)
             scope = current_secret_scope()
             assert scope.get("VAULT_ONLY_KEY") == "from-plugin"
             assert platform_gate_env("GATEWAY_ALLOW_ALL_USERS") == "true"
             # The list that narrows the grant, and the env-only credential, survive the refresh.
-            assert platform_gate_env("TELEGRAM_ALLOWED_USERS") == "111"
+            assert platform_gate_env("DINGTALK_ALLOWED_USERS") == "111"
             assert scope.get("SYSTEMD_ONLY_TOKEN") == "env-only"
         # A secondary's refresh stays files-only: the launch env never reaches its scope.
         from agent.secret_scope import refresh_installed_secret_scope
         with _profile_runtime_scope(launch_home / "profiles" / "ops"):
             assert refresh_installed_secret_scope(launch_home / "profiles" / "ops") is True
             assert "SYSTEMD_ONLY_TOKEN" not in (current_secret_scope() or {})
-            assert platform_gate_env("TELEGRAM_ALLOWED_USERS") == ""
+            assert platform_gate_env("DINGTALK_ALLOWED_USERS") == ""
     finally:
         set_multiplex_active(False)
 

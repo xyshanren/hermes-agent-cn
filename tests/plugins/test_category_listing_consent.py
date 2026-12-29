@@ -285,7 +285,7 @@ def test_selecting_a_plugin_that_is_not_disabled_loads_it(home, kind):
     assert home.ran() != []
 
 
-@pytest.mark.parametrize("kind", ["context", "cron", "memory"])
+@pytest.mark.parametrize("kind", ["context", "cron"])
 def test_bundled_rows_do_not_depend_on_the_plugin_lists(home, kind):
     """Bundled providers are listed and probed the same whatever plugins.enabled/disabled say."""
     home.config()

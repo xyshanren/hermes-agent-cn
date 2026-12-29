@@ -233,14 +233,14 @@ def test_custom_platform_plugin_names_are_counted_not_printed(pii_home):
     private = "alice_private_oncall_15551234567"
     (pii_home / "config.yaml").write_text(
         "platforms:\n"
-        "  telegram: {enabled: true, token: '123:abc'}\n"
-        "  irc: {enabled: true, token: x}\n"
+        "  feishu: {enabled: true, token: '123:abc'}\n"
+        "  weixin: {enabled: true, token: x, account_id: acct}\n"
         f"  {private}: {{enabled: true, token: x}}\n")
     platform_registry.register(PlatformEntry(
         name=private, label="x", adapter_factory=lambda _cfg: None, check_fn=lambda: True,
         source="plugin"))
     try:
-        assert _platform_names() == "irc, telegram, +1 custom"
+        assert _platform_names() == "feishu, weixin, +1 custom"
     finally:
         platform_registry.unregister(private)
 

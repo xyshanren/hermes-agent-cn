@@ -833,7 +833,7 @@ def test_real_binding_correlates_plugin_approval_denial_to_tool_metric(
     monkeypatch.setattr(plugins, "invoke_hook", plugin_hook)
     monkeypatch.setattr(approval, "_YOLO_MODE_FROZEN", False)
     monkeypatch.setattr(approval, "is_current_session_yolo_enabled", lambda: False)
-    monkeypatch.setattr(approval, "is_approved", lambda *args: False)
+    monkeypatch.setattr(approval, "is_approved", lambda *args, **kwargs: False)
     monkeypatch.setattr(approval, "get_current_session_key", lambda: "session-key")
     monkeypatch.setattr(approval_context, "get_current_session_key", lambda: "session-key")
     monkeypatch.setattr(approval, "_is_interactive_cli", lambda: True)
@@ -2799,7 +2799,7 @@ def test_v3_failure_dimensions_never_export_third_party_identifiers(direct_runti
     """Plugin tool names, exception class names, plugin platforms and raw exit reasons collapse
     to closed classes, while Hermes's own vocabularies pass through."""
     base = {
-        "session_id": "s1", "task_id": "t1", "api_request_id": "r1", "platform": "telegram",
+        "session_id": "s1", "task_id": "t1", "api_request_id": "r1", "platform": "feishu",
         "provider": "anthropic", "model": "claude-sonnet",
     }
     lifecycle.invoke_hook("pre_llm_call", **base)
@@ -2814,7 +2814,7 @@ def test_v3_failure_dimensions_never_export_third_party_identifiers(direct_runti
             error_type=error_type, duration_ms=10,
         )
     relay_shared_metrics.finish_task_run(
-        session_id="s1", task_id="t1", platform="telegram",
+        session_id="s1", task_id="t1", platform="feishu",
         result={"failed": True, "failure_reason": "rate_limit",
                 "turn_exit_reason": "acme private exit reason"},
     )
@@ -2828,7 +2828,7 @@ def test_v3_failure_dimensions_never_export_third_party_identifiers(direct_runti
     [route] = counters["hermes.model_route.count"]
     assert (route["outcome"], route["error_class"]) == ("failed", "rate_limit")
     [finished] = counters["hermes.task_run.finished"]
-    assert (finished["platform"], finished["failure_class"]) == ("telegram", "rate_limit")
+    assert (finished["platform"], finished["failure_class"]) == ("feishu", "rate_limit")
 
 
 def test_install_snapshot_is_daily_and_carries_only_bucketed_counts(

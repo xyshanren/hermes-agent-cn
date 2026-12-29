@@ -133,7 +133,30 @@ def test_detached_restart_all_never_runs_the_host_gateway_in_the_caller(monkeypa
     monkeypatch.setattr(gw, "get_python_path", lambda: sys.executable)
     monkeypatch.setattr(gw, "run_gateway", lambda **k: pytest.fail("the caller became the host gateway"))
     launched = []
-    monkeypatch.setattr(gw.subprocess, "Popen", lambda cmd, **k: launched.append(cmd) or SimpleNamespace())
+    real_popen = gw.subprocess.Popen
+
+    class _FakeProc:
+        pid = 1
+        def __init__(self):
+            self.returncode = 0
+        def __enter__(self):
+            return self
+        def __exit__(self, *exc):
+            return False
+        def communicate(self, *a, **k):
+            return "", ""
+        def kill(self):
+            pass
+        def wait(self, *a, **k):
+            return 0
+
+    def _popen(cmd, **k):
+        if not any("hermes_cli.main" in str(part) for part in (cmd if isinstance(cmd, (list, tuple)) else [cmd])):
+            return real_popen(cmd, **k)
+        launched.append(cmd)
+        return _FakeProc()
+
+    monkeypatch.setattr(gw.subprocess, "Popen", _popen)
 
     gw._cmd_restart(SimpleNamespace(system=False, all=True, force=False, detach=True))
 

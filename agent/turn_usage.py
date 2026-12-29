@@ -696,11 +696,14 @@ def s12_usage_extras(agent: Any) -> dict[str, Any]:
     this dict onto their usage payload. ``_inflight_turn_started`` is ``note_turn_start``'s
     wall-clock stamp and survives the turn. Empty on turns that never reached a provider response.
     """
+    from collections.abc import Mapping
+
     out: dict[str, Any] = {}
-    routing = (getattr(agent, "_last_turn_usage", None) or {}).get("routing_decision")
-    if routing:
-        out["routing_decision"] = routing
+    last = getattr(agent, "_last_turn_usage", None)
+    routing = last.get("routing_decision") if isinstance(last, Mapping) else None
+    if isinstance(routing, Mapping) and routing:
+        out["routing_decision"] = dict(routing)
     started = getattr(agent, "_inflight_turn_started", 0.0)
-    if started:
+    if isinstance(started, (int, float)) and not isinstance(started, bool) and started:
         out["elapsed_ms"] = int((time.time() - started) * 1000)
     return out

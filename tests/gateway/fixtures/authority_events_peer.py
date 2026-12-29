@@ -17,7 +17,7 @@ def main():
     threading.Thread(target=peer.serve_forever, daemon=True).start()
     url = f'http://127.0.0.1:{peer.server_port}/v1'
     os.environ.update(OPENAI_API_KEY='explicit-loopback-fixture', OPENAI_BASE_URL=url,
-                      TELEGRAM_ALLOWED_USERS='fixture-user')
+                      FEISHU_ALLOWED_USERS='fixture-user')
     Path(os.environ['HERMES_HOME'], 'config.yaml').write_text(
         f'model:\n  default: local-wire-stub\n  provider: custom\n  base_url: {url}\n'
         'auxiliary:\n  title_generation:\n    enabled: false\n')
@@ -60,7 +60,7 @@ def main():
 
         runner = GatewayRunner()
         authority = await initialize_session_authority(runner, profile_id='fixture', instance_id='events-owner')
-        ref = authority.register(SessionSource(platform=Platform.TELEGRAM, chat_id='event-chat',
+        ref = authority.register(SessionSource(platform=Platform.FEISHU, chat_id='event-chat',
                                                chat_type='dm', user_id='fixture-user'))
         a, b = [AuthorityConnection(authority, t, {'user_id': 'fixture-user'}) for t in (slow, healthy)]
         for connection in (a, b):

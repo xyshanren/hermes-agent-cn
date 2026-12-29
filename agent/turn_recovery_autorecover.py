@@ -92,7 +92,8 @@ def ladder_eligible(agent: Any, classified: Any) -> bool:
 def ladder_notice(agent: Any, *, wait_s: float, cycle: int, total: int) -> str:
     from agent.i18n import t
 
-    hint = _stop_hint(agent) or t("runtime.stop_hint_default")
+    platform = str(getattr(agent, "platform", "") or "").lower()
+    hint = _stop_hint(agent) if platform in _STOP_HINT_PLATFORMS else t("runtime.stop_hint_default")
     text = t("runtime.ladder_retrying", wait=f"{wait_s:.0f}", cycle=cycle, total=total)
     return f"{text}; {hint}" if hint else text
 
@@ -348,6 +349,8 @@ def auto_recover_after_exhaustion(
     # spent call spends none of the chat's budget. It still gives up an open durable budget with no
     # attempts left or past its deadline, so a later Stop cannot refill it and its refusal hour runs from now.
     if _retry.auto_recovery_cycles_used >= total:
+        from agent.i18n import t
+
         spent = budget.close_spent_for_agent(agent)
         agent._emit_diagnostic_status(spent.refusal_notice() if spent is not None else (
             t("runtime.ladder_gave_up", total=total)

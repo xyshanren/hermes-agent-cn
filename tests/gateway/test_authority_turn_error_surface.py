@@ -110,12 +110,12 @@ def test_a_managed_worker_turn_carries_the_free_tier_failure_to_the_owner():
 
 
 _AUTH_FAILED = {'failure_reason': 'auth', 'failure_retryable': False, 'error': 'HTTP 401: invalid api key'}
-_OPENROUTER = {'provider': 'openrouter', 'model': 'anthropic/claude-sonnet-4'}
+_OPENROUTER = {'provider': 'deepseek', 'model': 'deepseek-chat'}
 
 
 def _assert_update_key_card(complete):
     surface = complete['error_surface']
-    assert (surface['layer'], surface['auth_kind'], surface['api_key_env']) == ('auth', 'api_key', 'OPENROUTER_API_KEY')
+    assert (surface['layer'], surface['auth_kind'], surface['api_key_env']) == ('auth', 'api_key', 'DEEPSEEK_API_KEY')
     assert (surface['provider'], surface['model']) == (_OPENROUTER['provider'], _OPENROUTER['model'])
 
 
@@ -162,7 +162,7 @@ def test_a_turn_whose_primary_login_lapsed_offers_the_primary_sign_in(reason):
 
 
 def test_a_messaging_turn_whose_primary_login_lapsed_also_names_the_primary():
-    surface = _complete(*_authority_turn(Platform.TELEGRAM, _FALLBACK_SIGNED_OUT, identity=_DIRECTSDK))['error_surface']
+    surface = _complete(*_authority_turn(Platform.FEISHU, _FALLBACK_SIGNED_OUT, identity=_DIRECTSDK))['error_surface']
     assert (surface['provider'], surface['auth_kind']) == ('nous', 'oauth')
 
 

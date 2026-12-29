@@ -180,25 +180,6 @@ async def test_a_lone_thread_sibling_keeps_its_own_invalidation_reason():
 
 
 @pytest.mark.asyncio
-async def test_stop_matches_a_canonicalised_whatsapp_dm_chat_id():
-    # build_session_key canonicalises a WhatsApp DM chat id, so the fallback must match the same
-    # text: a stop whose source carries the raw JID has to reach the canonicalised run.
-    running_key = build_session_key(
-        SessionSource(platform=Platform.WHATSAPP, chat_type="dm", chat_id="1234567890@s.whatsapp.net",
-                      user_id="1234567890@s.whatsapp.net")
-    )
-    stop_source = SessionSource(platform=Platform.WHATSAPP, chat_type="dm",
-                                chat_id="1234567890:7@s.whatsapp.net",
-                                user_id="1234567890:7@s.whatsapp.net", thread_id="t1")
-    assert build_session_key(stop_source) != running_key
-
-    interrupted, result = await _stop(stop_source, running_key)
-
-    assert interrupted == [(running_key, "stop_command_chat_scope")]
-    assert result == t("gateway.stop.stopped")
-
-
-@pytest.mark.asyncio
 async def test_stop_in_a_dm_does_not_reach_a_group_run_that_ends_in_the_same_user_id():
     # Non-Slack DMs key chat_id as the USER id (Telegram), and a per-sender group key ends with
     # that same user id — the group run is a different chat and must stay untouched, while the

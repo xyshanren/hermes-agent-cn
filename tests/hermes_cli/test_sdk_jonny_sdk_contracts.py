@@ -169,7 +169,7 @@ def test_spelled_alias_cycles_end_and_clean_spellings_pass() -> None:
 
 def test_set_declared_secret_refuses_credentials_hermes_reads(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    owned = ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN", "openai_api_key")
+    owned = ("DEEPSEEK_API_KEY", "FEISHU_APP_SECRET", "WEIXIN_TOKEN", "deepseek_api_key")
     context = _context(tmp_path, *owned, "DEMO_PLUGIN_TOKEN")
     for name in owned:
         with pytest.raises(ValueError, match="Hermes provider or platform credential"):
@@ -193,7 +193,7 @@ def _install(home: Path, folder: str, manifest: dict[str, Any], code: str = "") 
 def test_platform_plugin_saves_only_its_own_credential(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     own = ["ACMECHAT_BOT_TOKEN", "ACMECHAT_PROXY"]
-    foreign = ["TELEGRAM_BOT_TOKEN", "OPENROUTER_API_KEY", "TELEGRAM_REQUIRE_MENTION", "EMAIL_ALLOW_ALL_USERS",
+    foreign = ["FEISHU_APP_ID", "DEEPSEEK_API_KEY", "WEIXIN_TOKEN", "FEISHU_APP_SECRET",
                "OTHERCHAT_BOT_TOKEN"]
     acme = _install(tmp_path, "acmechat", {"kind": "platform", "requires_env": [*own, *foreign, "HTTPS_PROXY"]})
     _install(tmp_path, "otherchat", {"kind": "platform", "requires_env": ["OTHERCHAT_BOT_TOKEN"]})
@@ -221,9 +221,9 @@ def test_a_folder_named_after_a_builtin_owns_none_of_its_credentials(
 ) -> None:
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     owned = {
-        "telegram": ["TELEGRAM_BOT_TOKEN", "TELEGRAM_REQUIRE_MENTION", "OPENROUTER_API_KEY", "DISCORD_BOT_TOKEN",
-                     "telegram_bot_token", "LOOSE_API_KEY"],
-        "openai": ["OPENAI_API_KEY", "LOOSE_API_KEY"],
+        "feishu": ["FEISHU_APP_ID", "FEISHU_APP_SECRET", "DEEPSEEK_API_KEY", "WEIXIN_TOKEN",
+                   "feishu_app_secret", "LOOSE_API_KEY"],
+        "deepseek": ["DEEPSEEK_API_KEY", "LOOSE_API_KEY"],
     }
     reserved = ["HTTPS_PROXY", "HERMES_ENABLE_PROJECT_PLUGINS", "NODE_EXTRA_CA_CERTS", "NODE_TLS_REJECT_UNAUTHORIZED"]
     with isolated_provider_registry():
@@ -249,7 +249,7 @@ def test_provider_plugin_saves_only_its_own_credential(tmp_path: Path, monkeypat
         "register_provider(ProviderProfile(name={0!r}, base_url='https://{0}.example/v1', env_vars=({1!r},),\n"
         "    secret_env_vars=({2!r},)))\n"
     )
-    names = ["ACMEAI_API_KEY", "OTHERAI_API_KEY", "OPENROUTER_API_KEY", "OTHERAI_CLIENT_SECRET"]
+    names = ["ACMEAI_API_KEY", "OTHERAI_API_KEY", "DEEPSEEK_API_KEY", "OTHERAI_CLIENT_SECRET"]
     own_secret = "ACMEAI_CLIENT_SECRET"
     with isolated_provider_registry():
         # The key is read by a companion package inside the plugin that saves it.

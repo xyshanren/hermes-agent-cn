@@ -3538,12 +3538,12 @@
               "enum": [
                 "0",
                 "1",
-                "2",
-                "3_to_5",
-                "6_to_10",
                 "11_to_25",
+                "2",
                 "26_to_50",
+                "3_to_5",
                 "51_to_100",
+                "6_to_10",
                 "gte_101"
               ]
             },
@@ -3565,12 +3565,12 @@
             },
             "tokens_bucket": {
               "enum": [
-                "lt_2k",
-                "2k_to_10k",
                 "10k_to_50k",
-                "50k_to_200k",
                 "200k_to_1m",
+                "2k_to_10k",
+                "50k_to_200k",
                 "gte_1m",
+                "lt_2k",
                 "unknown"
               ]
             },
@@ -3578,12 +3578,12 @@
               "enum": [
                 "0",
                 "1",
-                "2",
-                "3_to_5",
-                "6_to_10",
                 "11_to_25",
+                "2",
                 "26_to_50",
+                "3_to_5",
                 "51_to_100",
+                "6_to_10",
                 "gte_101"
               ]
             }
@@ -3640,12 +3640,12 @@
             },
             "tokens_bucket": {
               "enum": [
-                "lt_2k",
-                "2k_to_10k",
                 "10k_to_50k",
-                "50k_to_200k",
                 "200k_to_1m",
+                "2k_to_10k",
+                "50k_to_200k",
                 "gte_1m",
+                "lt_2k",
                 "unknown"
               ]
             }
@@ -3685,12 +3685,12 @@
           "properties": {
             "original_size_bucket": {
               "enum": [
-                "lt_1k",
-                "1k_to_10k",
-                "10k_to_50k",
-                "50k_to_100k",
                 "100k_to_500k",
+                "10k_to_50k",
+                "1k_to_10k",
+                "50k_to_100k",
                 "gte_500k",
+                "lt_1k",
                 "unknown"
               ]
             },
@@ -3746,12 +3746,12 @@
             "tool_schema_tokens_bucket": {
               "enum": [
                 "0",
-                "lt_2k",
-                "2k_to_5k",
-                "5k_to_10k",
                 "10k_to_20k",
                 "20k_to_40k",
-                "gte_40k"
+                "2k_to_5k",
+                "5k_to_10k",
+                "gte_40k",
+                "lt_2k"
               ]
             }
           },
@@ -3803,33 +3803,25 @@
                 "debugging",
                 "delegation",
                 "desktop_ui",
-                "discord",
-                "discord_admin",
                 "feishu_doc",
                 "feishu_drive",
                 "file",
                 "hermes-acp",
                 "hermes-api-server",
-                "hermes-bluebubbles",
                 "hermes-cli",
                 "hermes-cron",
                 "hermes-dingtalk",
-                "hermes-discord",
                 "hermes-email",
                 "hermes-feishu",
                 "hermes-gateway",
                 "hermes-matrix",
                 "hermes-mattermost",
                 "hermes-qqbot",
-                "hermes-signal",
-                "hermes-slack",
                 "hermes-sms",
-                "hermes-telegram",
                 "hermes-webhook",
                 "hermes-wecom",
                 "hermes-wecom-callback",
                 "hermes-weixin",
-                "hermes-whatsapp",
                 "hermes-yuanbao",
                 "image_gen",
                 "kanban",
@@ -5819,8 +5811,6 @@
                 "delegate_task",
                 "desktop_preview",
                 "desktop_project",
-                "discord",
-                "discord_admin",
                 "drive_preview",
                 "execute_code",
                 "feishu_doc_read",

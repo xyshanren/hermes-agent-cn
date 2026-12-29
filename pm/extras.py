@@ -27,7 +27,6 @@ ANCHORS: dict[str, str | tuple[str, ...]] = {
     "mistral": "mistralai",
     "edge-tts": "edge_tts",
     "neutts": "neutts",
-    "kittentts": ("kittentts", "soundfile"),
     "piper": "piper",
     "tts-premium": "elevenlabs",
     "voice": "faster_whisper",
@@ -45,13 +44,6 @@ ANCHORS: dict[str, str | tuple[str, ...]] = {
     "messaging": "qrcode",
     "telegram": "telegram",
     "discord": "discord",
-    "slack": "slack_bolt",
-    "matrix": ("mautrix", "asyncpg", "aiosqlite", "markdown", "aiohttp_socks"),
-    # Encryption closure, installed only when MATRIX_E2EE_MODE is on: every
-    # package `mautrix[encryption]` adds, since `mautrix.crypto` (OlmMachine)
-    # imports them all. python-olm alone (kept from an older venv beside plain
-    # mautrix) does not import OlmMachine. `matrix` already proves mautrix.
-    "matrix-e2ee": ("olm", "unpaddedbase64", "Crypto", "base58"),
     "feishu": "lark_oapi",
     "keychain": "keyring",
     "teams": "microsoft_teams.apps",

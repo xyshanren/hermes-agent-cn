@@ -17,11 +17,11 @@ def test_reload_keeps_launch_env_and_drops_what_the_process_set_later(monkeypatc
     monkeypatch.setenv("API_SERVER_KEY", "from-docker-run-e")
     monkeypatch.setenv("GITHUB_TOKEN", "ghp_launch\u200b")  # the load strips the zero-width space
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("WEIXIN_TOKEN", raising=False)
     env_path = get_env_path()
-    env_path.write_text("TELEGRAM_BOT_TOKEN=from-file\n", encoding="utf-8")
+    env_path.write_text("WEIXIN_TOKEN=from-file\n", encoding="utf-8")
     env_loader.load_hermes_dotenv(hermes_home=env_path.parent)  # process start
-    assert os.environ["TELEGRAM_BOT_TOKEN"] == "from-file"
+    assert os.environ["WEIXIN_TOKEN"] == "from-file"
     assert os.environ["GITHUB_TOKEN"] == "ghp_launch"
 
     monkeypatch.setenv("OPENAI_API_KEY", "set-after-start")
@@ -31,7 +31,7 @@ def test_reload_keeps_launch_env_and_drops_what_the_process_set_later(monkeypatc
 
     assert os.environ.get("API_SERVER_KEY") == "from-docker-run-e"
     assert os.environ.get("GITHUB_TOKEN") == "ghp_launch"
-    assert "TELEGRAM_BOT_TOKEN" not in os.environ
+    assert "WEIXIN_TOKEN" not in os.environ
     assert "OPENAI_API_KEY" not in os.environ
 
     # The launch value written to .env unchanged (a save, or a hand edit /reload reads) is .env's from then

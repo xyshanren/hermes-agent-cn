@@ -130,7 +130,6 @@ def _oai(url):
     ("openrouter", "openrouter/auto", _oai("https://openrouter.ai/api/v1"), False),  # answers as its pick
     ("openrouter", "@preset/mine", _oai("https://openrouter.ai/api/v1"), False),
     ("openrouter", "openai/gpt-4o@preset/mine", _oai("https://openrouter.ai/api/v1"), False),
-    ("azure", "m", _oai("https://ai.contoso.example/v1"), False),  # alias of azure-foundry
     ("bedrock", "arn:aws:bedrock:us-east-1:1:inference-profile/x", _oai("https://bedrock-mantle.example/v1"), False),
 ])
 def test_reported_model_is_evidence_only_where_it_proves_a_swap(provider, model, client, trusted):

@@ -238,9 +238,9 @@ def test_collection_off_settles_ledger_without_rows(real_relay, monkeypatch):
 
 
 def test_delegate_of_a_gateway_parent_keeps_the_parent_platform_on_its_terminal_row(real_relay):
-    """A Telegram parent's delegate starts as gateway/telegram; its finish carries the raw
+    """A Telegram parent's delegate starts as gateway/feishu; its finish carries the raw
     ``platform="subagent"``, which must not turn the terminal row into ``plugin``."""
-    parent = {"session_id": "tg", "task_id": "tg-t", "platform": "telegram"}
+    parent = {"session_id": "tg", "task_id": "tg-t", "platform": "feishu"}
     lifecycle.invoke_hook("pre_llm_call", **parent)
     relay_shared_metrics.start_task_run(
         session_id="child", task_id="child-t", platform="subagent", parent_session_id="tg",
@@ -254,4 +254,4 @@ def test_delegate_of_a_gateway_parent_keeps_the_parent_platform_on_its_terminal_
         (d["entrypoint"], d["execution_surface"], d.get("platform"), v)
         for d, v in _rows(real_relay, "hermes.task_run.finished")
     )
-    assert finished == [("delegated", "gateway", "telegram", 1), ("gateway_message", "gateway", "telegram", 1)]
+    assert finished == [("delegated", "gateway", "feishu", 1), ("gateway_message", "gateway", "feishu", 1)]

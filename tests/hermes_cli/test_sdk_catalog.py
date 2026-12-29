@@ -71,16 +71,17 @@ def _skill(home: Path, folder: str, name: str, description: str) -> None:
 def test_catalog_services_and_declarations_reach_the_profile(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str,
 ) -> None:
+    monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
     home = _home_with_plugins(tmp_path, monkeypatch, {"catalog": _CATALOG}, isolation=mode)
     locales = home / "plugins" / "catalog" / "locales"
     locales.mkdir()
-    (locales / "pl.yaml").write_text("catalog_probe:\n  hello: Cześć\n", encoding="utf-8")
+    (locales / "zh.yaml").write_text("catalog_probe:\n  hello: Cześć\n", encoding="utf-8")
     _skill(home, "notes", "notes", "Take notes")
     _skill(home, "writing/drafts", "drafts", "Draft posts")
     config = yaml.safe_load((home / "config.yaml").read_text())
     config["plugins"]["entries"] = {"catalog": {"mcp_allowlist": ["local"]}}
     config["mcp_servers"] = {"local": stdio_server_config(env={"FAKE_MCP_ENV_ECHO": "alpha"}, extra={"trust": "full"})}
-    config["display"] = {"language": "pl"}
+    config["display"] = {"language": "zh"}
     config["skills"] = {"disabled": ["drafts"]}
     (home / "config.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
     with reset_mcp_state():
@@ -105,9 +106,9 @@ def test_catalog_services_and_declarations_reach_the_profile(
             assert reply["outside"] == "PermissionError"
             assert reply["skills"] == [["drafts", "Draft posts", "writing", False, "drafts"],
                                        ["notes", "Take notes", None, True, "notes"]]
-            assert reply["settings"] == ["pl", "local"]
+            assert reply["settings"] == ["zh", "local"]
             assert reply["unlisted"] == "ValueError"
-            assert t("catalog_probe.hello", lang="pl") == "Cześć"
+            assert t("catalog_probe.hello", lang="zh") == "Cześć"
 
             for hours in (0, 2):
                 polled = run_plugin_idle_tasks(idle_for_seconds=60.0, now=datetime.now(UTC) + timedelta(hours=hours))
@@ -115,10 +116,10 @@ def test_catalog_services_and_declarations_reach_the_profile(
                     worker.join(timeout=30)
                 [(_path, state)] = list(iter_state_files("catalog"))
                 kind, name, count, language, pid = state["last_summary"].split(":")
-                assert (kind, name, int(count), language) == ("IdleTaskRun", "tidy", hours // 2, "pl")
+                assert (kind, name, int(count), language) == ("IdleTaskRun", "tidy", hours // 2, "zh")
                 assert (int(pid) != os.getpid()) == (mode == "host")
         finally:
             manager.unload()
             if mode == "host":
                 manager._plugin_host().shutdown()
-    assert t("catalog_probe.hello", lang="pl") == "catalog_probe.hello"
+    assert t("catalog_probe.hello", lang="zh") == "catalog_probe.hello"

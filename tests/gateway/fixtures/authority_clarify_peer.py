@@ -71,8 +71,8 @@ async def probe(peer):
 
     runner = GatewayRunner()
     authority = await initialize_session_authority(runner, profile_id='fixture', instance_id='clarify')
-    runner.adapters[Platform.TELEGRAM] = Adapter(PlatformConfig(enabled=True, token='fixture'), Platform.TELEGRAM)
-    ref = authority.register(SessionSource(platform=Platform.TELEGRAM, chat_id='clarify-chat',
+    runner.adapters[Platform.FEISHU] = Adapter(PlatformConfig(enabled=True, token='fixture'), Platform.FEISHU)
+    ref = authority.register(SessionSource(platform=Platform.FEISHU, chat_id='clarify-chat',
                                            chat_type='dm', user_id='fixture-user'))
     api = await start_gateway_api(runner)
     url = api.api_origin.replace('http:', 'ws:') + '/api/ws?token=' + web_server._SESSION_TOKEN
@@ -136,7 +136,7 @@ def main():
     peer.requests = []
     threading.Thread(target=peer.serve_forever, daemon=True).start()
     url = f'http://127.0.0.1:{peer.server_port}/v1'
-    os.environ.update(OPENAI_API_KEY='loopback-only', OPENAI_BASE_URL=url, TELEGRAM_ALLOWED_USERS='fixture-user')
+    os.environ.update(OPENAI_API_KEY='loopback-only', OPENAI_BASE_URL=url, FEISHU_ALLOWED_USERS='fixture-user')
     Path(os.environ['HERMES_HOME'], 'config.yaml').write_text(
         f'model:\n  default: local\n  provider: custom\n  base_url: {url}\n'
         'agent:\n  clarify_timeout: 25\nauxiliary:\n  title_generation:\n    enabled: false\n')

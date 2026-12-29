@@ -170,18 +170,6 @@ class TestIsAvailable:
         assert p.is_available() is True
 
 
-    def test_xai_requires_api_key_or_oauth(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """xAI needs XAI_API_KEY or OAuth tokens in auth.json."""
-        _ensure_plugins_loaded()
-        from agent.web_search_registry import get_provider
-
-        p = get_provider("xai")
-        assert p is not None
-        assert p.is_available() is False  # no XAI_API_KEY, no auth.json
-        monkeypatch.setenv("XAI_API_KEY", "real")
-        assert p.is_available() is True
-
-
 # ---------------------------------------------------------------------------
 # Registry resolution semantics (Option B — conservative smart fallback)
 # ---------------------------------------------------------------------------

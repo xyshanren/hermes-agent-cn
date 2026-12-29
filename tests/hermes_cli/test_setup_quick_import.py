@@ -11,9 +11,9 @@ def _fake_import(_hermes_home):
     """What an agent import leaves behind: a model in config.yaml and its key in .env."""
     from hermes_cli.config import load_config, save_config, save_env_value
     config = load_config()
-    config["model"] = {"provider": "openrouter", "default": "anthropic/claude-sonnet-4.5"}
+    config["model"] = {"provider": "deepseek", "default": "deepseek-chat"}
     save_config(config)
-    save_env_value("OPENROUTER_API_KEY", "sk-or-demo-not-a-real-key")
+    save_env_value("DEEPSEEK_API_KEY", "sk-demo-not-a-real-key")
     return "OpenClaw"
 
 
@@ -25,7 +25,7 @@ def _fake_nous_flow(config):
 
 
 @pytest.mark.parametrize("pick_portal, nous_runs, expected_model", [
-    (False, 0, {"provider": "openrouter", "default": "anthropic/claude-sonnet-4.5"}),
+    (False, 0, {"provider": "deepseek", "default": "deepseek-chat"}),
     (True, 1, {"provider": "nous", "default": "Hermes-4-405B"}),
 ])
 def test_first_run_keeps_imported_model_unless_user_picks_another(pick_portal, nous_runs, expected_model):
@@ -53,9 +53,9 @@ def test_first_run_keeps_imported_model_unless_user_picks_another(pick_portal, n
     assert nous.call_count == nous_runs
     model = load_config()["model"]
     assert {k: model.get(k) for k in expected_model} == expected_model
-    assert get_env_value("OPENROUTER_API_KEY") == "sk-or-demo-not-a-real-key"
+    assert get_env_value("DEEPSEEK_API_KEY") == "sk-demo-not-a-real-key"
     # One question: the first row keeps the import; no terminal or messaging screens follow.
-    assert len(menus) == 1 and menus[0][0] == "How do you want to power Hermes?"
-    assert menus[0][1][0] == "Keep my imported model (OpenRouter · anthropic/claude-sonnet-4.5)"
+    assert len(menus) == 1 and menus[0][0] == "How would you like to set up Hermes?"
+    assert menus[0][1][0] == "Keep my imported model (DeepSeek · deepseek-chat)"
     terminal.assert_not_called()
     gateway.assert_not_called()
