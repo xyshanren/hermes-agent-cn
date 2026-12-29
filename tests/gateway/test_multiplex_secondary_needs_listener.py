@@ -18,7 +18,7 @@ class _PortBinder:
     """Stands in for a plugin callback adapter (WeCom callback): binds a port when standalone."""
 
     def __init__(self):
-        self.platform = Platform("line")
+        self.platform = Platform.MSGRAPH_WEBHOOK
         self.config = PlatformConfig(enabled=True, extra={"port": 47125})
         self.connected = False
 
@@ -64,7 +64,7 @@ def secondary(monkeypatch):
     monkeypatch.setattr("hermes_cli.plugins.discover_plugins", lambda: None)
     monkeypatch.setattr("hermes_cli.profiles.get_profile_dir", lambda name: Path("/profiles") / name)
     monkeypatch.setattr("gateway.config.load_gateway_config", lambda: GatewayConfig(
-        multiplex_profiles=True, platforms={Platform("line"): adapter.config}))
+        multiplex_profiles=True, platforms={Platform.MSGRAPH_WEBHOOK: adapter.config}))
     return adapter
 
 
@@ -86,9 +86,9 @@ async def test_a_secondary_port_binder_without_a_default_listener_is_not_reporte
     assert await runner._start_one_profile_adapters("b", Path("/profiles/b"), {}) == 0
 
     assert secondary.connected is False
-    assert Platform("line") not in runner._profile_adapters.get("b", {})
+    assert Platform.MSGRAPH_WEBHOOK not in runner._profile_adapters.get("b", {})
     assert [(k, kw["platform_state"], kw["error_code"]) for k, kw in stamps] == [
-        ("b:line", "disabled", "multiplex_no_shared_listener")]
+        ("b:msgraph_webhook", "disabled", "multiplex_no_shared_listener")]
 
 
 @pytest.mark.asyncio
@@ -99,4 +99,4 @@ async def test_a_secondary_port_binder_is_served_when_the_default_runs_a_listene
     assert await runner._start_one_profile_adapters("b", Path("/profiles/b"), {}) == 1
 
     assert secondary.connected is True and secondary._shared_listener_profile == "b"
-    assert runner._profile_adapters["b"][Platform("line")] is secondary
+    assert runner._profile_adapters["b"][Platform.MSGRAPH_WEBHOOK] is secondary

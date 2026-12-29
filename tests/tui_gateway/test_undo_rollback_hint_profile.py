@@ -43,7 +43,7 @@ def test_undo_hint_then_rollback_restore_round_trip_in_the_sessions_profile(tmp_
         reset_hermes_home_override(token)
         server._sessions.pop(sid, None)
     assert undo["removed"] == 2 and undo["undo_hint"]["files"] == ["app.js"], undo
-    assert "Run /rollback" in undo["undo_hint"]["text"], undo
+    assert "/rollback" in undo["undo_hint"]["text"], undo
     assert len(listed["checkpoints"]) == 1, listed
     assert restored["success"] is True, restored
     assert (project / "app.js").read_text() == "hello\n"

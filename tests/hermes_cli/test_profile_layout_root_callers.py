@@ -15,7 +15,6 @@ from bots import relay, roster_probe
 from gateway import hosted_rooms
 from gateway.status import _profile_name_for_home
 from hermes_cli import service_manager
-from hermes_cli.setup_platforms import _profile_name_from_hermes_home
 from persistence.sqlite.gateway._hosted_store import shared_state_path
 from persistence_assembly import profile_scope
 from terminal_backends.local_pythonpath import _build_hermes_repo_root_aliases
@@ -68,10 +67,6 @@ def _roster(monkeypatch, home, root):
     return (roster_probe._hermes_root(Path(home)), roster_probe._profile_name(Path(home))), (root, "w" if named else "default")
 
 
-def _setup_profile(monkeypatch, home, root):
-    return _profile_name_from_hermes_home(Path(home)), "w" if Path(home) != root else None
-
-
 def _secret_alias_profile(monkeypatch, home, root):
     monkeypatch.delenv("HERMES_PROFILE_NAME", raising=False)
     monkeypatch.delenv("HERMES_PROFILE", raising=False)
@@ -85,7 +80,7 @@ def _gateway_status_profile(monkeypatch, home, root):
 @pytest.mark.parametrize("spelling", ["{root}/profiles/x/../w", "{root}/profiles/w/sub/..", "{root}/profiles/w",
                                       "{root}"])
 @pytest.mark.parametrize("site", [_service_dir, _shared_state, _hosted_rooms_db, _repo_aliases, _bot_relay_mailbox,
-                                  _roster, _setup_profile, _secret_alias_profile, _gateway_status_profile],
+                                  _roster, _secret_alias_profile, _gateway_status_profile],
                          ids=lambda f: f.__name__.strip("_"))
 def test_profile_suffix_callers_find_the_layout_root(tmp_path, monkeypatch, site, spelling):
     root = (tmp_path / "custom").resolve()

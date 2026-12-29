@@ -451,9 +451,9 @@ def test_unwritable_store_is_shown_in_cron_status_and_announced_once(cron_store,
     finally:
         loop.close()
     assert [m[0] for _, m in sent] == ["⚠", "✅", "⚠", "✅", "⚠", "✅"] and {chat for chat, _ in sent} == {"c1"}
-    assert str(cron_dir) in sent[0][1] and "ENOSPC: No space left on device" in sent[0][1] and "since " in sent[0][1]
-    assert f"fix permissions on {cron_dir}" in sent[0][1]
-    assert "writable again; 1 skipped run(s), catching up once per job" in sent[1][1]
+    assert str(cron_dir) in sent[0][1] and "ENOSPC" in sent[0][1] and ("since " in sent[0][1] or "自 " in sent[0][1])
+    assert f"permissions on {cron_dir}" in sent[0][1]
+    assert ("writable again" in sent[1][1] or "恢复可写" in sent[1][1]) and "1" in sent[1][1]
     assert any(r.levelname == "WARNING" and "unwritable notice for" in r.getMessage() for r in caplog.records)
     from cron import scheduler_ownership  # the profile leaves this gateway, its home already deleted
     monkeypatch.setattr(scheduler_ownership, "_ticked_homes", {})

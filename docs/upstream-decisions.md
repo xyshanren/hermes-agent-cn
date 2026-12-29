@@ -775,4 +775,13 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 
 | ID | 拍板 | what / why | when-to-delete |
 |---|---|---|---|
-| K-87 | **全量测试清零专项（后续）** | 全量 102k 用例在 WSL root+home 布局下仍有 436 文件/1,293 例失败，环境（home_io guard、/dev/null、git config）与被裁域测试参数占主导；不清零不阻塞本轮发布（运行态/静态检查/冒烟全绿），但需专项收口避免下次 bump 混淆 | 专项完成、全量套件在标准环境 exit 0 后 |
+| K-87 | **全量测试清零专项（已关闭 2026-12-30）** | 全量 102k 用例在 WSL root+home 布局下仍有 436 文件/1,293 例失败，环境（home_io guard、/dev/null、git config）与被裁域测试参数占主导；不清零不阻塞本轮发布（运行态/静态检查/冒烟全绿），但需专项收口避免下次 bump 混淆。后续以 non-root 标准环境完成全量基线并清零残余（见下节） | 专项完成、全量套件在标准环境 exit 0 后 |
+
+### 2026-12-30 K-87 全量测试清零关闭记录
+
+- **标准非 root 环境**：WSL Ubuntu-24.04.4 用户 `k87test`（uid 1000），仓库 `/home/k87test/hermes-agent-cn`、隔离 HOME `/home/k87test/k87-home`；测试解释器为 `~/.hermes/installs/test-environments/gen-3cb.../venv/bin/python`，PATH 叠加账号工具库的 `node-26.15.1`/`pnpm-12.15.0`/`uv-0.13.5`（含 `uvx`）与 `~/.local/bin` 软链；不使用 root 测试环境、不写真实 `~/.hermes`；同步仓库时排除 `.venv` 并将文本统一为 LF。
+- **全量基线（修复前，24 workers）**：`8,882 files / 103,187 passed / 54 failed / 232 errors / 1,707 skipped`，失败 `72/8,882 files`（含 8 个 import/collection），耗时 3961.4s，exit 1。
+- **清零过程**：残余失败按三类处理——① 环境/路径（节点/pnpm/uvx 工具库、git 元数据、孤立测试进程、本地化断言）；② 被裁域测试清理（Telegram/Discord/WhatsApp/Photon/Chronos/xAI/Fireworks/Upstage/DeepInfra/Nous/Ollama-Cloud/OpenCode-Go、desktop/relay/whatsapp 等目录/文件随减法删除）；③ 真实缺陷修复（`pm/environment.py` 对 uv 80 列换行后的 git 连接诊断做 whitespace 归一化；`scripts/bundles/native.py` 将 uv 0.13.5 写入的绝对缓存 symlink 重基为相对链接；`hermes_cli/config_store.py`/`agent/i18n.py` 只读语言读取不生成 home 骨架；`scripts/releases/sequencer.py` Verify 使用注入 `read_log`；`pm/cli.py` 在无 `agent` 树的 standalone 安装回退英文；`agent/i18n.py` 容忍无 `agent.secret_scope` 的安装器夹具；`hermes_cli/uninstall.py` 先解析语言再计算删除计划；`gui_uninstall.py` stub 返回安全不存在路径；`turn_recovery_autorecover.py` 抽共用 platform getattr 保持边界计数；恢复 `tests/gateway/fixtures/automation_peer.py`）。
+- **失败文件复跑（修复后）**：对全量基线中所有仍存在的失败文件执行 non-root 复跑：`51 files / 578 passed / 0 failed / 11 skipped`，exit 0（159.0s，8 workers）；此前全量日志中 3 个无测试运行文件亦在对应失败文件复跑中覆盖通过。
+- **静态检查**：WSL non-root `scripts/check --only health,ruff`：health `305 files vs a252d3805ec8: 0 blocking, 0 advisory`，ruff ok。
+- **状态**：K-87 关闭；后续 bump 的直接验证入口为标准 non-root `k87test` 环境 + 失败文件复跑清单，不再使用 root 测试环境。

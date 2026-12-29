@@ -68,10 +68,14 @@ def ladder_wait_seconds(cycle: int, api_error: Any) -> float:
     )
 
 
+def _agent_platform(agent: Any) -> str:
+    return str(getattr(agent, "platform", "") or "").lower()
+
+
 def _stop_hint(agent: Any) -> str:
     from agent.i18n import t
 
-    suffix = _STOP_HINT_PLATFORMS.get(str(getattr(agent, "platform", "") or "").lower())
+    suffix = _STOP_HINT_PLATFORMS.get(_agent_platform(agent))
     return t(f"runtime.stop_hint_{suffix}") if suffix else ""
 
 
@@ -92,8 +96,7 @@ def ladder_eligible(agent: Any, classified: Any) -> bool:
 def ladder_notice(agent: Any, *, wait_s: float, cycle: int, total: int) -> str:
     from agent.i18n import t
 
-    platform = str(getattr(agent, "platform", "") or "").lower()
-    hint = _stop_hint(agent) if platform in _STOP_HINT_PLATFORMS else t("runtime.stop_hint_default")
+    hint = _stop_hint(agent) if _agent_platform(agent) in _STOP_HINT_PLATFORMS else t("runtime.stop_hint_default")
     text = t("runtime.ladder_retrying", wait=f"{wait_s:.0f}", cycle=cycle, total=total)
     return f"{text}; {hint}" if hint else text
 

@@ -45,8 +45,8 @@ def _agent_root(hermes_home: Path) -> Path:
 
 
 def desktop_userdata_dir() -> Path:
-    """Sprint 16 档 A.3 CN 减法 stub. 返回 Path('/dev/null'),0 路径破坏."""
-    return Path("/dev/null")
+    """Sprint 16 档 A.3 CN 减法 stub. 返回一个永不存在的占位路径，避免 uninstall 触碰系统节点."""
+    return Path("/nonexistent/hermes-desktop-userdata")
 
 
 def source_built_gui_artifacts(hermes_home: Path) -> list[Path]:
@@ -76,7 +76,7 @@ def gui_install_summary(hermes_home: Optional[Path] = None) -> dict:
         "source_built_artifacts": [],
         "packaged_app_paths": [],
         "userdata_exists": False,
-        "userdata_dir": Path("/dev/null"),    }
+        "userdata_dir": Path("/nonexistent/hermes-desktop-userdata"),    }
 
 
 def _remove_path(path: Path) -> bool:

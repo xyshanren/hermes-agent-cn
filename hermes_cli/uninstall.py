@@ -663,6 +663,8 @@ def run_data_uninstall(args):
     from hermes_cli.data_cleanup import guard_data_removal_home, plan_data_removal, remove_data
     from hermes_cli.gui_uninstall import desktop_userdata_dir
 
+    from agent.i18n import get_language
+    get_language()  # resolve/load config before planning so no later message recreates a home skeleton
     home = get_hermes_home()
     try:
         userdata = getattr(args, "desktop_userdata", None)

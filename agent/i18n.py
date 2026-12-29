@@ -218,7 +218,10 @@ def _config_language_cached(hermes_home: str) -> str | None:
     Keyed by home so a multiplexed gateway serving several profiles doesn't freeze the first
     profile's language for every other profile."""
     try:
-        from hermes_cli.config import load_config_readonly
+        from hermes_cli.config import get_config_path, load_config_readonly
+        from hermes_cli.config_backend import config_exists
+        if not config_exists(get_config_path()):
+            return None  # no config file: default language, without seeding the home skeleton
         lang = (load_config_readonly().get("display") or {}).get("language")
         return _normalize_lang(lang, hermes_home) if lang else None
     except Exception as exc:
@@ -239,11 +242,15 @@ def reset_language_cache() -> None:
 
 
 def _resolve_language(home: str) -> str:
-    from agent.secret_scope import UnscopedSecretError, get_secret
     try:
-        env_lang = get_secret("HERMES_LANGUAGE")
-    except UnscopedSecretError:
-        env_lang = os.environ.get("HERMES_LANGUAGE")  # unscoped default-profile path: environ IS its own value
+        from agent.secret_scope import UnscopedSecretError, get_secret
+    except ImportError:  # standalone installer/PM fixture ships i18n without the secret scope
+        env_lang = os.environ.get("HERMES_LANGUAGE")
+    else:
+        try:
+            env_lang = get_secret("HERMES_LANGUAGE")
+        except UnscopedSecretError:
+            env_lang = os.environ.get("HERMES_LANGUAGE")  # unscoped default-profile path: environ IS its own value
     return _normalize_lang(env_lang, home) if env_lang else _config_language_cached(home) or DEFAULT_LANGUAGE
 
 

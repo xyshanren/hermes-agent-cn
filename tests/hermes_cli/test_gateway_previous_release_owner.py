@@ -58,6 +58,7 @@ def _run(tmp_path, monkeypatch, capsys, argv, previous_owner):
     monkeypatch.setenv("HERMES_HOME", str(home))
     for name, value in {"has_legacy_hermes_units": lambda: False, "has_conflicting_systemd_units": lambda: False,
                         "get_systemd_unit_path": lambda **k: unit, "_ensure_user_systemd_env": lambda: None,
+                        "supports_systemd_services": lambda: True,
                         "systemd_unit_is_current": lambda **k: True, "_ensure_linger_enabled": lambda: None,
                         "_service_backend": lambda: "systemd", "_service_mgmt_blocked": lambda: False,
                         "_is_service_installed": lambda: True, "find_gateway_pids": lambda *a, **k: [],

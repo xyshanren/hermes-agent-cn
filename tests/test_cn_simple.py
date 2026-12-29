@@ -11,6 +11,7 @@
 其他 hermes_cli/*.py (doctor/setup/config/banner/models) 尚未 CN-化 (0 zh 或 mojibake),
 跟 plan §0 "CN-化现状 1:1 配对" 一致, 留待后续 sprint 推进。
 """
+__test__ = False  # manual localization smoke script, not a pytest module
 
 import sys
 from pathlib import Path

@@ -1963,7 +1963,6 @@ def _usable_load_hit(path_key: str, cache_sig: Any, fail_closed: bool) -> Option
 def _load_config_impl(
     *, want_deepcopy: bool, config_path: Optional[Path] = None, backup: bool = True,
     allow_backup: Optional[bool] = None, fail_closed: bool = False,
-    ensure_home: bool = True,
 ) -> dict[str, Any]:
     explicit = config_path is not None
     write_backup = backup if allow_backup is None else allow_backup
@@ -1985,7 +1984,7 @@ def _load_config_impl(
         pass
 
     with _CONFIG_LOCK:
-        if not explicit and ensure_home:
+        if not explicit:
             ensure_hermes_home()
         target_path = config_path if explicit else get_config_path()
         path_key = f"{target_path}\0ignored" if ignored else str(target_path)
