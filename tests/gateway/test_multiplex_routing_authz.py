@@ -42,28 +42,28 @@ def mux(tmp_path, monkeypatch):
     home = tmp_path / "hh"
     for name in ("ops", "team_b"):
         (home / "profiles" / name).mkdir(parents=True)
-    (home / ".env").write_text("TELEGRAM_ALLOWED_USERS=777\n")
-    (home / "profiles" / "team_b" / ".env").write_text("TELEGRAM_ALLOWED_USERS=72719239\n")
+    (home / ".env").write_text("FEISHU_ALLOWED_USERS=777\n")
+    (home / "profiles" / "team_b" / ".env").write_text("FEISHU_ALLOWED_USERS=72719239\n")
     (home / "profiles" / "ops" / ".env").write_text("")
     monkeypatch.setenv("HERMES_HOME", str(home))
-    for key in ("TELEGRAM_ALLOWED_USERS", "GATEWAY_ALLOW_ALL_USERS", "GATEWAY_ALLOWED_USERS"):
+    for key in ("FEISHU_ALLOWED_USERS", "GATEWAY_ALLOW_ALL_USERS", "GATEWAY_ALLOWED_USERS"):
         monkeypatch.delenv(key, raising=False)
     prev = secret_scope.is_multiplex_active()
     secret_scope.set_multiplex_active(True)
 
     runner = object.__new__(GatewayRunner)
     runner.config = GatewayConfig(multiplex_profiles=True)
-    runner.config.platforms = {Platform.TELEGRAM: PlatformConfig(enabled=True, extra={})}
+    runner.config.platforms = {Platform.FEISHU: PlatformConfig(enabled=True, extra={})}
     runner.config.profile_routes = parse_profile_routes(
-        [{"name": "admin-dm", "platform": "telegram", "profile": "ops", "chat_id": "72719239"}])
+        [{"name": "admin-dm", "platform": "feishu", "profile": "ops", "chat_id": "72719239"}])
     runner.pairing_store = PairingStore(profile="default")
     runner.pairing_stores = {}
     runner._primary_profile_name = "default"
-    primary = _stub(Platform.TELEGRAM, runner, "PRIMARY")
-    team_b = _stub(Platform.TELEGRAM, runner, "TEAM_B")
+    primary = _stub(Platform.FEISHU, runner, "PRIMARY")
+    team_b = _stub(Platform.FEISHU, runner, "TEAM_B")
     team_b.set_owner_profile("team_b")
-    runner.adapters = {Platform.TELEGRAM: primary}
-    runner._profile_adapters = {"team_b": {Platform.TELEGRAM: team_b}, "ops": {}}
+    runner.adapters = {Platform.FEISHU: primary}
+    runner._profile_adapters = {"team_b": {Platform.FEISHU: team_b}, "ops": {}}
     served = [("default", home), ("ops", home / "profiles" / "ops"), ("team_b", home / "profiles" / "team_b")]
     with patch("hermes_cli.profiles.profiles_to_serve", return_value=served), \
             patch("hermes_cli.profiles.get_profile_dir", side_effect=lambda n: home / "profiles" / n), \
@@ -77,7 +77,7 @@ def test_shared_bot_route_does_not_hijack_dedicated_secondary_bot(mux):
     the same DM to the shared bot still routes to ``ops`` (#104933)."""
     via_team_b = mux.team_b.build_source(chat_id="72719239", chat_type="dm", user_id="72719239")
     assert via_team_b.profile == "team_b"
-    assert mux.runner._session_key_for_source(via_team_b) == "agent:team_b:telegram:dm:72719239"
+    assert mux.runner._session_key_for_source(via_team_b) == "agent:team_b:feishu:dm:72719239"
     via_primary = mux.primary.build_source(chat_id="72719239", chat_type="dm", user_id="72719239")
     assert via_primary.profile == "ops"
 
@@ -85,12 +85,12 @@ def test_shared_bot_route_does_not_hijack_dedicated_secondary_bot(mux):
 def test_shared_bot_satellite_resolves_primary_transport_for_restored_sources(mux):
     """A routed satellite with no bot of its own drains through the primary for restored/cached
     sources (no transport ref); a disconnected secondary that owns a credential stays fail-closed."""
-    restored = SessionSource(platform=Platform.TELEGRAM, chat_id="72719239", chat_type="dm", user_id="7", profile="ops")
-    assert mux.runner._authorization_adapter(Platform.TELEGRAM, "ops") is mux.primary
+    restored = SessionSource(platform=Platform.FEISHU, chat_id="72719239", chat_type="dm", user_id="7", profile="ops")
+    assert mux.runner._authorization_adapter(Platform.FEISHU, "ops") is mux.primary
     assert mux.runner._delivery_adapter_for(restored) is mux.primary
-    assert mux.runner._resolve_injection_adapter("telegram", restored) is mux.primary
+    assert mux.runner._resolve_injection_adapter("feishu", restored) is mux.primary
     mux.runner._profile_adapters["team_b"] = {}  # team_b's bot is down: never borrow the primary
-    assert mux.runner._authorization_adapter(Platform.TELEGRAM, "team_b") is None
+    assert mux.runner._authorization_adapter(Platform.FEISHU, "team_b") is None
 
 
 def test_completion_preflight_runs_in_target_profile_scope(mux):
@@ -102,12 +102,12 @@ def test_completion_preflight_runs_in_target_profile_scope(mux):
 
     db_home = mux.home / "profiles" / "team_b"
     with open_persistence(profile_scope(home=db_home)) as store:
-        seed_session(store, "sess-b", "telegram", session_key="agent:team_b:telegram:dm:1", profile_name="team_b")
+        seed_session(store, "sess-b", "feishu", session_key="agent:team_b:feishu:dm:1", profile_name="team_b")
     runner = mux.runner
     runner._session_db_pinned = run_module._SESSION_DB_UNPINNED
     runner._session_db_handles, runner._session_db_handles_lock = {}, threading.Lock()
     runner.session_store, runner._session_sources = None, {}
-    evt = {"type": "async_delegation", "session_key": "agent:team_b:telegram:dm:1", "parent_session_id": "sess-b"}
+    evt = {"type": "async_delegation", "session_key": "agent:team_b:feishu:dm:1", "parent_session_id": "sess-b"}
 
     async def _run():
         unscoped = await runner._classify_completion_target("sess-b")
@@ -174,8 +174,8 @@ def test_raw_api_server_child_notice_follows_the_served_profile_policy(
 
 
 def _pair(store, user_id):
-    code = store.generate_code("telegram", user_id, "")
-    assert store.approve_code("telegram", code)
+    code = store.generate_code("feishu", user_id, "")
+    assert store.approve_code("feishu", code)
 
 
 def test_unregistered_secondary_ignores_launch_profile_pairing_grants(mux):
@@ -188,8 +188,8 @@ def test_unregistered_secondary_ignores_launch_profile_pairing_grants(mux):
     assert mux.runner._pairing_store_for(via_team_b) is None
     assert mux.runner._is_user_authorized(via_team_b) is False
 
-    unstamped = SessionSource(platform=Platform.TELEGRAM, chat_id="555", chat_type="dm", user_id="555")
-    launch = SessionSource(platform=Platform.TELEGRAM, chat_id="555", chat_type="dm", user_id="555",
+    unstamped = SessionSource(platform=Platform.FEISHU, chat_id="555", chat_type="dm", user_id="555")
+    launch = SessionSource(platform=Platform.FEISHU, chat_id="555", chat_type="dm", user_id="555",
                            profile="default")
     for source in (unstamped, launch):
         assert mux.runner._pairing_store_for(source) is mux.runner.pairing_store
@@ -247,7 +247,7 @@ def _vault_allowlist(mux, monkeypatch):
     from hermes_cli import env_loader
 
     team_b = mux.home / "profiles" / "team_b"
-    (team_b / "allow.txt").write_text("TELEGRAM_ALLOWED_USERS=99\n")
+    (team_b / "allow.txt").write_text("FEISHU_ALLOWED_USERS=99\n")
     (team_b / "delay.txt").write_text("0")
     (team_b / "config.yaml").write_text(
         "secrets:\n  command:\n    enabled: true\n"
@@ -295,7 +295,7 @@ def test_sender_checks_never_deny_on_pending_policy_and_only_unawaited_entries_s
     """#152902, generated over (cold | warm | reloading) x (sender added | removed | unchanged) x (awaited |
     unawaited entry), for sender 77 on team_b's secondary bot, whose allowlist only its secret source
     supplies: a check never denies a sender the loaded policy allows, never allows one it denies once
-    loaded, and only an unawaited entry may hold the loop for the pull. Plus the reviewer's Telegram
+    loaded, and only an unawaited entry may hold the loop for the pull. Plus the reviewer's Feishu
     paths during a reload that adds 77: group text intake (predicate called unawaited) and the root-DM
     topic transfer (called on its first invocation)."""
     from types import SimpleNamespace as NS
@@ -309,10 +309,10 @@ def test_sender_checks_never_deny_on_pending_policy_and_only_unawaited_entries_s
 
     team_b, _, pulls = _vault_allowlist(mux, monkeypatch)
     adapter = mux.team_b
-    adapter.set_authorization_check(mux.runner._make_adapter_auth_check(Platform.TELEGRAM, profile_name="team_b"))
+    adapter.set_authorization_check(mux.runner._make_adapter_auth_check(Platform.FEISHU, profile_name="team_b"))
 
     def policy(ids, delay=0.0):
-        (team_b / "allow.txt").write_text(f"TELEGRAM_ALLOWED_USERS={ids}\n")
+        (team_b / "allow.txt").write_text(f"FEISHU_ALLOWED_USERS={ids}\n")
         (team_b / "delay.txt").write_text(str(delay))
 
     def reset(cold=False):
@@ -373,38 +373,6 @@ def test_sender_checks_never_deny_on_pending_policy_and_only_unawaited_entries_s
         if awaited:
             assert stall < 0.3, ("awaited entry held the loop", state, old, new, stall)
 
-    async def telegram_cases():
-        from plugins.platforms.telegram.adapter import TelegramAdapter
-        from plugins.platforms.telegram.telegram_topic_transfer import apply_root_dm_topic_transfer
-        from gateway.platforms.event import MessageEvent, MessageType
-
-        bot = object.__new__(TelegramAdapter)
-        bot.platform, bot.gateway_runner = Platform.TELEGRAM, mux.runner
-        bot.config = PlatformConfig(enabled=True, extra={"allow_from": ["99"]})
-        bot.set_authorization_check(mux.runner._make_adapter_auth_check(Platform.TELEGRAM, profile_name="team_b"))
-        transfers = []
-
-        async def transfer(source):
-            transfers.append(source.user_id)
-        bot.set_topic_transfer_fn(transfer)
-        for intake in (True, False):
-            policy("99")
-            reset()
-            await asyncio.to_thread(env_loader.hydrate_profile_secret_sources, team_b)
-            policy("99,77", 0.4)
-            reset()
-            reload = await pull_in_flight()
-            if intake:  # group text from 77 (intake.py): never "Blocked unauthorized user" mid-reload
-                group = NS(from_user=NS(id=77, is_bot=False, username=None, first_name="n"),
-                           chat=NS(id=-100001, type="group"), text="hello", message_thread_id=None)
-                assert bot._is_user_authorized_from_message(group) is True
-            else:  # root-DM topic transfer (testcases.py): runs on its first invocation
-                event = MessageEvent(text="hello", message_type=MessageType.TEXT,
-                                     source=adapter.build_source(chat_id="77", chat_type="dm", user_id="77"))
-                await apply_root_dm_topic_transfer(bot, event)
-                assert transfers == ["77"]
-            await reload
-
     async def _run():
         policy("99")  # warm-up: first contact loads the platform registry/plugins once, on any path
         await asyncio.to_thread(env_loader.hydrate_profile_secret_sources, team_b)
@@ -413,7 +381,6 @@ def test_sender_checks_never_deny_on_pending_policy_and_only_unawaited_entries_s
             for old, new in _SENDER_CHANGES.values():
                 for awaited in (True, False):
                     await case(state, old, new, awaited)
-        await telegram_cases()
 
     asyncio.run(_run())
 

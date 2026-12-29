@@ -22,7 +22,7 @@ def config_home(tmp_path, monkeypatch):
 
 
 def test_max_hops_and_reply_rule_from_config_yaml_drive_the_gateway_chain(config_home):
-    config_home({"max_hops": 2, "bot_replies_expect_reply": True})
+    config_home({"enabled": True, "max_hops": 2, "bot_replies_expect_reply": True})
     assert (load_settings().max_hops, load_settings().bot_replies_expect_reply) == (2, True)
 
     guard = BotLoopGuard()
@@ -39,7 +39,7 @@ def test_max_hops_from_config_yaml_caps_bot_mode_sends(config_home, monkeypatch)
     from agent import bot_chain
 
     monkeypatch.setattr(bot_chain, "_CHAINS", {})
-    config_home({"max_hops": 2, "bot_replies_expect_reply": False})
+    config_home({"enabled": True, "max_hops": 2, "bot_replies_expect_reply": False})
     agent = SimpleNamespace(session_id="s", _turn_author={"id": "bot:alpha", "name": "alpha", "is_bot": True})
     bot_chain.on_turn_start(agent, agent._turn_author, None, "hi")
 

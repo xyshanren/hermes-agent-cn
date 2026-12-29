@@ -26,20 +26,20 @@ async def multiplex_probe(runner, authority, primary, state, mode, peer):
 
     transport = state / 'profiles' / 'transport'
     transport.mkdir(parents=True, exist_ok=True)
-    (state / '.env').write_text('TELEGRAM_ALLOWED_USERS=runtime-only\nOPENAI_API_KEY=runtime-fixture-key\n')
-    (transport / '.env').write_text('TELEGRAM_ALLOWED_USERS=fixture-user\nOPENAI_API_KEY=transport-decoy-key\n')
+    (state / '.env').write_text('FEISHU_ALLOWED_USERS=runtime-only\nOPENAI_API_KEY=runtime-fixture-key\n')
+    (transport / '.env').write_text('FEISHU_ALLOWED_USERS=fixture-user\nOPENAI_API_KEY=transport-decoy-key\n')
     (transport / 'config.yaml').write_text((state / 'config.yaml').read_text())
     runner.config.multiplex_profiles = True
     runner.config._runtime_profile_homes = [('default', state), ('transport', transport)]
-    route = ProfileRoute(name='to-runtime', platform='telegram', profile='default', chat_id='mux-chat',
+    route = ProfileRoute(name='to-runtime', platform='feishu', profile='default', chat_id='mux-chat',
                          bot_profile='transport')
     runner.config.profile_routes = [route]
     set_multiplex_active(True)
     adapter = type(primary)()
     adapter.config.token = 'secondary-connector-fixture'
     adapter.gateway_runner = runner
-    runner._profile_adapters = {'transport': {Platform.TELEGRAM: adapter}}
-    runner._configure_profile_adapter(adapter, 'transport', Platform.TELEGRAM)
+    runner._profile_adapters = {'transport': {Platform.FEISHU: adapter}}
+    runner._configure_profile_adapter(adapter, 'transport', Platform.FEISHU)
     source = adapter.build_source(chat_id='mux-chat', chat_type='dm', user_id='fixture-user')
 
     def rows(sid):
@@ -54,12 +54,12 @@ async def multiplex_probe(runner, authority, primary, state, mode, peer):
             # Each mutation is fixture-owned; restoration precedes the positive control.
             mutations = {
                 'removed-adapter': lambda: setattr(runner, '_profile_adapters', {}),
-                'ambiguous-adapter': lambda: runner._profile_adapters.update(alias={Platform.TELEGRAM: adapter}),
+                'ambiguous-adapter': lambda: runner._profile_adapters.update(alias={Platform.FEISHU: adapter}),
                 'removed-home': lambda: setattr(runner.config, '_runtime_profile_homes', [('default', state)]),
                 'ambiguous-route': lambda: setattr(runner.config, 'profile_routes', [route, route]),
                 'removed-route': lambda: setattr(runner.config, 'profile_routes', []),
                 'changed-credential': lambda: setattr(adapter.config, 'token', 'new-connector'),
-                'revoked-sender': lambda: (transport / '.env').write_text('TELEGRAM_ALLOWED_USERS=revoked\n'),
+                'revoked-sender': lambda: (transport / '.env').write_text('FEISHU_ALLOWED_USERS=revoked\n'),
             }
             for case, mutate in mutations.items():
                 old_token = adapter.config.token
@@ -68,11 +68,11 @@ async def multiplex_probe(runner, authority, primary, state, mode, peer):
                 assert result[sid] != 'ready', (case, result)
                 assert rows(sid) == before, (case, rows(sid))
                 rejected[case] = result[sid]
-                runner._profile_adapters = {'transport': {Platform.TELEGRAM: adapter}}
+                runner._profile_adapters = {'transport': {Platform.FEISHU: adapter}}
                 runner.config._runtime_profile_homes = [('default', state), ('transport', transport)]
                 runner.config.profile_routes = [route]
                 adapter.config.token = old_token
-                (transport / '.env').write_text('TELEGRAM_ALLOWED_USERS=fixture-user\nOPENAI_API_KEY=transport-decoy-key\n')
+                (transport / '.env').write_text('FEISHU_ALLOWED_USERS=fixture-user\nOPENAI_API_KEY=transport-decoy-key\n')
         result = await authority.recover_native_sessions([(sid, source, adapter)])
         assert result[sid] == 'ready', result
         await authority.sessions[sid].task
@@ -105,7 +105,7 @@ async def multiplex_probe(runner, authority, primary, state, mode, peer):
     assert rows(entry.session_id) == committed
     if mode == 'multiplex':
         sessions_before = set(authority.sessions)
-        runner.config.profile_routes.append(ProfileRoute(name='unowned-runtime', platform='telegram',
+        runner.config.profile_routes.append(ProfileRoute(name='unowned-runtime', platform='feishu',
                                                          profile='transport', chat_id='unowned-runtime', bot_profile='transport'))
         unowned = adapter.build_source(chat_id='unowned-runtime', chat_type='dm', user_id='fixture-user')
         await adapter.handle_message(MessageEvent(text='NO_SECONDARY_DB_OWNER', source=unowned, message_id='unowned'))
@@ -123,7 +123,7 @@ async def multiplex_probe(runner, authority, primary, state, mode, peer):
             await async_wait_until(lambda: any(row['request_id'] == 'busy-2' for row in rows(entry.session_id)),
                                    timeout=10, what='the queued busy-2 FIFO row')
             assert not adapter._pending_messages, 'callback wrapper restored adapter-local queue'
-            (state / '.env').write_text('TELEGRAM_ALLOWED_USERS=runtime-only\nOPENAI_API_KEY=runtime-fresh-key\n')
+            (state / '.env').write_text('FEISHU_ALLOWED_USERS=runtime-only\nOPENAI_API_KEY=runtime-fresh-key\n')
         finally:
             peer.release.set()
             await task

@@ -19,7 +19,9 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 
 _PROBE = textwrap.dedent("""
-    import json, sys
+    import json, os, sys
+    from hermes_cli.env_loader import load_hermes_dotenv
+    load_hermes_dotenv(hermes_home=os.environ.get("HERMES_HOME"))
     from gateway.config import load_gateway_config
     from gateway.platform_registry import platform_registry
     config = load_gateway_config()
@@ -53,17 +55,19 @@ def test_unconfigured_profile_imports_no_platform_adapter(tmp_path):
     assert result["enabled"] == []
     assert result["adapters"] == [], f"unconfigured adapters imported at config load: {result['adapters']}"
     # Still registered (deferred): a later lookup by name imports it on demand.
-    assert {"discord", "telegram", "google_chat", "slack"} <= set(result["registered"])
+    assert {"feishu", "weixin", "qqbot", "dingtalk", "wecom", "onebot", "yuanbao", "a2a"} <= set(result["registered"])
 
 
 @pytest.mark.parametrize("case", ["env", "dotenv", "manifest_env"])
 def test_configured_platform_still_enabled_and_only_it_is_imported(tmp_path, case):
     kwargs, want, module = {
-        "env": ({"env": {"TELEGRAM_BOT_TOKEN": "123456:fake-token-abcdef"}}, "telegram", "telegram"),
-        "dotenv": ({"dotenv": "TELEGRAM_BOT_TOKEN=123456:fake-token-abcdef\n"}, "telegram", "telegram"),
-        # sms is enabled by TWILIO_* (its manifest requires_env), not an SMS_ prefix.
-        "manifest_env": ({"env": {"TWILIO_ACCOUNT_SID": "ACfake", "TWILIO_AUTH_TOKEN": "x",
-                                  "TWILIO_PHONE_NUMBER": "+15550000000"}}, "sms", "sms"),
+        "env": ({"env": {"FEISHU_APP_ID": "cli_fake", "FEISHU_APP_SECRET": "fake-secret"}},
+                "feishu", "feishu"),
+        "dotenv": ({"dotenv": "FEISHU_APP_ID=cli_fake\nFEISHU_APP_SECRET=fake-secret\n"},
+                   "feishu", "feishu"),
+        # qqbot is enabled by QQ_* (its manifest requires_env), not a QQBOT_ prefix.
+        "manifest_env": ({"env": {"QQ_APP_ID": "102030", "QQ_CLIENT_SECRET": "fake-secret"}},
+                         "qqbot", "qqbot"),
     }[case]
     result = _load(tmp_path, **kwargs)
     assert want in result["enabled"]

@@ -3085,8 +3085,8 @@ def _build_adapter(config):
 
 
 def _is_connected(config) -> bool:
-    # Best-effort: connected when config is present; real state lives on the
-    # live adapter (checked by the gateway runner).
-    return validate_config(config)
+    extra = getattr(config, "extra", {}) or {}
+    return validate_config(config) and (bool(extra) or bool(
+        os.environ.get("ONEBOT_ACCESS_TOKEN") or os.environ.get("ONEBOT_ALLOWED_USERS")))
 
 

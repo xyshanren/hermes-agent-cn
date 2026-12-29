@@ -31,12 +31,12 @@ def fleet(tmp_path, monkeypatch):
     for sub in ("profiles/coder", "profiles/ops"):
         (root / sub).mkdir(parents=True)
     (root / "config.yaml").write_text("model:\n  default: x\n", encoding="utf-8")
-    (root / ".env").write_text("TELEGRAM_BOT_TOKEN=111111:default-token\n", encoding="utf-8")
-    (root / "profiles/coder/.env").write_text("TELEGRAM_BOT_TOKEN=222222:coder-token\n", encoding="utf-8")
-    (root / "profiles/ops/.env").write_text("DISCORD_BOT_TOKEN=ops-discord-333333\n", encoding="utf-8")
+    (root / ".env").write_text("WEIXIN_TOKEN=111111:default-token\nWEIXIN_ACCOUNT_ID=acct-default\n", encoding="utf-8")
+    (root / "profiles/coder/.env").write_text("WEIXIN_TOKEN=222222:coder-token\nWEIXIN_ACCOUNT_ID=acct-coder\n", encoding="utf-8")
+    (root / "profiles/ops/.env").write_text("WEIXIN_TOKEN=ops-weixin-333333\nWEIXIN_ACCOUNT_ID=acct-ops\n", encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(root))
     monkeypatch.delenv("GATEWAY_MULTIPLEX_PROFILES", raising=False)
-    for name in ("TELEGRAM_BOT_TOKEN", "DISCORD_BOT_TOKEN", "API_SERVER_KEY", "WEBHOOK_ENABLED"):
+    for name in ("WEIXIN_TOKEN", "WEIXIN_ACCOUNT_ID", "FEISHU_APP_ID", "FEISHU_APP_SECRET", "API_SERVER_KEY", "WEBHOOK_ENABLED"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(hermes_constants, "_default_hermes_root_memo", None)
 
@@ -154,7 +154,7 @@ def test_dry_run_and_blocked_preflight_change_nothing(fleet, capsys):
     gm.cmd_migrate(SimpleNamespace(multiplex=True, dry_run=True, yes=True))  # returns; no exit
     assert "dry run" in capsys.readouterr().out
     # Blocked: coder reuses the default's Telegram token -> the gateway's own fingerprint says duplicate.
-    (fleet.root / "profiles/coder/.env").write_text("TELEGRAM_BOT_TOKEN=111111:default-token\n", encoding="utf-8")
+    (fleet.root / "profiles/coder/.env").write_text("WEIXIN_TOKEN=111111:default-token\nWEIXIN_ACCOUNT_ID=acct-default\n", encoding="utf-8")
     blocked = gm.build_migration_plan()
     assert blocked.blocked and "profile_routes" in blocked.blockers[0] and "'coder'" in blocked.blockers[0]
     with pytest.raises(SystemExit) as exc:
@@ -178,7 +178,7 @@ def test_parked_profile_remains_in_migration_inventory(fleet):
     assert inventory["coder"].services == [("systemd", False)]
 
     # Parking must not hide migration preflight conflicts either.
-    (home / ".env").write_text("TELEGRAM_BOT_TOKEN=111111:default-token\n", encoding="utf-8")
+    (home / ".env").write_text("WEIXIN_TOKEN=111111:default-token\nWEIXIN_ACCOUNT_ID=acct-default\n", encoding="utf-8")
     blocked = gm.build_migration_plan()
     assert any("'coder'" in reason and "credential" in reason for reason in blocked.blockers)
 
@@ -385,7 +385,7 @@ def test_malformed_manifest_is_refused_before_any_mutation(fleet, capsys):
 def test_secondary_port_binder_is_notice_with_ingress_and_blocker_without(fleet, monkeypatch):
     """The verdict follows the adapter's ``serves_profile_prefix`` declaration, not a hardcoded list."""
     (fleet.root / "profiles/ops/.env").write_text(
-        "DISCORD_BOT_TOKEN=ops-discord-333333\nAPI_SERVER_KEY=ops-api-key-abcdef\n", encoding="utf-8")
+        "WEIXIN_TOKEN=ops-weixin-333333\nWEIXIN_ACCOUNT_ID=acct-ops\nAPI_SERVER_KEY=ops-api-key-abcdef\n", encoding="utf-8")
     (fleet.root / "profiles/ops/config.yaml").write_text(
         "platforms:\n  api_server:\n    enabled: true\n    extra:\n      port: 9999\n", encoding="utf-8")
     plan = gm.build_migration_plan()
@@ -401,11 +401,11 @@ def test_a_plugin_only_the_secondary_installed_moves_onto_the_listener(fleet):
     """Both capabilities are read in the owning profile's plugin scope: a port-binding plugin platform
     that only ``ops`` has is a URL-change notice, not a blocker."""
     (fleet.root / ".env").write_text(
-        "TELEGRAM_BOT_TOKEN=111111:default-token\nAPI_SERVER_KEY=default-api-key-abcdef\n", encoding="utf-8")
+        "WEIXIN_TOKEN=111111:default-token\nWEIXIN_ACCOUNT_ID=acct-default\nAPI_SERVER_KEY=default-api-key-abcdef\n", encoding="utf-8")
     (fleet.root / "config.yaml").write_text(
         "model:\n  default: x\nplatforms:\n  api_server:\n    enabled: true\n", encoding="utf-8")
     ops = fleet.root / "profiles/ops"
-    (ops / ".env").write_text("DISCORD_BOT_TOKEN=ops-discord-333333\n", encoding="utf-8")
+    (ops / ".env").write_text("WEIXIN_TOKEN=ops-weixin-333333\nWEIXIN_ACCOUNT_ID=acct-ops\n", encoding="utf-8")
     (ops / "config.yaml").write_text(
         "plugins:\n  enabled: [seamcb]\nplatforms:\n  seamcb:\n    enabled: true\n", encoding="utf-8")
     plugin = ops / "plugins/seamcb"
@@ -432,20 +432,20 @@ def test_a_secondary_port_binder_needs_a_default_listener(fleet):
     default, folding a secondary whose own gateway serves it today is refused (it would be served
     nowhere); with the default's api_server on, it is the URL-change notice."""
     (fleet.root / "profiles/ops/.env").write_text(
-        "DISCORD_BOT_TOKEN=ops-discord-333333\nLINE_CHANNEL_ACCESS_TOKEN=t\nLINE_CHANNEL_SECRET=s\n",
+        "FEISHU_APP_ID=cli_ops\nFEISHU_APP_SECRET=ops-secret\nFEISHU_CONNECTION_MODE=webhook\n",
         encoding="utf-8")
     (fleet.root / "profiles/ops/config.yaml").write_text(
-        "platforms:\n  line:\n    enabled: true\n", encoding="utf-8")
+        "platforms:\n  feishu:\n    enabled: true\n    extra:\n      connection_mode: webhook\n", encoding="utf-8")
     plan = gm.build_migration_plan()
-    assert any("line" in b and "api_server" in b for b in plan.blockers), plan.blockers
+    assert any("feishu" in b and "api_server" in b for b in plan.blockers), plan.blockers
 
     (fleet.root / ".env").write_text(
-        "TELEGRAM_BOT_TOKEN=111111:default-token\nAPI_SERVER_KEY=default-api-key-abcdef\n", encoding="utf-8")
+        "WEIXIN_TOKEN=111111:default-token\nWEIXIN_ACCOUNT_ID=acct-default\nAPI_SERVER_KEY=default-api-key-abcdef\n", encoding="utf-8")
     (fleet.root / "config.yaml").write_text(
         "model:\n  default: x\nplatforms:\n  api_server:\n    enabled: true\n", encoding="utf-8")
     plan = gm.build_migration_plan()
-    assert not any("line" in b for b in plan.blockers), plan.blockers
-    assert any("line" in n and "/p/ops/" in n for n in plan.notices), plan.notices
+    assert not any("feishu" in b for b in plan.blockers), plan.blockers
+    assert any("feishu" in n and "/p/ops/" in n for n in plan.notices), plan.notices
 
 
 def test_serves_profile_prefix_is_read_from_adapter_classes():
@@ -456,10 +456,10 @@ def test_serves_profile_prefix_is_read_from_adapter_classes():
     assert gm.platform_serves_profile_prefix("webhook") is True
     # Every adapter that binds through shared_ingress.bind_listener is served at /p/<profile>/
     # for a secondary, so migrate must report it as a notice, never a blocker.
-    for platform in ("sms", "line", "teams", "bluebubbles", "whatsapp_cloud", "msgraph_webhook"):
+    for platform in ("feishu",):
         assert gm.platform_serves_profile_prefix(platform) is True, platform
     # An outbound-only adapter never declares it (and never needs to).
-    assert gm.platform_serves_profile_prefix("telegram") is False
+    assert gm.platform_serves_profile_prefix("weixin") is False
 
 
 def test_update_defers_multiplex_migration_until_secondary_restart_finishes(fleet, monkeypatch, capsys):
@@ -569,11 +569,11 @@ def test_update_hook_migrates_when_unblocked_and_only_warns_when_blocked(fleet, 
     (fleet.root / "config.yaml").write_text("model:\n  default: x\n", encoding="utf-8")
     fleet.services.update({"coder": ("systemd", False), "default": ("systemd", False)})
     fleet.pids.update({"coder": 4101}); fleet.ops.clear()
-    (fleet.root / "profiles/coder/.env").write_text("TELEGRAM_BOT_TOKEN=111111:default-token\n", encoding="utf-8")
+    (fleet.root / "profiles/coder/.env").write_text("WEIXIN_TOKEN=111111:default-token\nWEIXIN_ACCOUNT_ID=acct-default\n", encoding="utf-8")
     warning = gm.maybe_auto_migrate_after_update()
     out = capsys.readouterr().out
     assert warning and warning in out
-    assert "TELEGRAM_BOT_TOKEN" in warning and "default-token" not in warning
+    assert "WEIXIN_TOKEN" in warning and "default-token" not in warning
     assert gm.MIGRATE_COMMAND in out and "profile_routes" in out
     assert fleet.ops == [] and _config_flag(fleet.root) is None
 

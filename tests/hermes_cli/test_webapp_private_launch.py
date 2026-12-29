@@ -26,6 +26,9 @@ world = launcher_tests.world  # the launcher's recorded side effects, as those t
 
 @pytest.fixture
 def private(world):
+    # The suite host may itself be WSL; these tests stand in for macOS/BSD/POSIX hosts where a
+    # one-use file page is used. The WSL behaviour is its own parametrized case below.
+    world["monkeypatch"].setattr("hermes_constants.is_wsl", lambda: False)
     world["answers"]["webapp-launch"] = {"ok": True, "result": {"url": LINK, "private": True,
                                                                 "expires_in_seconds": 60}}
     return world

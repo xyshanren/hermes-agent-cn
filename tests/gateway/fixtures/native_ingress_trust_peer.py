@@ -23,7 +23,7 @@ async def probe(mode, peer):
 
     class Adapter(BasePlatformAdapter):
         def __init__(self):
-            super().__init__(PlatformConfig(enabled=True, token='owned-trust-fixture'), Platform.TELEGRAM)
+            super().__init__(PlatformConfig(enabled=True, token='owned-trust-fixture'), Platform.FEISHU)
             self.deliveries = []
 
         async def connect(self, *, is_reconnect=False):
@@ -50,7 +50,7 @@ async def probe(mode, peer):
     authority = await initialize_session_authority(runner, profile_id='default', instance_id='trust-' + mode)
     adapter = Adapter()
     adapter.gateway_runner = runner
-    runner.adapters[Platform.TELEGRAM] = adapter
+    runner.adapters[Platform.FEISHU] = adapter
     # Exercise the real callback which stamps the authorization home, not a synthetic runner call.
     runner._wire_adapter_handlers(adapter)
     if mode in {'multiplex', 'capture', 'recover', 'recover-again'}:
@@ -124,7 +124,7 @@ if __name__ == '__main__':
     threading.Thread(target=peer.serve_forever, daemon=True).start()
     base_url = f'http://127.0.0.1:{peer.server_port}/v1'
     os.environ.update(OPENAI_API_KEY='explicit-loopback-fixture', OPENAI_BASE_URL=base_url,
-                      TELEGRAM_ALLOWED_USERS='fixture-user')
+                      FEISHU_ALLOWED_USERS='fixture-user')
     Path(os.environ['HERMES_HOME'], 'config.yaml').write_text(
         f'model:\n  default: local-wire-stub\n  provider: custom\n  base_url: {base_url}\n'
         f'auxiliary:\n  title_generation:\n    enabled: false\nterminal:\n  cwd: {os.environ["HERMES_HOME"]}\n'
