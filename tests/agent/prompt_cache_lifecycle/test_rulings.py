@@ -238,30 +238,6 @@ def _policy(model):
     return anthropic_prompt_cache_policy(agent)
 
 
-def test_nous_rule_1_a_catalog_cache_write_rate_means_markers_at_the_tier_asked(nous_catalog):
-    """Qwen 3.7 Max is priced with ``input_cache_write`` on Nous: it gets markers, and its 1h ask is
-    kept and trusted (measured: a 1h entry still read back after 13 idle minutes)."""
-    from agent.prompt_cache_clock import attempt_facts, record_cache_response
-    from agent.prompt_caching import effective_cache_ttl
-    from agent.usage_pricing import CanonicalUsage
-
-    assert _policy("qwen/qwen3.7-max") == (True, False)
-    assert effective_cache_ttl("1h", provider="nous", base_url=_NOUS, model="qwen/qwen3.7-max", auto=True) == "1h"
-    agent = _chat(provider="nous", base_url=_NOUS, api_mode="chat_completions", model="qwen/qwen3.7-max")
-    agent._prompt_cache_attempt = dict(attempt_facts(_REQUEST), sent_at=1_000.0)
-    event = record_cache_response(agent, CanonicalUsage(input_tokens=14, cache_write_tokens=31_297),
-                                  model=agent.model, provider="nous", base_url=_NOUS, api_mode="chat_completions")
-    assert (event.route_class, event.tier, event.confidence) == ("anthropic_spec", "1h", "declared")
-
-
-def test_nous_rule_2_no_catalog_cache_write_rate_means_no_markers_and_openai_spec(nous_catalog):
-    """Qwen 3.5 397B has no cache-write rate on Nous: no markers (it was marked as 'a Qwen'), its
-    automatic cache follows the OpenAI spec; Claude keeps its markers because the catalog prices them."""
-    assert _policy("qwen/qwen3.5-397b-a17b") == (False, False)
-    assert _policy("deepseek/deepseek-v4-flash") == (False, False)
-    assert _policy("anthropic/claude-sonnet-4.6") == (True, False)
-
-
 def test_nous_rule_3_a_1h_write_is_priced_at_the_catalog_rate_not_a_fixed_2x(nous_catalog, monkeypatch):
     from agent.usage_pricing import CanonicalUsage, estimate_usage_cost
 

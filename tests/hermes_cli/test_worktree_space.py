@@ -4,10 +4,28 @@ import shutil
 import subprocess
 from collections import namedtuple
 
+import pytest
+
 from hermes_cli import worktree_space
 from hermes_constants import get_hermes_home
 
 _Usage = namedtuple("_Usage", "total used free")
+
+
+def _git_has_no_lazy_fetch() -> bool:
+    """``git ls-tree --no-lazy-fetch`` (2.44+) is how the gate sizes a partial clone without writing."""
+    try:
+        out = subprocess.run(["git", "--version"], capture_output=True, text=True, check=True).stdout
+        major, minor = (int(p) for p in out.split()[2].split(".")[:2])
+    except Exception:
+        return False
+    return (major, minor) >= (2, 44)
+
+
+_GIT_SIZES_CHECKOUT = pytest.mark.skipif(
+    not _git_has_no_lazy_fetch(),
+    reason="git < 2.44 has no --no-lazy-fetch: checkout sizing degrades to the floor alone",
+)
 
 
 def _repo(tmp_path):
@@ -27,6 +45,7 @@ def _margin(gb):
     (get_hermes_home() / "config.yaml").write_text(f"worktree_min_free_gb: {gb}\n", encoding="utf-8")
 
 
+@_GIT_SIZES_CHECKOUT
 def test_shortfall_boundary_off_switch_and_fail_open(tmp_path, monkeypatch):
     repo = _repo(tmp_path)
     floor = int(0.001 * 1024 ** 3)
@@ -63,6 +82,7 @@ def _objects(repo) -> int:
     return sum(int(line.split(":")[1]) for line in out.splitlines() if line.split(":")[0] in ("count", "in-pack"))
 
 
+@_GIT_SIZES_CHECKOUT
 def test_measuring_a_blobless_clone_fetches_nothing(tmp_path, monkeypatch):
     """Sizing reads blob sizes; in a partial clone a missing blob is fetched to say its size, which
     writes to the very disk the gate protects. Missing sizes are estimated instead."""
@@ -83,6 +103,7 @@ def test_measuring_a_blobless_clone_fetches_nothing(tmp_path, monkeypatch):
     assert short is not None and short.checkout_bytes > 0  # two blobs of unknown size still count
 
 
+@_GIT_SIZES_CHECKOUT
 def test_the_gate_sizes_the_branch_git_will_check_out_not_head(tmp_path, monkeypatch):
     """HEAD is 1.5 KB; the branch asked for carries 1 MB more. Sizing HEAD let it through."""
     import pytest

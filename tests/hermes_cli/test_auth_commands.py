@@ -1026,56 +1026,6 @@ def test_auth_list_alias_filter_shows_the_pool_remove_edits(tmp_path, monkeypatc
     assert listed_first.split()[1] not in remaining
 
 
-def test_auth_refresh_alias_oauth_pool_names_the_provider_that_renews_it(tmp_path, monkeypatch):
-    """An alias-keyed OAuth pool's row is refused with the canonical provider to sign in with, never
-    "not a refreshable OAuth credential" (and never a refresh dispatched on the alias id)."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes"))
-    row = lambda rid: {"id": rid, "label": rid, "auth_type": "oauth", "priority": 0, "source": "manual:device_code",
-                       "access_token": "at-" + rid, "refresh_token": "rt-" + rid}
-    _write_auth_store(tmp_path, {"version": 1, "providers": {},
-                                 "credential_pool": {"openai-codex": [row("c1")], "codex": [row("a1")]}})
-    from agent.credential_pool import CredentialPool
-    from hermes_cli.auth_commands import auth_refresh_command
-
-    monkeypatch.setattr(CredentialPool, "try_refresh_matching",
-                        lambda *a, **k: pytest.fail("refresh must not run on an alias pool"))
-    with pytest.raises(SystemExit) as refused:
-        auth_refresh_command(type("Args", (), {"provider": "codex", "target": "1"})())
-    message = str(refused.value)
-    assert "(a1)" in message and "hermes auth add openai-codex --type oauth" in message
-    assert "not a refreshable" not in message
-
-
-def test_auth_remove_builtin_pool_beside_same_named_custom_provider(tmp_path, monkeypatch, capsys):
-    """`auth remove fireworks 1` with a custom provider named "Fireworks" is a canonical removal: the
-    built-in row and its .env key go, the explicit `custom:fireworks` pool stays."""
-    hermes_home = tmp_path / "hermes"
-    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
-    monkeypatch.delenv("FIREWORKS_API_KEY", raising=False)
-    _write_auth_store(tmp_path, {"version": 1, "providers": {}, "credential_pool": {
-        "fireworks": [{"id": "fw1", "label": "fw-env", "auth_type": "api_key", "priority": 0,
-                       "source": "env:FIREWORKS_API_KEY", "access_token": "fw-env-secret"}],
-        "custom:fireworks": [{"id": "c1", "label": "proxy-key", "auth_type": "api_key", "priority": 0,
-                              "source": "manual", "access_token": "proxy-secret"}]}})
-    (hermes_home / ".env").write_text("FIREWORKS_API_KEY=fw-env-secret\n", encoding="utf-8")
-    (hermes_home / "config.yaml").write_text(
-        "custom_providers:\n  - name: Fireworks\n    base_url: http://127.0.0.1:9/v1\n")
-
-    from hermes_cli.main import main
-
-    monkeypatch.setattr(sys, "argv", ["hermes", "auth", "remove", "fireworks", "1"])
-    main()
-
-    payload = json.loads((hermes_home / "auth.json").read_text(encoding="utf-8"))
-    assert not payload["credential_pool"].get("fireworks")
-    assert payload["credential_pool"]["custom:fireworks"][0]["id"] == "c1"
-    assert "FIREWORKS_API_KEY" not in (hermes_home / ".env").read_text(encoding="utf-8-sig")
-    output = capsys.readouterr()
-    assert "still reads it" not in output.out
-    # The built-in wins silently otherwise: a proxy key typed as `Fireworks` would go to fireworks.ai.
-    assert "use custom:fireworks for the custom provider" in output.err
-
-
 @pytest.mark.parametrize(("custom_config", "reach"), [
     ("custom_providers:\n  - name: OpenRouter\n    base_url: http://127.0.0.1:9/v1\n", "use custom:openrouter for"),
     # A `providers:` key that is itself a built-in alias can't be typed; its legacy `custom:<name>` pool

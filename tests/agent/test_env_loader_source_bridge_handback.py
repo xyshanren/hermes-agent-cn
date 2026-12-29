@@ -13,7 +13,7 @@ from gateway.config_loader import load_yaml_layer
 from hermes_cli import env_loader
 from tests.agent.test_env_loader_reload_restore import _register_fake_source
 
-KEY = "TELEGRAM_ALLOWED_USERS"
+KEY = "DINGTALK_ALLOWED_USERS"
 MARKER = "HERMES_BRIDGED_" + KEY
 
 
@@ -36,7 +36,7 @@ def _isolated(tmp_path, monkeypatch):
 
 
 def _config(home, users, source=False):
-    text = "telegram:\n  allow_from: " + json.dumps(users) + "\n"
+    text = "dingtalk:\n  allowed_users: " + json.dumps(users) + "\n"
     if source:
         text += "secrets:\n  fakebulk:\n    enabled: true\n"
     (home / "config.yaml").write_text(text, encoding="utf-8")
@@ -63,6 +63,6 @@ def test_removed_source_returns_the_list_to_yaml(tmp_path, source_value, overrid
 
     runner = GatewayAuthorizationMixin()
     runner.config, runner.adapters, runner.pairing_store = GatewayConfig(), {}, None
-    removed = SessionSource(platform=Platform.TELEGRAM, user_id="222", chat_id="222", chat_type="dm")
+    removed = SessionSource(platform=Platform.DINGTALK, user_id="222", chat_id="222", chat_type="dm")
     assert os.environ[KEY] == "111"
     assert runner._is_user_authorized(removed) is False

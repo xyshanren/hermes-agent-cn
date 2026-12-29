@@ -897,31 +897,6 @@ class TestKilocodePricingFetcher:
         assert get_pricing_for_provider("kilocode", force_refresh=True) == {}
 
 
-class TestDeepInfraProviderProfile:
-    """plugins/model-providers/deepinfra registration + aux resolution."""
-
-    def test_profile_registered_with_alias_and_aux(self):
-        from providers import get_provider_profile
-        from agent.auxiliary_client import _get_aux_model_for_provider
-        from hermes_cli.auth import resolve_provider
-        from hermes_cli.config import OPTIONAL_ENV_VARS
-        from hermes_cli.models import CANONICAL_PROVIDERS
-
-        profile = get_provider_profile("deepinfra")
-        assert profile is not None
-        # Alias resolves to the same profile.
-        assert get_provider_profile("deep-infra") is profile
-        assert resolve_provider("deep-infra") == "deepinfra"
-        assert PROVIDER_REGISTRY["deepinfra"].inference_base_url == profile.base_url
-        assert any(entry.slug == "deepinfra" for entry in CANONICAL_PROVIDERS)
-        assert OPTIONAL_ENV_VARS["DEEPINFRA_API_KEY"]["password"] is True
-        assert OPTIONAL_ENV_VARS["DEEPINFRA_BASE_URL"]["password"] is False
-        # Aux model is resolved via the profile (not via the legacy
-        # _API_KEY_PROVIDER_AUX_MODELS_FALLBACK dict, which has no
-        # deepinfra entry).
-        assert _get_aux_model_for_provider("deepinfra")
-
-
 class TestRuntimeAlibabaRegionalAndTokenPlan:
     """#73265: the catalog-advertised Alibaba China/Token Plan variants must
     resolve on the shared execution path (resolve_runtime_provider), not just

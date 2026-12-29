@@ -150,7 +150,7 @@ def test_safe_worker_never_discovers_or_invokes_customizations(tmp_path, mode):
         import hermes_cli.config_backend as config_backend
         config_backend.config_cache_version = lambda *a: mark("config-backend")
         providers.get_provider_profile("no-such-provider")
-        bundled = providers.get_provider_profile("nvidia") is not None
+        bundled = providers.get_provider_profile("kimi-coding") is not None
         manager = plugins.get_plugin_manager()
         manager._hooks.setdefault("on_session_start", []).append(lambda **kw: mark("direct-hook"))
         manager._middleware.setdefault("probe", []).append(lambda **kw: mark("middleware"))
@@ -197,7 +197,7 @@ def test_registration_from_another_thread_during_bundled_import(tmp_path, mode):
         providers._import_plugin_dir = paused
         providers.list_providers()
         print(json.dumps({"cross": "cross-thread" in providers._REGISTRY,
-                          "bundled": providers.get_provider_profile("nvidia") is not None}))
+                          "bundled": providers.get_provider_profile("kimi-coding") is not None}))
     """, mode)
     assert result == {"cross": mode == "ordinary", "bundled": True}
 
@@ -371,7 +371,7 @@ def test_safe_worker_builds_bundled_provider_request_kwargs(tmp_path, mode):
                 config={"agent": {"environment_probe": False}})
         from run_agent import AIAgent
         out = {}
-        for provider, model, url in (("nvidia", "nvidia/nemotron-3-super-120b-a12b", "https://integrate.api.nvidia.com/v1"),
+        for provider, model, url in (("kimi-coding", "kimi-k2.5", "https://api.moonshot.ai/v1"),
                                      ("deepseek", "deepseek-v4-pro", "https://api.deepseek.com/v1")):
             agent = AIAgent(model=model, provider=provider, base_url=url, api_key="fixture",
                 enabled_toolsets=[], quiet_mode=True, skip_context_files=True, skip_memory=True,
@@ -381,4 +381,4 @@ def test_safe_worker_builds_bundled_provider_request_kwargs(tmp_path, mode):
             agent.close()
         print(json.dumps(out))
     """, mode)
-    assert result == {"nvidia": [16384, None], "deepseek": [None, {"thinking": {"type": "enabled"}}]}
+    assert result == {"kimi-coding": [32000, {"thinking": {"type": "enabled", "keep": "all"}}], "deepseek": [None, {"thinking": {"type": "enabled"}}]}

@@ -62,8 +62,8 @@ def homes(tmp_path, monkeypatch):
     for name in ("alpha", "beta"):
         _chats(profiles.create_profile(name, no_alias=True, no_skills=True) / "state.db", f"src-{name}", 3)
     beta = profiles.get_profile_dir("beta")
-    (beta / "config.yaml").write_text("platforms:\n  telegram:\n    enabled: true\n", encoding="utf-8")
-    (beta / ".env").write_text("TELEGRAM_BOT_TOKEN=1:abcdef\n", encoding="utf-8")
+    (beta / "config.yaml").write_text("platforms:\n  feishu:\n    enabled: true\n", encoding="utf-8")
+    (beta / ".env").write_text("FEISHU_APP_ID=cli_abcdef\nFEISHU_APP_SECRET=secret\n", encoding="utf-8")
     with cron_jobs.use_cron_store(beta):
         cron_jobs.create_job("hi", "every 1h", name="beta-job")
     use(target)
@@ -132,7 +132,7 @@ def test_agents_arrive_beside_the_machines_own_with_their_chats_and_undo_removes
     assert "enabled: false" in (new / "beta" / "config.yaml").read_text()
     jobs = json.loads((new / "beta" / "cron" / "jobs.json").read_text())
     assert [job["enabled"] for job in (jobs["jobs"] if isinstance(jobs, dict) else jobs)] == [False]
-    assert done["result"]["messaging_off"] == {"beta": ["Telegram"]}
+    assert done["result"]["messaging_off"] == {"beta": ["Feishu / Lark"]}
     assert all(p.read_bytes() == raw for p, raw in untouched.items())
 
     # A profile made again under a created name since is not the transfer's: Undo keeps it.
@@ -311,11 +311,11 @@ _BRIDGE_PLUGIN = """def register(ctx):
 #: or none: a default platform plugin only installed and enabled, never set up.
 _BOT_SETUPS = {
     "nothing": ("model:\n  default: m\n", "", None),
-    "telegram block": ("platforms:\n  telegram:\n    enabled: true\n", "TELEGRAM_BOT_TOKEN=1:abcdef\n", None),
-    "telegram token only": ("model:\n  default: m\n", "TELEGRAM_BOT_TOKEN=1:abcdef\n", None),
-    "discord shorthand": ("discord:\n  enabled: true\n", "DISCORD_BOT_TOKEN=abc.def.ghi\n", None),
-    "legacy gateway.json": ("model:\n  default: m\n", "TELEGRAM_BOT_TOKEN=1:abcdef\n",
-                            '{"platforms": {"telegram": {"enabled": true}}}'),
+    "feishu block": ("platforms:\n  feishu:\n    enabled: true\n", "FEISHU_APP_ID=cli_abcdef\nFEISHU_APP_SECRET=secret\n", None),
+    "feishu token only": ("model:\n  default: m\n", "FEISHU_APP_ID=cli_abcdef\nFEISHU_APP_SECRET=secret\n", None),
+    "dingtalk shorthand": ("dingtalk:\n  enabled: true\n", "DINGTALK_CLIENT_ID=dt-id\nDINGTALK_CLIENT_SECRET=dt-secret\n", None),
+    "legacy gateway.json": ("model:\n  default: m\n", "FEISHU_APP_ID=cli_abcdef\nFEISHU_APP_SECRET=secret\n",
+                            '{"platforms": {"feishu": {"enabled": true}}}'),
     "plugin via optional_env token": ("plugins:\n  enabled: [testbridge]\n", "TESTBRIDGE_TOKEN=secret\n", None),
     "plugin installed, not set up": ("plugins:\n  enabled: [testbridge]\n", "", None),
 }

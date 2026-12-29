@@ -1508,12 +1508,7 @@ gateway:
 #
 platform_toolsets:
   cli: [hermes-cli]
-  telegram: [hermes-telegram]
-  discord: [hermes-discord]
-  whatsapp: [hermes-whatsapp]
-  slack: [hermes-slack]
-  signal: [hermes-signal]
-  # Plugin platforms (teams, google_chat, ...) need no row: they default to hermes-<platform> once loaded.
+  # Messaging platforms are plugins: they need no row (they default to hermes-<platform> once loaded).
 
 # =============================================================================
 # Gateway Platform Settings

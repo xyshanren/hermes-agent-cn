@@ -9,12 +9,11 @@ import pytest
 
 # The rows cli-config.yaml.example seeded into every install (install.sh, install.ps1, the Docker hook,
 # `hermes doctor --fix`), plus Home Assistant's from before it left core. None of these platforms is set up.
+# Rows carried over from core-era installs: only toolsets that resolve without loading their plugin.
 _SEEDED_ROWS = {
     "cli": ["hermes-cli"],
-    "telegram": ["hermes-telegram"],
-    "homeassistant": ["hermes-homeassistant"],
-    "teams": ["hermes-teams"],
-    "google_chat": ["hermes-google_chat"],
+    "weixin": ["hermes-weixin"],
+    "qqbot": ["hermes-qqbot"],
 }
 
 
@@ -52,12 +51,12 @@ def test_invalid_plugin_platform_row_still_warns(caplog):
     from hermes_constants import get_hermes_home
     from tools.kanban_tools import _profile_has_kanban_toolset
 
-    _write_config(get_hermes_home(), {"cli": ["hermes-cli"], "teams": ["hermes-tems"]})
+    _write_config(get_hermes_home(), {"cli": ["hermes-cli"], "weixin": ["hermes-weixinx"]})
     with caplog.at_level(logging.WARNING, logger="hermes_cli.tools_config"):
         _profile_has_kanban_toolset()
 
     errors = _toolset_errors(caplog)
-    assert len(errors) == 1 and "'teams'" in errors[0] and "hermes-tems" in errors[0], errors
+    assert len(errors) == 1 and "'weixin'" in errors[0] and "hermes-weixinx" in errors[0], errors
 
 
 def test_seeded_config_rows_need_no_plugin():
@@ -81,9 +80,9 @@ def test_config_check_accepts_seeded_rows_of_uninstalled_plugin_platforms():
     config = {"platform_toolsets": _SEEDED_ROWS}
     assert validate_platform_toolsets(_SEEDED_ROWS, saved_toolset_resolver(config)) == []
 
-    typo = {"platform_toolsets": {"cli": ["hermes-cli"], "homeassistant": ["hermes-homeasistant"]}}
+    typo = {"platform_toolsets": {"cli": ["hermes-cli"], "weixin": ["hermes-weixinx"]}}
     warnings = validate_platform_toolsets(typo["platform_toolsets"], saved_toolset_resolver(typo))
-    assert any("unknown toolset 'hermes-homeasistant'" in w for w in warnings), warnings
+    assert any("unknown toolset 'hermes-weixinx'" in w for w in warnings), warnings
 
 
 def test_misspelt_platform_key_naming_its_own_bundle_still_warns(caplog):

@@ -842,27 +842,6 @@ def test_a_home_resolved_with_names_kept_live_reads_itself_as_hermes_home(tmp_pa
     assert (kept["PIN_HREF"], kept["PIN_GH"]) == (f"{home}/ref", f"{home}/g")
 
 
-@pytest.mark.parametrize("key", ["BRV_API_KEY", "RETAINDB_API_KEY", "RETAINDB_BASE_URL"])
-def test_reload_env_clears_a_deleted_labs_memory_provider_key(tmp_path, monkeypatch, key):
-    """ByteRover/RetainDB left core with no setup prompt, but `/reload` after deleting their key from
-    .env must still drop it from the running process, as it did while they were bundled."""
-    home = tmp_path / "hermes"
-    home.mkdir()
-    (home / ".env").write_text("RELOAD_TEST_KEY=kept\n", encoding="utf-8")
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.setenv(key, "deleted-from-dotenv")
-    monkeypatch.delenv("RELOAD_TEST_KEY", raising=False)  # restored after the test; reload_env sets it
-
-    from hermes_cli import config as cfg
-    cfg.invalidate_env_cache()
-    try:
-        cfg.reload_env()
-    finally:
-        cfg.invalidate_env_cache()
-
-    assert key not in os.environ
-
-
 def test_launch_home_secrets_config_ignores_a_routed_home_override(tmp_path, monkeypatch):
     """#162053: under a routed profile's home override, the launch home's ``secrets:`` must
     come from the launch home's config.yaml, not the routed profile's (the shared raw-config

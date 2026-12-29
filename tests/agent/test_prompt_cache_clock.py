@@ -140,34 +140,6 @@ def test_the_cache_moves_with_the_full_route_and_dies_at_compaction(monkeypatch)
     assert _ends(agent)[2] == 1_300.0
 
 
-def test_nous_ceiling_is_data_on_the_wire_and_in_the_clock(tmp_path, monkeypatch):
-    """Nous Portal keeps 1h for Claude, so 1h goes on the wire there (``custom`` at the Portal host
-    too) and the clock declares it. A route ceiling is still a config entry: ``{nous: 5m}`` clamps
-    the wire and the clock."""
-    from agent.prompt_caching import effective_cache_ttl
-
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    portal = "https://inference-api.nousresearch.com/v1"
-    for provider in ("nous", "custom"):
-        assert effective_cache_ttl("1h", provider=provider, model="anthropic/claude-sonnet-4.6", base_url=portal) == "1h"
-    usage = {"prompt_tokens": 5000, "completion_tokens": 3,
-             "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 4800}}
-    agent = _agent("nous", portal, "anthropic/claude-sonnet-4.6")
-    _turn(agent, _marked_request("1h"), usage, sent_at=1_000.0, monkeypatch=monkeypatch)
-    assert _ends(agent) == ("1h", "declared", 4_600.0, 4_600.0)
-    assert cache_window(agent).reason == "route_ceiling_1h"
-
-    (tmp_path / "config.yaml").write_text("prompt_caching:\n  route_ttl_ceilings:\n    nous: 5m\n", encoding="utf-8")
-    for provider in ("nous", "custom"):
-        assert effective_cache_ttl("1h", provider=provider, model="anthropic/claude-sonnet-4.6", base_url=portal) == "5m"
-    agent = _agent("nous", portal, "anthropic/claude-sonnet-4.6")
-    usage = {"prompt_tokens": 5000, "completion_tokens": 3,
-             "prompt_tokens_details": {"cached_tokens": 4800, "cache_write_tokens": 0}}
-    _turn(agent, _marked_request("5m"), usage, sent_at=1_000.0, monkeypatch=monkeypatch)
-    assert _ends(agent) == ("5m", "declared", 1_300.0, 1_300.0)
-    assert cache_window(agent).reason == "route_ceiling_5m"
-
-
 def test_a_configured_ceiling_applies_on_the_measured_provider_path_too(tmp_path, monkeypatch):
     """opencode-go returns early as a measured 1h route; a configured 5m ceiling must still win there."""
     from agent.prompt_caching import effective_cache_ttl

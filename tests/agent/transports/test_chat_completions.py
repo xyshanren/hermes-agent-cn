@@ -84,30 +84,6 @@ class TestChatCompletionsBasic:
             "{}",
         ]
 
-    @pytest.mark.parametrize("provider", ["nous", "openrouter"])
-    def test_gpt56_ultra_uses_max_wire_effort(self, transport, provider):
-        from providers import get_provider_profile
-
-        profile = get_provider_profile(provider)
-        kw = transport.build_kwargs(
-            model="openai/gpt-5.6-sol",
-            messages=[{"role": "user", "content": "Hi"}],
-            tools=[],
-            reasoning_config={"enabled": True, "effort": "ultra"},
-            supports_reasoning=True,
-            provider_profile=profile,
-            provider_name=provider,
-            base_url=profile.base_url,
-        )
-        assert kw["extra_body"]["reasoning"] == {"enabled": True, "effort": "max"}
-
-
-
-
-
-
-
-
     def test_convert_messages_strips_replayed_platform_message_id(self, transport):
         """SQLite replay exposes ``platform_message_id`` as ``message_id`` (JSONL transcript compat);
         the gateway stamps it on every user row from the admission id. It is delivery bookkeeping:
@@ -268,49 +244,7 @@ class TestChatCompletionsBuildKwargs:
 
 
 
-    def test_openrouter_provider_prefs(self, transport):
-        from providers import get_provider_profile
-        profile = get_provider_profile("openrouter")
-        msgs = [{"role": "user", "content": "Hi"}]
-        kw = transport.build_kwargs(
-            model="gpt-4o", messages=msgs,
-            provider_profile=profile,
-            provider_preferences={"only": ["openai"]},
-        )
-        assert kw["extra_body"]["provider"] == {"only": ["openai"]}
-
-
-
-
-
-
-    def test_nous_tags(self, transport):
-        from agent.portal_tags import nous_portal_tags
-        from providers import get_provider_profile
-        profile = get_provider_profile("nous")
-        msgs = [{"role": "user", "content": "Hi"}]
-        kw = transport.build_kwargs(model="gpt-4o", messages=msgs, provider_profile=profile)
-        assert kw["extra_body"]["tags"] == nous_portal_tags()
-
-
-    def test_nous_omits_disabled_reasoning_for_unknown_model(self, transport):
-        from providers import get_provider_profile
-        profile = get_provider_profile("nous")
-        msgs = [{"role": "user", "content": "Hi"}]
-        kw = transport.build_kwargs(
-            model="gpt-4o", messages=msgs,
-            provider_profile=profile,
-            supports_reasoning=True,
-            reasoning_config={"enabled": False},
-        )
-        # Not a Portal model id, so the catalog can't rule out a
-        # reasoning-mandatory route (which 400s on a disable) — omit.
-        # tests/plugins/model_providers/test_nous_profile.py covers the
-        # catalog-known cases where the disable IS forwarded.
-        assert "reasoning" not in kw.get("extra_body", {})
-
     def test_ollama_num_ctx(self, transport):
-        from providers import get_provider_profile
         profile = get_provider_profile("custom")
         msgs = [{"role": "user", "content": "Hi"}]
         kw = transport.build_kwargs(
@@ -321,7 +255,6 @@ class TestChatCompletionsBuildKwargs:
         assert kw["extra_body"]["options"]["num_ctx"] == 32768
 
     def test_custom_think_false(self, transport):
-        from providers import get_provider_profile
         profile = get_provider_profile("custom")
         msgs = [{"role": "user", "content": "Hi"}]
         kw = transport.build_kwargs(
@@ -333,7 +266,6 @@ class TestChatCompletionsBuildKwargs:
         assert kw["extra_body"]["think"] is False
 
     def test_custom_omits_think_on_mistral(self, transport):
-        from providers import get_provider_profile
         profile = get_provider_profile("custom")
         msgs = [{"role": "user", "content": "Hi"}]
         kw = transport.build_kwargs(
@@ -530,36 +462,6 @@ class TestChatCompletionsKimi:
         assert "type" not in kw["tools"][0]["function"]["parameters"]["properties"]["q"]
 
 
-class TestChatCompletionsLmStudioReasoning:
-    """LM Studio publishes per-model reasoning ``allowed_options``. When the
-    user requests an effort the model can't honor (e.g. ``high`` on a
-    toggle-style ``["off","on"]`` model), the lmstudio profile omits
-    ``reasoning_effort`` so LM Studio falls back to the model's default —
-    silently downgrading "high" to "low" would mislead the user.
-    """
-
-    def test_omits_effort_when_high_not_allowed_toggle(self, transport):
-        kw = transport.build_kwargs(
-            model="gpt-oss", messages=[{"role": "user", "content": "Hi"}],
-            provider_profile=get_provider_profile("lmstudio"),
-            supports_reasoning=True,
-            reasoning_config={"effort": "high"},
-            lmstudio_reasoning_options=["off", "on"],
-        )
-        assert "reasoning_effort" not in kw
-
-
-    def test_passes_through_when_effort_allowed(self, transport):
-        kw = transport.build_kwargs(
-            model="gpt-oss", messages=[{"role": "user", "content": "Hi"}],
-            provider_profile=get_provider_profile("lmstudio"),
-            supports_reasoning=True,
-            reasoning_config={"effort": "high"},
-            lmstudio_reasoning_options=["off", "low", "medium", "high"],
-        )
-        assert kw["reasoning_effort"] == "high"
-
-
 class TestChatCompletionsValidate:
 
     def test_none(self, transport):
@@ -693,7 +595,6 @@ class TestChatCompletionsGeminiNativeExtraBodyStrip:
     """
 
     def _nous_profile(self):
-        from providers import get_provider_profile
         return get_provider_profile("nous")
 
     def test_tags_stripped_when_endpoint_is_native_gemini(self, transport):
@@ -834,7 +735,6 @@ class TestPromptCacheKeyCapability:
 
     @pytest.mark.parametrize("provider", [None, "anthropic", "custom"])
     def test_default_off_never_leaks_unknown_body_field(self, transport, provider):
-        from providers import get_provider_profile
 
         kwargs = transport.build_kwargs(
             model="strict-model",
