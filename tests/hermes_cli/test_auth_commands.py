@@ -57,7 +57,7 @@ def _codex_pool_only_store(*, exhausted: bool = False) -> dict:
         "priority": 0,
         "source": "manual:device_code",
         "access_token": _jwt_with_email("codex@example.com"),
-        "refresh_token": "refresh-token",
+        "refresh_token": "rt-1",
         "base_url": "https://chatgpt.com/backend-api/codex",
         "last_refresh": "2026-06-15T10:00:00Z",
     }
@@ -103,7 +103,7 @@ def test_auth_add_api_key_persists_manual_entry(tmp_path, monkeypatch):
     class _Args:
         provider = "openrouter"
         auth_type = "api-key"
-        api_key = "sk-or-manual"
+        api_key = "manual"
         label = "personal"
 
     auth_add_command(_Args())
@@ -114,7 +114,7 @@ def test_auth_add_api_key_persists_manual_entry(tmp_path, monkeypatch):
     assert entry["label"] == "personal"
     assert entry["auth_type"] == "api_key"
     assert entry["source"] == "manual"
-    assert entry["access_token"] == "sk-or-manual"
+    assert entry["access_token"] == "manual"
 
 
 def test_auth_add_with_a_closed_stdin_exits_cleanly_and_saves_nothing(tmp_path, monkeypatch):
@@ -158,7 +158,7 @@ def test_auth_add_migrates_legacy_prefixed_key_for_configured_provider(
                         "auth_type": "api_key",
                         "priority": 0,
                         "source": "manual",
-                        "access_token": "gsk-legacy",
+                        "access_token": "legacy",
                     }
                 ]
             },
@@ -171,7 +171,7 @@ def test_auth_add_migrates_legacy_prefixed_key_for_configured_provider(
     class _Args:
         provider = "groq"
         auth_type = "api-key"
-        api_key = "gsk-new"
+        api_key = "new"
         label = "new"
 
     auth_add_command(_Args())
@@ -180,7 +180,7 @@ def test_auth_add_migrates_legacy_prefixed_key_for_configured_provider(
     assert "custom:groq" not in payload["credential_pool"]
     assert {
         entry["access_token"] for entry in payload["credential_pool"]["groq"]
-    } == {"gsk-legacy", "gsk-new"}
+    } == {"legacy", "new"}
 
 
 def test_auth_add_migrates_display_name_derived_legacy_pool_key(
@@ -202,7 +202,7 @@ def test_auth_add_migrates_display_name_derived_legacy_pool_key(
                         "auth_type": "api_key",
                         "priority": 0,
                         "source": "manual",
-                        "access_token": "gsk-legacy",
+                        "access_token": "legacy",
                     }
                 ]
             },
@@ -215,7 +215,7 @@ def test_auth_add_migrates_display_name_derived_legacy_pool_key(
     class _Args:
         provider = "groq-cloud"
         auth_type = "api-key"
-        api_key = "gsk-new"
+        api_key = "new"
         label = "new"
 
     with patch("hermes_cli.models.clear_provider_models_cache"):
@@ -226,7 +226,7 @@ def test_auth_add_migrates_display_name_derived_legacy_pool_key(
     assert {
         entry["access_token"]
         for entry in payload["credential_pool"]["groq-cloud"]
-    } == {"gsk-legacy", "gsk-new"}
+    } == {"legacy", "new"}
 
 
 def test_auth_add_non_registry_configured_provider_preserves_endpoint(
@@ -250,7 +250,7 @@ def test_auth_add_non_registry_configured_provider_preserves_endpoint(
             {
                 "provider": "private-groq",
                 "auth_type": "api-key",
-                "api_key": "private-key",
+                "api_key": "private",
                 "label": "private",
             },
         )()
@@ -402,7 +402,7 @@ def test_auth_add_explicit_custom_provider_keeps_prefixed_pool_key(
     class _Args:
         provider = "custom:groq"
         auth_type = "api-key"
-        api_key = "proxy-key"
+        api_key = "proxy"
         label = "proxy"
 
     auth_add_command(_Args())
@@ -457,7 +457,7 @@ def test_auth_add_nous_oauth_persists_pool_entry(tmp_path, monkeypatch):
             "scope": "inference:invoke",
             "token_type": "Bearer",
             "access_token": token,
-            "refresh_token": "refresh-token",
+            "refresh_token": "rt-2",
             "obtained_at": "2026-03-23T10:00:00+00:00",
             "expires_at": "2026-03-23T11:00:00+00:00",
             "expires_in": 3600,
@@ -511,7 +511,7 @@ def test_auth_add_nous_oauth_persists_pool_entry(tmp_path, monkeypatch):
     # raises "Hermes is not logged into Nous Portal" and the agent dies.
     singleton = payload["providers"]["nous"]
     assert singleton["access_token"] == token
-    assert singleton["refresh_token"] == "refresh-token"
+    assert singleton["refresh_token"] == "rt-2"
     assert singleton["agent_key"] == token
     assert singleton["portal_base_url"] == "https://portal.example.com"
     assert singleton["inference_base_url"] == "https://inference.example.com/v1"
@@ -534,7 +534,7 @@ def test_auth_add_nous_oauth_honors_custom_label(tmp_path, monkeypatch):
             "scope": "inference:invoke",
             "token_type": "Bearer",
             "access_token": token,
-            "refresh_token": "refresh-token",
+            "refresh_token": "rt-2",
             "obtained_at": "2026-03-23T10:00:00+00:00",
             "expires_at": "2026-03-23T11:00:00+00:00",
             "expires_in": 3600,
@@ -597,7 +597,7 @@ def test_auth_add_codex_oauth_keeps_distinct_pool_accounts(tmp_path, monkeypatch
             {
                 "tokens": {
                     "access_token": first_token,
-                    "refresh_token": "first-refresh-token",
+                    "refresh_token": "rt-3",
                 },
                 "base_url": "https://chatgpt.com/backend-api/codex",
                 "last_refresh": "2026-03-23T10:00:00Z",
@@ -605,7 +605,7 @@ def test_auth_add_codex_oauth_keeps_distinct_pool_accounts(tmp_path, monkeypatch
             {
                 "tokens": {
                     "access_token": second_token,
-                    "refresh_token": "second-refresh-token",
+                    "refresh_token": "rt-4",
                 },
                 "base_url": "https://chatgpt.com/backend-api/codex",
                 "last_refresh": "2026-03-23T10:05:00Z",
@@ -639,8 +639,8 @@ def test_auth_add_codex_oauth_keeps_distinct_pool_accounts(tmp_path, monkeypatch
     ]
     assert [entry.access_token for entry in entries] == [first_token, second_token]
     assert [entry.refresh_token for entry in entries] == [
-        "first-refresh-token",
-        "second-refresh-token",
+        "rt-3",
+        "rt-4",
     ]
 
     payload = json.loads((tmp_path / "hermes" / "auth.json").read_text())
@@ -736,7 +736,7 @@ def test_auth_add_xai_oauth_keeps_distinct_pool_accounts(tmp_path, monkeypatch):
             {
                 "tokens": {
                     "access_token": first_token,
-                    "refresh_token": "first-xai-refresh",
+                    "refresh_token": "rt-5",
                     "id_token": "",
                     "token_type": "Bearer",
                 },
@@ -749,7 +749,7 @@ def test_auth_add_xai_oauth_keeps_distinct_pool_accounts(tmp_path, monkeypatch):
             {
                 "tokens": {
                     "access_token": second_token,
-                    "refresh_token": "second-xai-refresh",
+                    "refresh_token": "rt-6",
                     "id_token": "",
                     "token_type": "Bearer",
                 },
@@ -797,8 +797,8 @@ def test_auth_add_xai_oauth_keeps_distinct_pool_accounts(tmp_path, monkeypatch):
     assert [entry.label for entry in entries] == ["xai-heavy", "xai-premium"]
     assert [entry.access_token for entry in entries] == [first_token, second_token]
     assert [entry.refresh_token for entry in entries] == [
-        "first-xai-refresh",
-        "second-xai-refresh",
+        "rt-5",
+        "rt-6",
     ]
 
     payload = json.loads((tmp_path / "hermes" / "auth.json").read_text())
@@ -830,7 +830,7 @@ def test_auth_remove_reindexes_priorities(tmp_path, monkeypatch):
                         "auth_type": "api_key",
                         "priority": 0,
                         "source": "manual",
-                        "access_token": "sk-ant-api-primary",
+                        "access_token": "tok1",
                     },
                     {
                         "id": "cred-2",
@@ -838,7 +838,7 @@ def test_auth_remove_reindexes_priorities(tmp_path, monkeypatch):
                         "auth_type": "api_key",
                         "priority": 1,
                         "source": "manual",
-                        "access_token": "sk-ant-api-secondary",
+                        "access_token": "tok2",
                     },
                 ]
             },
@@ -891,7 +891,7 @@ def test_auth_remove_digit_target_is_an_index_not_a_label(tmp_path, monkeypatch)
                         "auth_type": "api_key",
                         "priority": 0,
                         "source": "manual",
-                        "access_token": "sk-ant-api-numericlabel",
+                        "access_token": "tok3",
                     },
                     {
                         "id": "cred-2",
@@ -899,7 +899,7 @@ def test_auth_remove_digit_target_is_an_index_not_a_label(tmp_path, monkeypatch)
                         "auth_type": "api_key",
                         "priority": 1,
                         "source": "manual",
-                        "access_token": "sk-ant-api-realtwo",
+                        "access_token": "tok4",
                     },
                     {
                         "id": "cred-3",
@@ -907,7 +907,7 @@ def test_auth_remove_digit_target_is_an_index_not_a_label(tmp_path, monkeypatch)
                         "auth_type": "api_key",
                         "priority": 2,
                         "source": "manual",
-                        "access_token": "sk-ant-api-duplabel",
+                        "access_token": "tok5",
                     },
                     {
                         "id": "cred-4",
@@ -915,7 +915,7 @@ def test_auth_remove_digit_target_is_an_index_not_a_label(tmp_path, monkeypatch)
                         "auth_type": "api_key",
                         "priority": 3,
                         "source": "manual",
-                        "access_token": "sk-ant-api-outofrange",
+                        "access_token": "tok6",
                     },
                 ]
             },
@@ -1118,7 +1118,7 @@ def test_clear_provider_auth_removes_provider_pool_entries(tmp_path, monkeypatch
             "version": 1,
             "active_provider": "anthropic",
             "providers": {
-                "anthropic": {"access_token": "legacy-token"},
+                "anthropic": {"access_token": "legacy"},
             },
             "credential_pool": {
                 "anthropic": [
@@ -1128,7 +1128,7 @@ def test_clear_provider_auth_removes_provider_pool_entries(tmp_path, monkeypatch
                         "auth_type": "oauth",
                         "priority": 0,
                         "source": "manual:hermes_pkce",
-                        "access_token": "pool-token",
+                        "access_token": "pool",
                     }
                 ],
                 "openrouter": [
@@ -1138,7 +1138,7 @@ def test_clear_provider_auth_removes_provider_pool_entries(tmp_path, monkeypatch
                         "auth_type": "api_key",
                         "priority": 0,
                         "source": "manual",
-                        "access_token": "sk-or-test",
+                        "access_token": "other",
                     }
                 ],
             },
@@ -1298,9 +1298,9 @@ def test_auth_remove_env_seeded_dotenv_with_bom_no_shell_hint(tmp_path, monkeypa
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     # BOM prefix (utf-8-sig) + the target var as the FIRST line.
     (hermes_home / ".env").write_bytes(
-        b"\xef\xbb\xbfDEEPSEEK_API_KEY=sk-ds-only\n"
+        b"\xef\xbb\xbfDEEPSEEK_API_KEY=ds-val\n"
     )
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-ds-only")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "ds-val")
 
     _write_auth_store(
         tmp_path,
@@ -1313,7 +1313,7 @@ def test_auth_remove_env_seeded_dotenv_with_bom_no_shell_hint(tmp_path, monkeypa
                     "auth_type": "api_key",
                     "priority": 0,
                     "source": "env:DEEPSEEK_API_KEY",
-                    "access_token": "sk-ds-only",
+                    "access_token": "ds-val",
                 }]
             },
         },
@@ -1336,7 +1336,7 @@ def test_auth_add_openrouter_oauth_persists_pkce_key_without_touching_api_key_de
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     _write_auth_store(tmp_path, {"version": 1, "providers": {}})
-    monkeypatch.setattr("hermes_cli.auth._openrouter_pkce_login", lambda **kw: {"api_key": "sk-or-v1-from-pkce"})
+    monkeypatch.setattr("hermes_cli.auth._openrouter_pkce_login", lambda **kw: {"api_key": "pk1"})
 
     from hermes_cli.auth import resolve_provider
     from hermes_cli.auth_commands import auth_add_command
@@ -1352,7 +1352,7 @@ def test_auth_add_openrouter_oauth_persists_pkce_key_without_touching_api_key_de
     class _Plain:
         provider = "openrouter"
         auth_type = None  # no --type: must NOT fall into the OAuth flow
-        api_key = "sk-or-v1-pasted"
+        api_key = "pst1"
         label = "pasted"
 
     auth_add_command(_Oauth())
@@ -1363,9 +1363,9 @@ def test_auth_add_openrouter_oauth_persists_pkce_key_without_touching_api_key_de
     payload = json.loads((tmp_path / "hermes" / "auth.json").read_text())
     by_source = {e["source"]: e for e in payload["credential_pool"]["openrouter"]}
     assert by_source["manual:openrouter_pkce"]["auth_type"] == "api_key"
-    assert by_source["manual:openrouter_pkce"]["access_token"] == "sk-or-v1-from-pkce"
+    assert by_source["manual:openrouter_pkce"]["access_token"] == "pk1"
     assert by_source["manual:openrouter_pkce"]["base_url"] == "https://openrouter.ai/api/v1"
-    assert by_source["manual"]["access_token"] == "sk-or-v1-pasted"
+    assert by_source["manual"]["access_token"] == "pst1"
 
 
 def test_openrouter_loopback_callback_binds_nonce_path_and_rejects_forged_redirect(monkeypatch):
