@@ -81,42 +81,6 @@ def _make_runner(platform: Platform, config: GatewayConfig):
     return runner, adapter
 
 
-def test_whatsapp_lid_user_matches_phone_allowlist_via_modern_session_mapping(
-    monkeypatch, tmp_path,
-):
-    """Modern ``platforms/`` installs store bridge mappings under
-    ``platforms/whatsapp/session`` — the LID→phone resolution (and therefore
-    the allowlist match) must work there too, not just the legacy layout.
-    Regression guard for the silently-dropped-LID-sender bug (#36664)."""
-    _clear_auth_env(monkeypatch)
-    monkeypatch.setenv("WHATSAPP_ALLOWED_USERS", "15550000001")
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-
-    session_dir = tmp_path / "platforms" / "whatsapp" / "session"
-    session_dir.mkdir(parents=True)
-    (session_dir / "lid-mapping-15550000001.json").write_text(
-        '"900000000000001"', encoding="utf-8",
-    )
-    (session_dir / "lid-mapping-900000000000001_reverse.json").write_text(
-        '"15550000001"', encoding="utf-8",
-    )
-
-    runner, _adapter = _make_runner(
-        Platform.WHATSAPP,
-        GatewayConfig(platforms={Platform.WHATSAPP: PlatformConfig(enabled=True)}),
-    )
-
-    source = SessionSource(
-        platform=Platform.WHATSAPP,
-        user_id="900000000000001@lid",
-        chat_id="900000000000001@lid",
-        user_name="tester",
-        chat_type="dm",
-    )
-
-    assert runner._is_user_authorized(source) is True
-
-
 @pytest.mark.parametrize(
     "allowlist, expected",
     [
@@ -298,15 +262,15 @@ async def test_signal_with_allowlist_ignores_unauthorized_dm(monkeypatch):
     configured, spamming personal contacts with cryptic bot messages.
     """
     _clear_auth_env(monkeypatch)
-    monkeypatch.setenv("SIGNAL_ALLOWED_USERS", "+15550000001")  # allowlist set
+    monkeypatch.setenv("DINGTALK_ALLOWED_USERS", "ding-user-1")  # allowlist set
 
     config = GatewayConfig(
-        platforms={Platform.SIGNAL: PlatformConfig(enabled=True)},
+        platforms={Platform.DINGTALK: PlatformConfig(enabled=True)},
     )
-    runner, adapter = _make_runner(Platform.SIGNAL, config)
+    runner, adapter = _make_runner(Platform.DINGTALK, config)
 
     result = await runner._handle_message(
-        _make_event(Platform.SIGNAL, "+15559999999", "+15559999999")  # not in allowlist
+        _make_event(Platform.DINGTALK, "ding-user-2", "ding-user-2")  # not in allowlist
     )
 
     assert result is None
@@ -316,17 +280,17 @@ async def test_signal_with_allowlist_ignores_unauthorized_dm(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_telegram_with_allowlist_ignores_unauthorized_dm(monkeypatch):
-    """Same behavior for Telegram: allowlist ⟹ ignore unauthorized DMs."""
+    """Same behavior for Feishu: allowlist ⟹ ignore unauthorized DMs."""
     _clear_auth_env(monkeypatch)
-    monkeypatch.setenv("TELEGRAM_ALLOWED_USERS", "111111111")
+    monkeypatch.setenv("FEISHU_ALLOWED_USERS", "ou_111111111")
 
     config = GatewayConfig(
-        platforms={Platform.TELEGRAM: PlatformConfig(enabled=True)},
+        platforms={Platform.FEISHU: PlatformConfig(enabled=True)},
     )
-    runner, adapter = _make_runner(Platform.TELEGRAM, config)
+    runner, adapter = _make_runner(Platform.FEISHU, config)
 
     result = await runner._handle_message(
-        _make_event(Platform.TELEGRAM, "999999999", "999999999")
+        _make_event(Platform.FEISHU, "ou_999999999", "ou_999999999")
     )
 
     assert result is None

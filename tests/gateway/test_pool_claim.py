@@ -121,7 +121,6 @@ def test_a_claim_writes_the_owner_and_closes_the_route(client, slot, monkeypatch
     agent_pass = new_credential()
     monkeypatch.setenv("GATEWAY_STATUS_REPORT_URL", stamped_url(agent_pass))
     monkeypatch.setenv("HERMES_SCALE_TO_ZERO", "1")
-    monkeypatch.setenv("GATEWAY_RELAY_WAKE_URL", "https://alice.agents.example.com")
     runner = client.app.runner
     names = []
     monkeypatch.setattr(runner, "_spawn_supervised", lambda _, name: names.append(name))
@@ -129,12 +128,12 @@ def test_a_claim_writes_the_owner_and_closes_the_route(client, slot, monkeypatch
 
     response = client.post(ROUTE, headers=AUTH, json={
         "auth_json": {"active_provider": "nous", "providers": login}, "env": {"POOL_USER_KEY": "value"},
-        "config": {"webapp": {"public_url": APP_URL}, "gateway": {"relay_display_name": "Alice"}},
+        "config": {"webapp": {"public_url": APP_URL}},
         "soul": "claimed"})
 
     assert (response.status_code, response.json()) == (200, {"ok": True})
     unavailable_worker.assert_called_once()  # discovery failure cannot undo a committed claim
-    assert names.count("scale_to_zero_watcher") == names.count("status_report_watcher") == 1
+    assert names == ["status_report_watcher"]  # CN: no relay wake URL, so scale-to-zero cannot arm
     assert runner._status_reporter._target.credential == agent_pass
 
     assert not [path for path in slot.rglob("*") if path.is_file() and agent_pass.encode() in path.read_bytes()]
@@ -145,7 +144,6 @@ def test_a_claim_writes_the_owner_and_closes_the_route(client, slot, monkeypatch
     config = load_config()
     assert (config["max_concurrent_sessions"], config["webapp"]["public_url"]) == (4, APP_URL)
     assert (slot / "SOUL.md").read_text(encoding="utf-8") == "claimed"
-    assert relay.relay_display_name() == "Alice"
     assert client.post(ROUTE, headers=AUTH, json={}).status_code == 404  # single use
 
 
@@ -195,72 +193,6 @@ async def test_a_failed_claim_stops_and_cannot_restart_or_be_reused(
     with pytest.raises(SystemExit) as error:
         await start_gateway()
     assert error.value.code == GATEWAY_FATAL_CONFIG_EXIT_CODE
-
-
-def test_an_unclaimed_slot_waits_to_connect_sleep_and_report(slot, monkeypatch):
-    monkeypatch.setenv("GATEWAY_RELAY_URL", "wss://relay.example.com/relay")
-    monkeypatch.setenv("HERMES_SCALE_TO_ZERO", "1")
-    monkeypatch.setenv("GATEWAY_RELAY_WAKE_URL", "https://alice.agents.example.com")
-    monkeypatch.setenv("GATEWAY_STATUS_REPORT_URL", stamped_url(new_credential()))
-    monkeypatch.setattr(relay, "_resolve_relay_identity_token", lambda: pytest.fail("asked for a login"))
-    runner = GatewayRunner.__new__(GatewayRunner)
-    runner.config = GatewayConfig()
-    runner._failed_platforms = {}
-    names = []
-    monkeypatch.setattr(runner, "_spawn_supervised", lambda _, name, **kw: names.append(name))
-    monkeypatch.setattr(runner, "_spawn_reconnect_watcher", lambda: None)
-    monkeypatch.setattr(runner, "_scale_to_zero_active_messaging_platforms", list)
-    relay_config = PlatformConfig(enabled=True)
-    runner._start_spawn_background_watchers()
-    assert not relay.self_provision_relay() and not relay.relay_provision_pending()
-    assert not runner._primary_platform_wanted(Platform.RELAY, relay_config)
-    assert not {"scale_to_zero_watcher", "status_report_watcher"}.intersection(names)
-
-    claim_marker().touch()
-    runner._start_spawn_background_watchers()
-    assert relay.relay_provision_pending() and runner._primary_platform_wanted(Platform.RELAY, relay_config)
-    assert names.count("scale_to_zero_watcher") == names.count("status_report_watcher") == 1
-
-
-@pytest.mark.asyncio
-async def test_apply_claim_brings_the_running_gateway_in_line(slot, monkeypatch, unavailable_worker):
-    from plugins.cron_providers.chronos import ChronosCronScheduler
-
-    (slot / "auth.json").write_text(json.dumps({"version": 1, "active_provider": "nous", "providers": {
-        "nous": {"access_token": "access", "refresh_token": "refresh"}}}), encoding="utf-8")
-    (slot / "config.yaml").write_text(
-        "cron:\n  provider: chronos\n  chronos:\n    portal_url: https://portal.example.com\n"
-        f"    callback_url: https://alice.agents.example.com/api/cron/fire\nwebapp:\n  public_url: {APP_URL}\n",
-        encoding="utf-8")
-    # A setting the claim just persisted.
-    (slot / ".env").write_text("GATEWAY_RELAY_WAKE_URL=https://alice.agents.example.com\n", encoding="utf-8")
-    monkeypatch.setenv("GATEWAY_RELAY_WAKE_URL", "")
-    steps, tasks = [], []
-    monkeypatch.setattr(ChronosCronScheduler, "reconcile", lambda self: None)
-    monkeypatch.setattr(relay, "self_provision_relay", lambda: steps.append("provision"))
-    monkeypatch.setattr(relay, "register_relay_adapter", lambda: steps.append("register"))
-
-    async def reconcile(_profile, *, reason):
-        steps.append(reason)
-
-    ticker_stop = threading.Event()
-    ticker = threading.Thread(target=ticker_stop.wait, daemon=True)
-    ticker.start()
-    runner = SimpleNamespace(
-        config=GatewayConfig(), adapters={}, _start_owner_watchers=lambda: steps.append("watchers"),
-        _cron_provider=InProcessCronScheduler(), _cron_ticker_stop=ticker_stop, _cron_thread=ticker,
-        _retain_background_task=tasks.append,
-        _on_relay_provisioned=lambda: None, reconcile_profile_platforms=reconcile,
-        _start_relay_provision_retry=lambda: steps.append("retry"))
-
-    await apply_claim(runner)
-    await asyncio.gather(*tasks)
-
-    assert relay.relay_wake_url() == "https://alice.agents.example.com"
-    assert ticker_stop.is_set() and not ticker.is_alive()  # the built-in ticker is gone before the next starts
-    assert runner._cron_provider.name == "chronos" and not runner._cron_ticker_stop.is_set()
-    assert isinstance(runner._cron_thread, SupervisedTickerThread)  # the one housekeeping watches from now on
-    assert steps == ["watchers", "provision", "register", "pool-claim", "retry"]
 
 
 def test_housekeeping_restarts_the_scheduler_a_claim_swapped_in(monkeypatch):

@@ -15,7 +15,7 @@ from gateway.platforms.event import MessageEvent
 
 class Adapter(BasePlatformAdapter):
     def __init__(self):
-        super().__init__(PlatformConfig(enabled=True, token='owned-fixture'), Platform.TELEGRAM)
+        super().__init__(PlatformConfig(enabled=True, token='owned-fixture'), Platform.FEISHU)
         self.sent = []
 
     async def connect(self, *, is_reconnect=False):
@@ -44,14 +44,14 @@ async def _busy_owner(monkeypatch, turns):
     from gateway.run import GatewayRunner
     from gateway.session_authority import initialize_session_authority
 
-    monkeypatch.setenv('TELEGRAM_ALLOWED_USERS', 'fixture-user')
+    monkeypatch.setenv('FEISHU_ALLOWED_USERS', 'fixture-user')
 
     async def produce(authority, ref, row):
         return await turns[row['payload']['text']]()
     monkeypatch.setattr(finite, 'execute_finite_admission', produce)
     runner = GatewayRunner(GatewayConfig())
     adapter = Adapter()
-    runner.adapters = {Platform.TELEGRAM: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     authority = await initialize_session_authority(runner, profile_id='default', instance_id='busy-owner')
     runner._wire_adapter_handlers(adapter)
     source = adapter.build_source(chat_id='busy-chat', chat_type='dm', user_id='fixture-user')

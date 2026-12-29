@@ -27,7 +27,10 @@ async def _swap_cron_scheduler(runner: Any) -> None:
 
 async def _connect_relay(runner: Any) -> None:
     """Boot's relay steps (``run_startup``), which an unclaimed slot skipped for want of a login."""
-    from gateway.relay import register_relay_adapter, self_provision_relay, send_relay_policy
+    try:
+        from gateway.relay import register_relay_adapter, self_provision_relay, send_relay_policy
+    except ImportError:  # CN subtraction: the connector relay is not part of this build
+        return
 
     def _provision() -> None:
         self_provision_relay()

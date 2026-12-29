@@ -170,13 +170,13 @@ async def test_busy_stop_preserves_confirmation_registered_during_stop_await():
 
 @pytest.mark.asyncio
 async def test_fallback_stop_revokes_before_await_and_preserves_replacement(monkeypatch):
-    monkeypatch.setenv("SLACK_ALLOWED_USERS", "u1")
+    monkeypatch.setenv("FEISHU_ALLOWED_USERS", "u1")
     runner = GatewayRunner(
-        config=GatewayConfig(platforms={Platform.SLACK: PlatformConfig(enabled=True, token="x")})
+        config=GatewayConfig(platforms={Platform.FEISHU: PlatformConfig(enabled=True, token="x")})
     )
-    channel_key = "agent:main:slack:channel:C1"
+    channel_key = "agent:main:feishu:channel:C1"
     stop_source = SessionSource(
-        platform=Platform.SLACK, chat_id="C1", chat_type="thread",
+        platform=Platform.FEISHU, chat_id="C1", chat_type="thread",
         thread_id="1700.1", user_id="u1", user_name="u1",
     )
     event = MessageEvent(text="/stop", message_type=MessageType.TEXT, source=stop_source)
@@ -222,14 +222,14 @@ async def test_fallback_stop_revokes_before_await_and_preserves_replacement(monk
 
 @pytest.mark.asyncio
 async def test_resumed_stop_keeps_new_detached_prompt_and_unstopped_channel_prompt(monkeypatch):
-    monkeypatch.setenv("SLACK_ALLOWED_USERS", "u1")
-    runner = GatewayRunner(config=GatewayConfig(platforms={Platform.SLACK: PlatformConfig(enabled=True, token="x")}))
-    source = SessionSource(platform=Platform.SLACK, chat_type="thread", chat_id="C1", thread_id="1700.1", user_id="u1")
+    monkeypatch.setenv("FEISHU_ALLOWED_USERS", "u1")
+    runner = GatewayRunner(config=GatewayConfig(platforms={Platform.FEISHU: PlatformConfig(enabled=True, token="x")}))
+    source = SessionSource(platform=Platform.FEISHU, chat_type="thread", chat_id="C1", thread_id="1700.1", user_id="u1")
     event = MessageEvent(text="/stop", source=source)
     store = runner.async_session_store
     entry = await store.get_or_create_session(source)
     key = detached_key(entry.session_key, entry.session_id)
-    channel = "agent:main:slack:channel:C1"
+    channel = "agent:main:feishu:channel:C1"
     monkeypatch.setattr(runner, "session_authorities", None, raising=False)
     monkeypatch.setattr(runner, "session_authority", SimpleNamespace(logical_owner=lambda sid: sid), raising=False)
     runner._running_agents.update({key: object(), channel: object()})
@@ -257,14 +257,14 @@ async def test_resumed_stop_keeps_new_detached_prompt_and_unstopped_channel_prom
 async def test_resumed_stop_revokes_snapshotted_fallback_prompt_when_detached_finishes_mid_await(
     monkeypatch, replaced_mid_await: bool
 ):
-    monkeypatch.setenv("SLACK_ALLOWED_USERS", "u1")
-    runner = GatewayRunner(config=GatewayConfig(platforms={Platform.SLACK: PlatformConfig(enabled=True, token="x")}))
-    source = SessionSource(platform=Platform.SLACK, chat_type="thread", chat_id="C1", thread_id="1700.1", user_id="u1")
+    monkeypatch.setenv("FEISHU_ALLOWED_USERS", "u1")
+    runner = GatewayRunner(config=GatewayConfig(platforms={Platform.FEISHU: PlatformConfig(enabled=True, token="x")}))
+    source = SessionSource(platform=Platform.FEISHU, chat_type="thread", chat_id="C1", thread_id="1700.1", user_id="u1")
     event = MessageEvent(text="/stop", source=source)
     store = runner.async_session_store
     entry = await store.get_or_create_session(source)
     key = detached_key(entry.session_key, entry.session_id)
-    channel = "agent:main:slack:channel:C1"
+    channel = "agent:main:feishu:channel:C1"
     monkeypatch.setattr(runner, "session_authorities", None, raising=False)
     monkeypatch.setattr(runner, "session_authority", SimpleNamespace(logical_owner=lambda sid: sid), raising=False)
     runner._running_agents.update({key: object(), channel: object()})

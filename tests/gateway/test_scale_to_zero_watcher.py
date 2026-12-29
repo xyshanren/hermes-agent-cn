@@ -391,25 +391,6 @@ def _arm_runner(monkeypatch, platform_states, *, enabled=True, wake_url="https:/
     return r
 
 
-def test_arm_true_for_relay_only_with_disabled_placeholders(monkeypatch):
-    """The F25 regression test: relay ENABLED, every other platform present but
-    DISABLED (the real load_gateway_config() shape). Must arm — the disabled
-    placeholders must NOT count as live direct-socket platforms."""
-    from gateway.platforms.base import Platform
-
-    r = _arm_runner(
-        monkeypatch,
-        {
-            Platform.TELEGRAM: False,
-            Platform.DISCORD: False,
-            Platform.SLACK: False,
-            Platform.MATRIX: False,
-            Platform.RELAY: True,
-        },
-    )
-    assert r._scale_to_zero_should_arm() is True
-
-
 # ── the self-suspend step: fires only after a clean quiesce, in order ─────────
 #
 # The gateway owns the suspend (Fly Proxy autostop is inbound-only/job-blind and
@@ -481,37 +462,6 @@ async def test_self_suspend_noop_with_no_lever(monkeypatch):
 # False on EVERY hosted instance — silently disarming scale-to-zero. The gate
 # must only count messaging platforms (excluding LOCAL/API_SERVER/WEBHOOK,
 # mirroring _connect_platforms' messaging_platforms exclusion set).
-
-
-def test_arm_true_with_all_non_messaging_surfaces_enabled(monkeypatch):
-    from gateway.platforms.base import Platform
-
-    r = _arm_runner(
-        monkeypatch,
-        {
-            Platform.RELAY: True,
-            Platform.API_SERVER: True,
-            Platform.WEBHOOK: True,
-            Platform.LOCAL: True,
-        },
-    )
-    assert r._scale_to_zero_should_arm() is True
-
-
-def test_direct_platform_still_disarms_alongside_api_server(monkeypatch):
-    """The messaging-only filter must not over-broaden: a genuinely enabled
-    direct-socket platform still disarms even with api_server also enabled."""
-    from gateway.platforms.base import Platform
-
-    r = _arm_runner(
-        monkeypatch,
-        {
-            Platform.RELAY: True,
-            Platform.API_SERVER: True,
-            Platform.DISCORD: True,
-        },
-    )
-    assert r._scale_to_zero_should_arm() is False
 
 
 # ── supervised watchers must NOT count as live background work (staging bug) ──
@@ -667,56 +617,6 @@ def test_active_api_run_blocks_idle(monkeypatch):
 
 def test_idle_true_when_all_work_sources_quiet(monkeypatch):
     r = _work_count_runner(monkeypatch)
-    assert r._scale_to_zero_is_idle() is True
-
-
-@pytest.mark.asyncio
-async def test_relay_reply_blocks_idle_after_turn_slot_is_released(monkeypatch):
-    from gateway.config import Platform, PlatformConfig
-    from gateway.platforms.event import MessageEvent
-    from gateway.relay.adapter import RelayAdapter
-    from gateway.session import SessionSource
-    from tests.gateway.relay.stub_connector import StubConnector
-    from tests.gateway.relay.test_relay_adapter import make_desc
-
-    r = _work_count_runner(monkeypatch, agents=1)
-    descriptor = make_desc(platform="slack", markdown_dialect="mrkdwn")
-    transport = StubConnector(descriptor)
-    relay = RelayAdapter(PlatformConfig(), descriptor)
-    monkeypatch.setattr(relay, "_transport", transport)
-    r.adapters[Platform.RELAY] = relay
-    event = MessageEvent(text="hello", source=SessionSource(platform=Platform.SLACK, chat_id="dm1"))
-    slot_released, allow_response = asyncio.Event(), asyncio.Event()
-    send_started, allow_send = asyncio.Event(), asyncio.Event()
-    send_outbound = transport.send_outbound
-
-    async def handle_message(event):
-        r._running_agents.clear()
-        slot_released.set()
-        await allow_response.wait()
-        return "reply"
-
-    async def send(action, *, platform=None):
-        if action.get("op") == "send":
-            send_started.set()
-            await allow_send.wait()
-        return await send_outbound(action, platform=platform)
-
-    relay.set_message_handler(handle_message)
-    monkeypatch.setattr(transport, "send_outbound", send)
-    assert relay._start_session_processing(event, "session")
-    task = relay._session_tasks["session"]
-    try:
-        await asyncio.wait_for(slot_released.wait(), 5)
-        assert r._scale_to_zero_is_idle() is False
-        allow_response.set()
-        await asyncio.wait_for(send_started.wait(), 5)
-        assert r._scale_to_zero_is_idle() is False
-    finally:
-        allow_response.set()
-        allow_send.set()
-        await asyncio.wait_for(task, 5)
-    assert any(action.get("op") == "send" for action in transport.sent)
     assert r._scale_to_zero_is_idle() is True
 
 

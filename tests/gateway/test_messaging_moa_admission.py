@@ -22,10 +22,10 @@ from tests.waiting import async_wait_until
 async def test_moa_prompt_is_admitted_and_its_preset_runs_on_that_turn_only(monkeypatch, busy):
     from gateway.run import GatewayRunner
     from gateway.session_authority import initialize_session_authority
-    monkeypatch.setenv('TELEGRAM_ALLOWED_USERS', 'fixture-user')
+    monkeypatch.setenv('FEISHU_ALLOWED_USERS', 'fixture-user')
     runner = GatewayRunner(GatewayConfig())
     adapter = Adapter()
-    runner.adapters = {Platform.TELEGRAM: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     authority = await initialize_session_authority(runner, profile_id='default', instance_id='moa')
     runner._wire_adapter_handlers(adapter)
     source = adapter.build_source(chat_id='moa-chat', chat_type='dm', user_id='fixture-user')

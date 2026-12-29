@@ -358,34 +358,6 @@ class TestApprovalFlow:
             assert code != next_code
 
 
-    def test_whatsapp_legacy_raw_jid_approval_survives_alias_flip(self, tmp_path, monkeypatch):
-        mapping_dir = tmp_path / "whatsapp" / "session"
-        mapping_dir.mkdir(parents=True, exist_ok=True)
-        (mapping_dir / "lid-mapping-999999999999999.json").write_text(
-            json.dumps("15551234567@s.whatsapp.net"),
-            encoding="utf-8",
-        )
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-
-        approved_path = tmp_path / "whatsapp-approved.json"
-        approved_path.write_text(
-            json.dumps(
-                {
-                    "15551234567@s.whatsapp.net": {
-                        "user_name": "Legacy Alice",
-                        "approved_at": time.time(),
-                    }
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-
-        with patch("gateway.pairing.PAIRING_DIR", tmp_path):
-            store = PairingStore()
-            assert store.is_approved("whatsapp", "999999999999999@lid") is True
-
-
 # ---------------------------------------------------------------------------
 # Lockout after failed attempts
 # ---------------------------------------------------------------------------
@@ -623,16 +595,16 @@ class TestRevoke:
         with patch("gateway.pairing.PAIRING_DIR", tmp_path), \
                 patch("gateway.pairing._sync_allowlist_add"), patch("gateway.pairing._sync_allowlist_remove"):
             gateway = PairingStore()
-            gateway._approve_user("whatsapp", "15551234567")
-            stale_code = gateway.generate_code("whatsapp", "15551234567@s.whatsapp.net", "Alice")
+            gateway._approve_user("feishu", "ou_15551234567")
+            stale_code = gateway.generate_code("feishu", "ou_15551234567", "Alice")
             dashboard, cli = PairingStore(), PairingStore()
-            [request] = dashboard.list_pending("whatsapp")
+            [request] = dashboard.list_pending("feishu")
 
-            assert cli.revoke("whatsapp", "15551234567@s.whatsapp.net") is True
+            assert cli.revoke("feishu", "ou_15551234567") is True
             if approve_via == "code":
-                assert dashboard.approve_code("whatsapp", stale_code) is None
+                assert dashboard.approve_code("feishu", stale_code) is None
             else:
-                assert dashboard.approve_request("whatsapp", request["request_id"]) is None
+                assert dashboard.approve_request("feishu", request["request_id"]) is None
             assert gateway.is_approved("whatsapp", "15551234567") is False
 
 

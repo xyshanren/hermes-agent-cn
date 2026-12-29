@@ -92,11 +92,11 @@ async def recover_probe(runner, adapter, source, peer):
     follower_pending = any(r['request_id'] == 'unknown-follower' and r['status'] == 'queued'
                            for r in rows(authority, blocked_sid))
     # Current authorization, not yesterday's accepted boolean, must gate claim.
-    os.environ['TELEGRAM_ALLOWED_USERS'] = 'different-user'
+    os.environ['FEISHU_ALLOWED_USERS'] = 'different-user'
     denied = await authority.recover_native_sessions([binding])
     assert denied[safe_sid] == 'permission_denied', denied
     assert rows(authority, safe_sid) == initial
-    os.environ['TELEGRAM_ALLOWED_USERS'] = 'fixture-user'
+    os.environ['FEISHU_ALLOWED_USERS'] = 'fixture-user'
     ambiguous = await authority.recover_native_sessions([binding, binding])
     assert ambiguous[safe_sid] == 'admission_conflict', ambiguous
     assert rows(authority, safe_sid) == initial

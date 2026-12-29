@@ -17,7 +17,7 @@ from gateway.config import GatewayConfig, Platform, PlatformConfig
 from gateway.profile_routing import parse_profile_routes
 
 
-_PLATFORMS = (Platform.SLACK, Platform.TELEGRAM, Platform.DISCORD)
+_PLATFORMS = (Platform.FEISHU, Platform.WEIXIN, Platform.DINGTALK)
 
 
 class _Primary:
@@ -43,8 +43,7 @@ def satellite(tmp_path, monkeypatch):
     runner.config = GatewayConfig(multiplex_profiles=True)
     runner.config.platforms = {p: PlatformConfig(enabled=True, extra={}) for p in _PLATFORMS}
     runner.config.profile_routes = parse_profile_routes([
-        {"name": "sec-slack", "platform": "slack", "profile": "sec", "chat_id": "C0ROUTED1"},
-        {"name": "sec-tg", "platform": "telegram", "profile": "sec", "chat_id": "-100111"},
+        {"name": "sec-weixin", "platform": "weixin", "profile": "sec", "chat_id": "wxid_ROUTED1"},
     ])
     runner.config._runtime_profile_homes = [("default", home), ("sec", home / "profiles" / "sec")]
     runner._primary_profile_name = "default"
@@ -89,14 +88,14 @@ def _live_adapter_allows(platform, profile, chat_id, thread_id):
 
 
 def test_send_to_unrouted_chat_never_uses_the_primary_bot(satellite):
-    slack = satellite.primary[Platform.SLACK]
-    result = _tool({"action": "send", "target": "slack:C0UNROUTED", "message": "hi"})
-    assert slack.sent == []
+    weixin = satellite.primary[Platform.WEIXIN]
+    result = _tool({"action": "send", "target": "weixin:wxid_UNROUTED", "message": "hi"})
+    assert weixin.sent == []
     assert "error" in result and "profile_routes" in result["error"]
     # The routed chat still goes out through the shared bot: the feature survives the gate.
-    result = _tool({"action": "send", "target": "slack:C0ROUTED1", "message": "hi"})
+    result = _tool({"action": "send", "target": "weixin:wxid_ROUTED1", "message": "hi"})
     assert result.get("success") is True, result
-    assert slack.sent == [("C0ROUTED1", None)]
+    assert weixin.sent == [("wxid_ROUTED1", None)]
 
 
 def test_cron_standalone_fallback_cannot_reach_the_primary_bot(satellite):
@@ -106,9 +105,9 @@ def test_cron_standalone_fallback_cannot_reach_the_primary_bot(satellite):
     from cron.scheduler import _deliver_result
     from cron.scheduler_preflight import SharedRouteAdapters
 
-    slack = satellite.primary[Platform.SLACK]
+    weixin = satellite.primary[Platform.WEIXIN]
     routes = [r for r in satellite.runner.config.profile_routes if r.profile == "sec"]
-    shared = SharedRouteAdapters({Platform.SLACK: slack}, routes)
+    shared = SharedRouteAdapters({Platform.WEIXIN: weixin}, routes)
     loop = MagicMock()
     loop.is_running.return_value = True
 
@@ -117,12 +116,12 @@ def test_cron_standalone_fallback_cannot_reach_the_primary_bot(satellite):
         future.set_result(asyncio.run(coro))
         return future
 
-    job = {"id": "j147602", "name": "brief", "deliver": "slack:C0UNROUTED"}
+    job = {"id": "j147602", "name": "brief", "deliver": "weixin:wxid_UNROUTED"}
     with patch("gateway.config.load_gateway_config", return_value=_satellite_config()), \
             patch("cron.scheduler.load_config", return_value={"cron": {"wrap_response": False}}), \
             patch("asyncio.run_coroutine_threadsafe", side_effect=fake_run_coro):
         error = _deliver_result(job, "hello", adapters=shared, loop=loop)
-    assert slack.sent == []
+    assert weixin.sent == []
     assert error is not None and "profile_routes" in error
 
 
@@ -130,12 +129,12 @@ def test_cron_standalone_fallback_cannot_reach_the_primary_bot(satellite):
 # none is a target-exact ``SharedRouteAdapters`` route: guild-only, a thread under a routed channel,
 # a non-Telegram ``user_id`` route.
 _ORIGIN_ROUTED = {
-    "guild": ([{"name": "g", "platform": "discord", "guild_id": "900", "profile": "sec"}],
-              dict(platform="discord", chat_id="111", scope_id="900")),
-    "thread-under-channel": ([{"name": "c", "platform": "discord", "chat_id": "111", "profile": "sec"}],
-                             dict(platform="discord", chat_id="555", thread_id="555", parent_chat_id="111")),
-    "slack-user": ([{"name": "u", "platform": "slack", "user_id": "U1", "profile": "sec"}],
-                   dict(platform="slack", chat_id="D1", user_id="U1")),
+    "guild": ([{"name": "g", "platform": "dingtalk", "guild_id": "900", "profile": "sec"}],
+              dict(platform="dingtalk", chat_id="111", scope_id="900")),
+    "thread-under-channel": ([{"name": "c", "platform": "weixin", "chat_id": "111", "profile": "sec"}],
+                             dict(platform="weixin", chat_id="555", thread_id="555", parent_chat_id="111")),
+    "feishu-user": ([{"name": "u", "platform": "feishu", "user_id": "ou_1", "profile": "sec"}],
+                    dict(platform="feishu", chat_id="oc_1", user_id="ou_1")),
 }
 
 
@@ -153,10 +152,8 @@ def test_satellite_acts_in_its_inbound_routed_conversation_only(satellite, shape
     try:
         assert allowed(platform, "sec", origin["chat_id"], None) is True
         assert allowed(platform, "sec", "777", None) is False
-        if platform is Platform.DISCORD:  # thread ids are global there
-            assert allowed(platform, "sec", "111", "999") is False
         # The same ids on another platform are not this conversation, whatever routes exist there.
-        elsewhere = Platform.SLACK if platform is Platform.DISCORD else Platform.DISCORD
+        elsewhere = next(p for p in _PLATFORMS if p is not platform)
         satellite.runner.config.profile_routes = parse_profile_routes(
             routes + [{**r, "name": f"{r['name']}-x", "platform": elsewhere.value} for r in routes])
         assert allowed(elsewhere, "sec", origin["chat_id"], None) is False
@@ -175,12 +172,12 @@ def test_origin_topic_does_not_vouch_for_the_rest_of_its_chat(satellite):
     from gateway.session_context import clear_session_vars, set_session_vars
 
     satellite.runner.config.profile_routes = parse_profile_routes([
-        {"name": "t", "platform": "telegram", "chat_id": "-100222", "thread_id": "7", "profile": "sec"}])
+        {"name": "t", "platform": "feishu", "chat_id": "oc_222", "thread_id": "om_7", "profile": "sec"}])
     allowed = _live_adapter_allows
-    tokens = set_session_vars(profile="sec", platform="telegram", chat_id="-100222", thread_id="7")
+    tokens = set_session_vars(profile="sec", platform="feishu", chat_id="oc_222", thread_id="om_7")
     try:
-        assert allowed(Platform.TELEGRAM, "sec", "-100222", None) is False
-        assert allowed(Platform.TELEGRAM, "sec", "-100222", "7") is True
+        assert allowed(Platform.FEISHU, "sec", "oc_222", None) is False
+        assert allowed(Platform.FEISHU, "sec", "oc_222", "om_7") is True
     finally:
         clear_session_vars(tokens)
 
@@ -192,17 +189,17 @@ def test_shared_channel_origin_matches_on_the_turn_sender(satellite):
     from gateway.session_context import clear_session_vars, set_session_vars
 
     satellite.runner.config.profile_routes = parse_profile_routes([
-        {"name": "u", "platform": "slack", "user_id": "U1", "profile": "sec"}])
+        {"name": "u", "platform": "feishu", "user_id": "U1", "profile": "sec"}])
     allowed = _live_adapter_allows
-    tokens = set_session_vars(profile="sec", platform="slack", chat_id="C0SHARED", actor_id="U1")
+    tokens = set_session_vars(profile="sec", platform="feishu", chat_id="oc_SHARED", actor_id="U1")
     try:
-        assert allowed(Platform.SLACK, "sec", "C0SHARED", None) is True
+        assert allowed(Platform.FEISHU, "sec", "oc_SHARED", None) is True
     finally:
         clear_session_vars(tokens)
-    tokens = set_session_vars(profile="sec", platform="slack", chat_id="C0SHARED", actor_id="U1",
+    tokens = set_session_vars(profile="sec", platform="feishu", chat_id="oc_SHARED", actor_id="U1",
                               turn_event=SimpleNamespace(user_id=""))
     try:
-        assert allowed(Platform.SLACK, "sec", "C0SHARED", None) is False
+        assert allowed(Platform.FEISHU, "sec", "oc_SHARED", None) is False
     finally:
         clear_session_vars(tokens)
 
@@ -210,8 +207,8 @@ def test_shared_channel_origin_matches_on_the_turn_sender(satellite):
 # Platforms whose thread is a sub-conversation of a chat that keeps its own id: a thread-less target
 # is that chat's top level, not the origin thread (unlike Discord, where the thread's chat id IS it).
 _GROUP_PLUS_THREAD = {
-    "mattermost": ("chan1", "post7"),
-    "google_chat": ("spaces/AAA", "spaces/AAA/threads/T7"),
+    "feishu": ("oc_AAA", "om_AAA"),
+    "weixin": ("wx_AAA", "wx_AAA_thread7"),
 }
 
 
@@ -395,30 +392,6 @@ def test_cron_shared_view_is_built_from_one_route_read(tmp_path, monkeypatch):
     assert failed.get(Platform.TELEGRAM, {"chat_id": chat, "thread_id": own}) is None
 
 
-@pytest.mark.parametrize("in_turn", [True, False], ids=["in-turn", "no-origin"])
-def test_google_chat_space_top_level_refused_when_another_profile_owns_a_thread(satellite, in_turn):
-    """Outside cron, a thread-less Google Chat send replies under the space's last inbound thread
-    (``_resolve_thread_id``), which may be the thread pinned to ``other``: the gate cannot vouch for
-    it. An explicit thread of ``sec``'s still goes, and a space with no foreign thread is unaffected."""
-    from gateway.session_context import clear_session_vars, set_session_vars
-
-    space, pinned = "spaces/AAA", "spaces/AAA/threads/T2"
-    satellite.runner.config.profile_routes = parse_profile_routes([
-        {"name": "s", "platform": "google_chat", "chat_id": space, "profile": "sec"},
-        {"name": "b", "platform": "google_chat", "chat_id": "spaces/BBB", "profile": "sec"},
-        {"name": "t", "platform": "google_chat", "chat_id": space, "thread_id": pinned, "profile": "other"}])
-    allowed = satellite.runner._shared_bot_target_allowed
-    gchat = Platform("google_chat")
-    tokens = (set_session_vars(profile="sec", platform="google_chat", chat_id=space) if in_turn else None)
-    try:
-        assert allowed(gchat, "sec", space, None) is False
-        assert allowed(gchat, "sec", space, pinned) is False
-        assert allowed(gchat, "sec", "spaces/BBB", None) is True
-    finally:
-        if tokens is not None:
-            clear_session_vars(tokens)
-
-
 @pytest.mark.parametrize("platform_name,routes,chat", [
     # A Telegram DM's chat id is its sender's id: dispatch hands U's DM to the ``user_id`` route.
     ("telegram", [{"name": "dm", "platform": "telegram", "chat_id": "4242", "profile": "sec"},
@@ -440,17 +413,3 @@ def test_more_specific_route_of_another_profile_wins_without_an_origin(satellite
     assert satellite.runner._shared_bot_target_allowed(Platform(platform_name), "sec", chat, None) is False
 
 
-def test_google_chat_space_guard_ignores_own_threads_and_matches_thread_only_routes(satellite):
-    """The satellite's own thread routes don't close its space's top level; another profile's
-    ``thread_id``-only route (no ``chat_id``) does."""
-    gchat = Platform("google_chat")
-    allowed = satellite.runner._shared_bot_target_allowed
-    satellite.runner.config.profile_routes = parse_profile_routes([
-        {"name": "s", "platform": "google_chat", "chat_id": "spaces/AAA", "profile": "sec"},
-        {"name": "st", "platform": "google_chat", "chat_id": "spaces/AAA",
-         "thread_id": "spaces/AAA/threads/T1", "profile": "sec"}])
-    assert allowed(gchat, "sec", "spaces/AAA", None) is True
-    satellite.runner.config.profile_routes = parse_profile_routes([
-        {"name": "s", "platform": "google_chat", "chat_id": "spaces/AAA", "profile": "sec"},
-        {"name": "t", "platform": "google_chat", "thread_id": "spaces/AAA/threads/T2", "profile": "other"}])
-    assert allowed(gchat, "sec", "spaces/AAA", None) is False

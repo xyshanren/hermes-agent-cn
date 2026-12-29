@@ -39,7 +39,7 @@ class TestLoadGatewayConfigForRunner:
         (home / ".env").write_text("TELEGRAM_BOT_TOKEN=from-default-env\n", encoding="utf-8")
         (home / "config.yaml").write_text("gateway:\n  multiplex_profiles: false\n", encoding="utf-8")
         monkeypatch.setenv("HERMES_HOME", str(home))
-        monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+        monkeypatch.delenv("WEIXIN_TOKEN", raising=False)
 
         # Without multiplex, dotenv is still loaded into os.environ by the
         # normal env loader in real gateways; here we only assert the helper
@@ -65,7 +65,7 @@ class TestLoadGatewayConfigForRunner:
         home.mkdir()
         # Credentials belong in the profile .env; listener settings do not.
         (home / ".env").write_text(
-            "TELEGRAM_BOT_TOKEN=default-profile-token-123\n"
+            "WEIXIN_TOKEN=default-profile-token-123\nWEIXIN_ACCOUNT_ID=acct-default\n"
             "API_SERVER_KEY=profile-scoped-key-0123456789abcdef\n",
             encoding="utf-8",
         )
@@ -78,7 +78,7 @@ class TestLoadGatewayConfigForRunner:
         monkeypatch.setenv("API_SERVER_HOST", "0.0.0.0")
         monkeypatch.setenv("API_SERVER_PORT", "8642")
         monkeypatch.delenv("API_SERVER_KEY", raising=False)
-        monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+        monkeypatch.delenv("WEIXIN_TOKEN", raising=False)
         monkeypatch.setattr(run_mod, "get_hermes_home", lambda: home)
         monkeypatch.setattr(run_mod, "_hermes_home", home)
         # Model the real multiplexed gateway: run.py flips the runtime flag
@@ -88,10 +88,10 @@ class TestLoadGatewayConfigForRunner:
         cfg = run_mod.load_gateway_config_for_runner()
 
         assert cfg.multiplex_profiles is True
-        # Telegram token from the profile scope (.env)
-        tg = cfg.platforms.get(Platform.TELEGRAM)
-        assert tg is not None
-        assert tg.token == "default-profile-token-123"
+        # weixin token from the profile scope (.env)
+        wx = cfg.platforms.get(Platform.WEIXIN)
+        assert wx is not None
+        assert wx.token == "default-profile-token-123"
         # api_server present: key from the profile scope, listener settings
         # from the container environment via the global allowlist.
         api = cfg.platforms.get(Platform.API_SERVER)
@@ -173,41 +173,6 @@ class TestPlatformHasBotCredential:
 
 class TestPrimaryMessageRuntimeScope:
     @pytest.mark.asyncio
-    async def test_default_profile_prompt_gate_sees_its_scoped_token(
-        self, tmp_path, monkeypatch
-    ):
-        from agent import secret_scope
-        from gateway import run as run_mod
-        from gateway.run import GatewayRunner
-
-        home = tmp_path / "home"
-        home.mkdir()
-        (home / ".env").write_text(
-            "DISCORD_BOT_TOKEN=default-profile-token\n", encoding="utf-8"
-        )
-        (home / "config.yaml").write_text(
-            "platform_toolsets:\n  discord:\n    - discord\n", encoding="utf-8"
-        )
-        monkeypatch.setattr(run_mod, "get_hermes_home", lambda: home)
-        monkeypatch.setenv("DISCORD_BOT_TOKEN", "wrong-process-token")
-        secret_scope.set_multiplex_active(True)
-
-        runner = GatewayRunner.__new__(GatewayRunner)
-        runner.config = GatewayConfig(multiplex_profiles=True)
-
-        async def _handle_message(_event):
-            from gateway.session import _discord_tools_loaded
-
-            return _discord_tools_loaded()
-
-        runner._handle_message = _handle_message  # type: ignore[method-assign]
-        handler = runner._primary_message_handler()
-
-        assert await handler(SimpleNamespace(source=SimpleNamespace(profile=None))) is True
-        with pytest.raises(secret_scope.UnscopedSecretError):
-            secret_scope.get_secret("DISCORD_BOT_TOKEN")
-
-    @pytest.mark.asyncio
     async def test_primary_busy_path_authorizes_in_transport_scope(
         self, tmp_path, monkeypatch
     ):
@@ -227,13 +192,13 @@ class TestPrimaryMessageRuntimeScope:
         home = tmp_path / "home"
         home.mkdir()
         (home / ".env").write_text(
-            "SIGNAL_ALLOWED_USERS=+15550001111\n"
-            "SIGNAL_ALLOW_ALL_USERS=false\n",
+            "FEISHU_ALLOWED_USERS=ou_15550001111\n"
+            "FEISHU_ALLOW_ALL_USERS=false\n",
             encoding="utf-8",
         )
         sharik = tmp_path / "profiles" / "sharik"
         sharik.mkdir(parents=True)
-        (sharik / ".env").write_text("# no Signal allowlist here\n", encoding="utf-8")
+        (sharik / ".env").write_text("# no Feishu allowlist here\n", encoding="utf-8")
         (sharik / "config.yaml").write_text("{}\n", encoding="utf-8")
 
         monkeypatch.setattr(run_mod, "get_hermes_home", lambda: home)
@@ -242,11 +207,11 @@ class TestPrimaryMessageRuntimeScope:
         runner = GatewayRunner.__new__(GatewayRunner)
         runner.config = GatewayConfig(multiplex_profiles=True)
         runner._resolve_profile_home_for_source = lambda _source: sharik  # type: ignore[method-assign]
-        runner._session_key_for_source = lambda source: f"agent:{source.profile}:signal:dm:{source.chat_id}"  # type: ignore[method-assign]
+        runner._session_key_for_source = lambda source: f"agent:{source.profile}:feishu:dm:{source.chat_id}"  # type: ignore[method-assign]
         runner._is_user_authorized_for_source = GatewayRunner._is_user_authorized_for_source.__get__(runner)  # type: ignore[method-assign]
 
         async def _busy(event, session_key):
-            assert session_key == "agent:sharik:signal:dm:+15550001111"
+            assert session_key == "agent:sharik:feishu:dm:ou_15550001111"
             # This is what _handle_active_session_busy_message now calls.
             return runner._is_user_authorized_for_source(event.source)
 
@@ -254,10 +219,10 @@ class TestPrimaryMessageRuntimeScope:
         handler = runner._primary_busy_session_handler()
         event = SimpleNamespace(
             source=SessionSource(
-                platform=Platform.SIGNAL,
-                chat_id="+15550001111",
+                platform=Platform.FEISHU,
+                chat_id="ou_15550001111",
                 chat_type="dm",
-                user_id="+15550001111",
+                user_id="ou_15550001111",
                 user_name="Remi",
                 profile="sharik",
             )
@@ -265,4 +230,4 @@ class TestPrimaryMessageRuntimeScope:
 
         assert await handler(event, "stale-unrouted-key") is True
         with pytest.raises(secret_scope.UnscopedSecretError):
-            secret_scope.get_secret("SIGNAL_ALLOWED_USERS")
+            secret_scope.get_secret("FEISHU_ALLOWED_USERS")

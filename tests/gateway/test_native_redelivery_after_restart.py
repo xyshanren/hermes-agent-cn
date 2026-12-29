@@ -28,11 +28,11 @@ async def _gateway(tmp_path, monkeypatch):
     from gateway.session_ingress_context import register_transport_home
     from tests.gateway.test_command_bypass_active_session import _StubAdapter
     monkeypatch.setenv('HERMES_HOME', str(tmp_path))
-    monkeypatch.setenv('TELEGRAM_ALLOWED_USERS', '42')
+    monkeypatch.setenv('FEISHU_ALLOWED_USERS', '42')
     monkeypatch.setattr('gateway.run._hermes_home', tmp_path)
     monkeypatch.setattr('hermes_state.DEFAULT_DB_PATH', tmp_path / 'state.db')
     runner = GatewayRunner(GatewayConfig(multiplex_profiles=False, sessions_dir=tmp_path / 'sessions'))
-    adapter = _StubAdapter(PlatformConfig(enabled=True, token='fixture', typing_indicator=False), Platform.TELEGRAM)
+    adapter = _StubAdapter(PlatformConfig(enabled=True, token='fixture', typing_indicator=False), Platform.FEISHU)
     sent, calls = [], []
 
     async def send(chat_id, content, **kwargs):
@@ -46,7 +46,7 @@ async def _gateway(tmp_path, monkeypatch):
                 'last_prompt_tokens': 0}
     runner._run_agent = run_agent
     adapter.gateway_runner = runner
-    runner.adapters = {Platform.TELEGRAM: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     register_transport_home(runner, None, tmp_path)
     return runner, adapter, sent, calls
 

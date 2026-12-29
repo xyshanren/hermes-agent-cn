@@ -24,7 +24,7 @@ async def _restarted(tmp_path, monkeypatch):
     root, homes = _reserve_homes(tmp_path, monkeypatch, names=('beta',))
     monkeypatch.setattr('gateway.run._load_gateway_config', lambda: {'platform_toolsets': {'cli': []}})
     for name, home in homes:
-        (home / '.env').write_text(f'TELEGRAM_ALLOWED_USERS={name}-allowed,{name}-revoked\n')
+        (home / '.env').write_text(f'FEISHU_ALLOWED_USERS={name}-allowed,{name}-revoked\n')
     process_ownership.reserve([home for _, home in homes])
     runner = _runner(root, homes)
     adapters, saved = {}, {}
@@ -32,18 +32,18 @@ async def _restarted(tmp_path, monkeypatch):
         await initialize_gateway_runtime(runner)
         for name, home in homes:
             adapter = _StubAdapter(PlatformConfig(enabled=True, token=f'{name}-fixture', typing_indicator=False),
-                                   Platform.TELEGRAM)
+                                   Platform.FEISHU)
             async def send(chat_id, text, **kwargs):
                 return SendResult(success=True, message_id='fixture-reply')
             monkeypatch.setattr(adapter, 'send', send)
             adapter.gateway_runner = runner
             if name == 'default':
-                runner.adapters[Platform.TELEGRAM] = adapter
+                runner.adapters[Platform.FEISHU] = adapter
                 runner._wire_adapter_handlers(adapter)
                 register_transport_home(runner, None, home)
             else:
-                runner._profile_adapters = {name: {Platform.TELEGRAM: adapter}}
-                runner._configure_profile_adapter(adapter, name, Platform.TELEGRAM)
+                runner._profile_adapters = {name: {Platform.FEISHU: adapter}}
+                runner._configure_profile_adapter(adapter, name, Platform.FEISHU)
             adapters[name] = adapter
             authority = runner.session_authorities.for_home(home)
             authority._schedule = lambda ref: None  # die after durable admission, before claiming
@@ -61,13 +61,13 @@ async def _restarted(tmp_path, monkeypatch):
                             assert (await authority.admit_native(follower)).ref == receipt.ref
                 parent = saved[name]['allowed']
                 child = parent + '-compressed'
-                authority.persistence.lineage.publish_compression_child(parent, CompressionChild(child, 'telegram'),
+                authority.persistence.lineage.publish_compression_child(parent, CompressionChild(child, 'feishu'),
                     [NewMessage(role='user', content='summary')],
                     require_compression_lease=False)
                 route = authority.sessions[parent].route
                 assert runner.session_store.advance_compression_session(route, parent, child)
                 saved[name]['child'] = child
-            (home / '.env').write_text(f'TELEGRAM_ALLOWED_USERS={name}-allowed\n')
+            (home / '.env').write_text(f'FEISHU_ALLOWED_USERS={name}-allowed\n')
         old_epochs = {name: runner.session_authorities.for_home(home).epoch for name, home in homes}
         # Fresh owners and epochs over real durable admissions and the routing store, no live sessions.
         await initialize_gateway_runtime(runner)
@@ -159,12 +159,12 @@ async def test_two_profile_native_recovery_keeps_scope_routes_and_one_drain(tmp_
             denied = saved[name]['revoked']
             before = authority.persistence.admissions.list(session_id=denied, pending_only=False)
             if name == 'beta':
-                runner._profile_adapters[name].pop(Platform.TELEGRAM)
+                runner._profile_adapters[name].pop(Platform.FEISHU)
                 absent = await recover_profile_native_sessions(runner, authority)
                 assert absent[sid] == 'not_found'
                 assert authority.persistence.admissions.list(session_id=sid)[0].status == 'queued'
                 assert not executed or all(row[0].startswith('default-') for row in executed)
-                runner._profile_adapters[name][Platform.TELEGRAM] = adapters[name]
+                runner._profile_adapters[name][Platform.FEISHU] = adapters[name]
             # Deliberately enter the OTHER profile, not the target: the coordinator must bind it.
             other = runner.session_authorities.for_home(homes[1 if name == 'default' else 0][1])
             with owner_scope(other):

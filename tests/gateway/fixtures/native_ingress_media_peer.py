@@ -25,7 +25,7 @@ async def probe(mode, peer):
 
     class Adapter(BasePlatformAdapter):
         def __init__(self):
-            super().__init__(PlatformConfig(enabled=True, token='owned-fixture'), Platform.TELEGRAM)
+            super().__init__(PlatformConfig(enabled=True, token='owned-fixture'), Platform.FEISHU)
             self.deliveries = []
 
         async def connect(self, *, is_reconnect=False):
@@ -51,9 +51,9 @@ async def probe(mode, peer):
     runner = GatewayRunner()
     authority = await initialize_session_authority(runner, profile_id='default', instance_id='media-' + mode)
     adapter = Adapter()
-    runner.adapters[Platform.TELEGRAM] = adapter
+    runner.adapters[Platform.FEISHU] = adapter
     adapter.set_message_handler(runner._handle_message)
-    source = SessionSource(platform=Platform.TELEGRAM, chat_id='media-chat', thread_id='topic-7',
+    source = SessionSource(platform=Platform.FEISHU, chat_id='media-chat', thread_id='topic-7',
                            chat_type='dm', user_id='fixture-user')
 
     def rows(sid):
@@ -132,10 +132,10 @@ async def probe(mode, peer):
         sid = before['sid']
         initial = rows(sid)
         binding = (sid, source, adapter)
-        os.environ['TELEGRAM_ALLOWED_USERS'] = 'foreign'
+        os.environ['FEISHU_ALLOWED_USERS'] = 'foreign'
         assert (await authority.recover_native_sessions([binding]))[sid] == 'permission_denied'
         assert rows(sid) == initial
-        os.environ['TELEGRAM_ALLOWED_USERS'] = 'fixture-user'
+        os.environ['FEISHU_ALLOWED_USERS'] = 'fixture-user'
         retained = Path(before['retained'])
         original_bytes = retained.read_bytes()
         retained.write_bytes(b'CORRUPTED_RETAINED_BLOB')
@@ -172,7 +172,7 @@ async def probe(mode, peer):
                 assert text in wire, (text, wire)
             assert 'MUTATED_' not in wire
             delivery = next(d for d in adapter.deliveries if 'LOCAL_ACK' in d['content'])
-            assert delivery['chat_id'] == source.chat_id and delivery['reply_to'] == 'media-1', delivery
+            assert delivery['chat_id'] == source.chat_id and delivery['reply_to'] == 'quoted-1', delivery
             assert delivery['metadata']['thread_id'] == 'topic-7', delivery
         else:
             assert not peer.requests and not adapter.deliveries
@@ -277,7 +277,7 @@ if __name__ == '__main__':
     threading.Thread(target=peer.serve_forever, daemon=True).start()
     base_url = f'http://127.0.0.1:{peer.server_port}/v1'
     os.environ.update(OPENAI_API_KEY='explicit-loopback-fixture', OPENAI_BASE_URL=base_url,
-                      TELEGRAM_ALLOWED_USERS='fixture-user')
+                      FEISHU_ALLOWED_USERS='fixture-user')
     Path(os.environ['HERMES_HOME'], 'config.yaml').write_text(
         f'model:\n  default: local-wire-stub\n  provider: custom\n  base_url: {base_url}\n'
         f'auxiliary:\n  title_generation:\n    enabled: false\nterminal:\n  cwd: {os.environ["HERMES_HOME"]}\n')

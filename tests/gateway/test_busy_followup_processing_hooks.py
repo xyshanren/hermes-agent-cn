@@ -34,11 +34,11 @@ async def test_busy_followup_fires_processing_hooks_once(monkeypatch):
     from gateway.session_authority import initialize_session_authority
     from gateway.session_results import execution_result
 
-    monkeypatch.setenv('TELEGRAM_ALLOWED_USERS', 'fixture-user')
+    monkeypatch.setenv('FEISHU_ALLOWED_USERS', 'fixture-user')
     runner = GatewayRunner(GatewayConfig())
     adapter = HookAdapter()
     adapter.gateway_runner = runner
-    runner.adapters = {Platform.TELEGRAM: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     authority = await initialize_session_authority(runner, profile_id='default', instance_id='owner')
     runner._wire_adapter_handlers(adapter)
     source = adapter.build_source(chat_id='busy-chat', chat_type='dm', user_id='fixture-user')
@@ -71,10 +71,10 @@ async def _busy_hook_owner(monkeypatch, adapter):
     from gateway.session_authority import initialize_session_authority
     from gateway.session_results import execution_result
 
-    monkeypatch.setenv('TELEGRAM_ALLOWED_USERS', 'fixture-user')
+    monkeypatch.setenv('FEISHU_ALLOWED_USERS', 'fixture-user')
     runner = GatewayRunner(GatewayConfig())
     adapter.gateway_runner = runner
-    runner.adapters = {Platform.TELEGRAM: adapter}
+    runner.adapters = {Platform.FEISHU: adapter}
     authority = await initialize_session_authority(runner, profile_id='default', instance_id='owner')
     runner._wire_adapter_handlers(adapter)
     gate = asyncio.Event()

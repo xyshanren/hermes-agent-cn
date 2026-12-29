@@ -66,7 +66,7 @@ async def probe():
 
     class CaptureAdapter(BasePlatformAdapter):
         def __init__(self):
-            super().__init__(PlatformConfig(enabled=True, token="local-fixture"), Platform.TELEGRAM)
+            super().__init__(PlatformConfig(enabled=True, token="local-fixture"), Platform.FEISHU)
             self.sent = []
             self.deliveries = []
 
@@ -96,9 +96,9 @@ async def probe():
         from gateway.session_authority import initialize_session_authority
         await initialize_session_authority(runner, profile_id="default", instance_id="test-owner")
     adapter = CaptureAdapter()
-    runner.adapters[Platform.TELEGRAM] = adapter
+    runner.adapters[Platform.FEISHU] = adapter
     adapter.set_message_handler(runner._handle_message)
-    source = SessionSource(platform=Platform.TELEGRAM, chat_id="fixture-chat", chat_type="dm", user_id="fixture-user")
+    source = SessionSource(platform=Platform.FEISHU, chat_id="fixture-chat", chat_type="dm", user_id="fixture-user")
     if os.environ.get('AUTHORITY_PROBE_MODE') == 'recover':
         await recover_probe(runner, adapter, source, peer)
         return
@@ -204,7 +204,7 @@ async def probe():
                     assert not {'payload', 'native_text_v1', 'source', 'principal_id'} & visible.keys(), visible
                     receipt['queue_snapshot_text'] = visible['text']
                     queued_event.text = 'MUTATED_AFTER_ACK'
-                    queued_event.source = SessionSource(platform=Platform.TELEGRAM, chat_id='wrong-chat', user_id='foreign')
+                    queued_event.source = SessionSource(platform=Platform.FEISHU, chat_id='wrong-chat', user_id='foreign')
                 finally:
                     peer.release.set()
                     await queued_task
@@ -225,7 +225,7 @@ async def probe():
                 assert any('LOCAL_ACK_WS_SHARED' in text for text in adapter.sent), adapter.sent
                 before = len(rows)
                 rejected = MessageEvent(text='UNAUTHORIZED', message_id='denied', source=SessionSource(
-                    platform=Platform.TELEGRAM, chat_id='fixture-chat', chat_type='group', user_id='foreign'))
+                    platform=Platform.FEISHU, chat_id='fixture-chat', chat_type='group', user_id='foreign'))
                 await runner._handle_message(rejected)
                 assert len(runner.session_authority.persistence.admissions.list(
                            session_id=entry.session_id, pending_only=False)) == before
@@ -255,7 +255,7 @@ if __name__ == "__main__":
     threading.Thread(target=peer.serve_forever, daemon=True).start()
     base_url = f"http://127.0.0.1:{peer.server_port}/v1"
     os.environ.update(OPENAI_API_KEY="explicit-loopback-fixture", OPENAI_BASE_URL=base_url,
-                      TELEGRAM_ALLOWED_USERS="fixture-user")
+                      FEISHU_ALLOWED_USERS="fixture-user")
     Path(os.environ["HERMES_HOME"], "config.yaml").write_text(
         f"model:\n  default: local-wire-stub\n  provider: custom\n  base_url: {base_url}\n"
         f"auxiliary:\n  title_generation:\n    enabled: false\nterminal:\n  cwd: {os.environ['HERMES_HOME']}\n"
