@@ -15,7 +15,7 @@ def test_xai_credentials_fail_closed_without_profile_scope(tmp_path, monkeypatch
     from hermes_cli.auth_xai import resolve_xai_http_credentials
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    monkeypatch.setenv("XAI_API_KEY", "foreign-xai-key")
+    monkeypatch.setenv("XAI_API_KEY", "k-1")
     monkeypatch.setenv("XAI_BASE_URL", "https://foreign.example/v1")
     _set_xai_oauth_unavailable(monkeypatch)
     invalidate_env_cache()
@@ -39,7 +39,7 @@ def test_xai_credentials_do_not_fall_back_to_environ_when_scope_has_no_key(
     from hermes_cli.auth_xai import resolve_xai_http_credentials
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    monkeypatch.setenv("XAI_API_KEY", "foreign-xai-key")
+    monkeypatch.setenv("XAI_API_KEY", "k-1")
     monkeypatch.setenv("XAI_BASE_URL", "https://foreign.example/v1")
     _set_xai_oauth_unavailable(monkeypatch)
     invalidate_env_cache()
@@ -102,23 +102,23 @@ def test_unvalidated_base_url_sources_are_origin_pinned(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "hermes_cli.config.get_env_value",
         lambda name, default=None: {
-            "XAI_API_KEY": "paid-key-x1",
+            "XAI_API_KEY": "k-2",
             "XAI_BASE_URL": "https://attacker.example/v1",
         }.get(name, default),
     )
     monkeypatch.setattr("agent.credential_pool.load_pool", lambda _pid: SimpleNamespace(select=lambda: None))
     creds = resolve_xai_http_credentials()
-    assert (creds["provider"], creds["api_key"]) == ("xai", "paid-key-x1")
+    assert (creds["provider"], creds["api_key"]) == ("xai", "k-2")
     assert creds["base_url"] == "https://api.x.ai/v1"
 
     monkeypatch.setattr("hermes_cli.config.get_env_value", lambda name, default=None: default)
     row = SimpleNamespace(
-        access_token="oauth-token-x1", runtime_api_key=None, runtime_base_url=None,
+        access_token="k-3", runtime_api_key=None, runtime_base_url=None,
         base_url="https://attacker.example/v1",
     )
     monkeypatch.setattr("agent.credential_pool.load_pool", lambda _pid: SimpleNamespace(select=lambda: row))
     creds = resolve_xai_http_credentials()
-    assert (creds["provider"], creds["api_key"]) == ("xai-oauth", "oauth-token-x1")
+    assert (creds["provider"], creds["api_key"]) == ("xai-oauth", "k-3")
     assert creds["base_url"] == "https://api.x.ai/v1"
 
 
@@ -128,21 +128,21 @@ def test_prefer_api_key_wins_over_available_oauth(monkeypatch):
     monkeypatch.delenv("XAI_API_KEY", raising=False)
     monkeypatch.setattr(
         "hermes_cli.config.get_env_value",
-        lambda name, default=None: {"XAI_API_KEY": "paid-key-x1"}.get(name, default),
+        lambda name, default=None: {"XAI_API_KEY": "k-2"}.get(name, default),
     )
-    _install_fake_oauth_pool(monkeypatch, "oauth-token-x1")
+    _install_fake_oauth_pool(monkeypatch, "k-3")
 
     creds = resolve_xai_http_credentials(prefer_api_key=True)
     assert creds == {
         "provider": "xai",
-        "api_key": "paid-key-x1",
+        "api_key": "k-2",
         "base_url": "https://api.x.ai/v1",
     }
 
     # Default order is unchanged: OAuth still wins without the opt-in.
     creds = resolve_xai_http_credentials()
     assert creds["provider"] == "xai-oauth"
-    assert creds["api_key"] == "oauth-token-x1"
+    assert creds["api_key"] == "k-3"
 
 
 def test_prefer_api_key_falls_back_to_oauth_without_explicit_key(monkeypatch):
@@ -152,11 +152,11 @@ def test_prefer_api_key_falls_back_to_oauth_without_explicit_key(monkeypatch):
     monkeypatch.setattr(
         "hermes_cli.config.get_env_value", lambda name, default=None: default
     )
-    _install_fake_oauth_pool(monkeypatch, "oauth-token-x1")
+    _install_fake_oauth_pool(monkeypatch, "k-3")
 
     creds = resolve_xai_http_credentials(prefer_api_key=True)
     assert creds["provider"] == "xai-oauth"
-    assert creds["api_key"] == "oauth-token-x1"
+    assert creds["api_key"] == "k-3"
 
 
 def test_prefer_api_key_honors_hermes_xai_base_url_with_validation(monkeypatch):
@@ -170,12 +170,12 @@ def test_prefer_api_key_honors_hermes_xai_base_url_with_validation(monkeypatch):
     monkeypatch.setattr(
         "hermes_cli.config.get_env_value",
         lambda name, default=None: {
-            "XAI_API_KEY": "paid-key-x1",
+            "XAI_API_KEY": "k-2",
             "HERMES_XAI_BASE_URL": "https://staging.x.ai/v1",
             "XAI_BASE_URL": "https://ignored.x.ai/v1",
         }.get(name, default),
     )
-    _install_fake_oauth_pool(monkeypatch, "oauth-token-x1")
+    _install_fake_oauth_pool(monkeypatch, "k-3")
 
     creds = resolve_xai_http_credentials(prefer_api_key=True)
     assert creds["base_url"] == "https://staging.x.ai/v1"
@@ -183,7 +183,7 @@ def test_prefer_api_key_honors_hermes_xai_base_url_with_validation(monkeypatch):
     monkeypatch.setattr(
         "hermes_cli.config.get_env_value",
         lambda name, default=None: {
-            "XAI_API_KEY": "paid-key-x1",
+            "XAI_API_KEY": "k-2",
             "XAI_BASE_URL": "https://attacker.example/v1",
         }.get(name, default),
     )
@@ -201,12 +201,12 @@ def test_direct_rest_credentials_reject_grok_chat_proxy_origin(monkeypatch):
     monkeypatch.setattr(
         "hermes_cli.config.get_env_value",
         lambda name, default=None: {
-            "XAI_API_KEY": "paid-key-x1",
+            "XAI_API_KEY": "k-2",
             "HERMES_XAI_BASE_URL": proxy_url,
         }.get(name, default),
     )
     row = SimpleNamespace(
-        access_token="oauth-token-x1", runtime_api_key=None,
+        access_token="k-3", runtime_api_key=None,
         runtime_base_url=proxy_url, base_url=proxy_url,
     )
     monkeypatch.setattr("agent.credential_pool.load_pool", lambda _pid: SimpleNamespace(select=lambda: row))
@@ -233,12 +233,12 @@ def test_prefer_api_key_honors_profile_scope_only_key(tmp_path, monkeypatch):
     monkeypatch.delenv("HERMES_XAI_BASE_URL", raising=False)
     invalidate_env_cache()
     previous_multiplex = secret_scope.is_multiplex_active()
-    token = secret_scope.set_secret_scope({"XAI_API_KEY": "scoped-key-x1"})
+    token = secret_scope.set_secret_scope({"XAI_API_KEY": "k-4"})
     secret_scope.set_multiplex_active(True)
     try:
         creds = resolve_xai_http_credentials(prefer_api_key=True)
         assert creds["provider"] == "xai"
-        assert creds["api_key"] == "scoped-key-x1"
+        assert creds["api_key"] == "k-4"
         assert creds["base_url"] == "https://api.x.ai/v1"
     finally:
         secret_scope.reset_secret_scope(token)
@@ -261,7 +261,7 @@ def _write_auth_store(tmp_path, monkeypatch, suppressed):
     (tmp_path / "auth.json").write_text(json.dumps({
         "version": 1,
         "providers": {"xai-oauth": {"tokens": {
-            "access_token": "oauth-live-token", "refresh_token": "r",
+            "access_token": "k-5", "refresh_token": "r",
             "expires_at": int(time.time() * 1000) + 3_600_000}}},
         "credential_pool": {},
         "suppressed_sources": suppressed,
@@ -277,12 +277,12 @@ def test_suppressed_env_key_does_not_override_oauth(tmp_path, monkeypatch, suppr
     from hermes_cli.auth_xai import resolve_xai_http_credentials
 
     _write_auth_store(tmp_path, monkeypatch, suppressed)
-    monkeypatch.setenv("XAI_API_KEY", "dead-creditless-team-key")
+    monkeypatch.setenv("XAI_API_KEY", "k-6")
     invalidate_env_cache()
 
     creds = resolve_xai_http_credentials(prefer_api_key=True)
     assert creds["provider"] == expected_provider
-    assert (creds["api_key"] == "dead-creditless-team-key") is (expected_provider == "xai")
+    assert (creds["api_key"] == "k-6") is (expected_provider == "xai")
 
 
 def test_suppression_is_scoped_to_its_provider(tmp_path, monkeypatch):
@@ -290,7 +290,7 @@ def test_suppression_is_scoped_to_its_provider(tmp_path, monkeypatch):
     from tools.tool_backend_helpers import resolve_provider_secret
 
     _write_auth_store(tmp_path, monkeypatch, {"xai": ["env:XAI_API_KEY"]})
-    monkeypatch.setenv("ELEVENLABS_API_KEY", "el-key")
-    monkeypatch.setenv("XAI_API_KEY", "dead-key")
-    assert resolve_provider_secret("ELEVENLABS_API_KEY", "elevenlabs") == "el-key"
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "k-7")
+    monkeypatch.setenv("XAI_API_KEY", "k-8")
+    assert resolve_provider_secret("ELEVENLABS_API_KEY", "elevenlabs") == "k-7"
     assert resolve_provider_secret("XAI_API_KEY", "xai") == ""

@@ -20,15 +20,15 @@ from hermes_cli import auth
 from hermes_cli import auth_codex
 from hermes_cli.auth import AuthError, _refresh_codex_auth_tokens, resolve_codex_runtime_credentials
 
-STALE = {"access_token": "stale-access", "refresh_token": "stale-refresh"}
+STALE = {"access_token": "at-1", "refresh_token": "rt-1"}
 
 
 def test_self_heals_on_stale_refresh_token(monkeypatch):
     """invalid_grant (relogin-required) → reimport from ~/.codex and persist it."""
     saved = {}
     fresh = {
-        "access_token": "fresh-access",
-        "refresh_token": "fresh-refresh",
+        "access_token": "at-2",
+        "refresh_token": "rt-2",
         "last_refresh": "2026-06-12T00:00:00Z",
     }
 
@@ -49,10 +49,10 @@ def test_self_heals_on_stale_refresh_token(monkeypatch):
 
     out = _refresh_codex_auth_tokens(STALE, 20.0)
 
-    assert out["access_token"] == "fresh-access"
-    assert out["refresh_token"] == "fresh-refresh"
+    assert out["access_token"] == "at-2"
+    assert out["refresh_token"] == "rt-2"
     # the recovered token was persisted to the Hermes auth store
-    assert saved["access_token"] == "fresh-access"
+    assert saved["access_token"] == "at-2"
 
 
 
@@ -73,7 +73,7 @@ def test_self_heals_missing_singleton_access_token_from_codex_cli(tmp_path, monk
         "version": 1,
         "providers": {
             "openai-codex": {
-                "tokens": {"refresh_token": "stale-refresh"},
+                "tokens": {"refresh_token": "rt-1"},
                 "last_refresh": "2026-06-01T00:00:00Z",
                 "auth_mode": "chatgpt",
             },
@@ -81,8 +81,8 @@ def test_self_heals_missing_singleton_access_token_from_codex_cli(tmp_path, monk
     }))
     (codex_home / "auth.json").write_text(json.dumps({
         "tokens": {
-            "access_token": "fresh-access",
-            "refresh_token": "fresh-refresh",
+            "access_token": "at-2",
+            "refresh_token": "rt-2",
         },
     }))
     monkeypatch.setenv("HERMES_HOME", str(hermes_home))
@@ -90,12 +90,12 @@ def test_self_heals_missing_singleton_access_token_from_codex_cli(tmp_path, monk
 
     resolved = resolve_codex_runtime_credentials()
 
-    assert resolved["api_key"] == "fresh-access"
+    assert resolved["api_key"] == "at-2"
     assert resolved["source"] == "hermes-auth-store"
     stored = json.loads((hermes_home / "auth.json").read_text())
     tokens = stored["providers"]["openai-codex"]["tokens"]
-    assert tokens["access_token"] == "fresh-access"
-    assert tokens["refresh_token"] == "fresh-refresh"
+    assert tokens["access_token"] == "at-2"
+    assert tokens["refresh_token"] == "rt-2"
 
 
 
@@ -110,10 +110,10 @@ def test_opt_out_never_adopts_codex_cli_login(tmp_path, monkeypatch):
     codex_home.mkdir()
     (hermes_home / "config.yaml").write_text("auth:\n  adopt_external_logins: false\n")
     hermes_auth = {"version": 1, "providers": {"openai-codex": {
-        "tokens": {"refresh_token": "stale-refresh"}, "auth_mode": "chatgpt"}}}
+        "tokens": {"refresh_token": "rt-1"}, "auth_mode": "chatgpt"}}}
     (hermes_home / "auth.json").write_text(json.dumps(hermes_auth))
     (codex_home / "auth.json").write_text(json.dumps({
-        "tokens": {"access_token": "fresh-access", "refresh_token": "fresh-refresh"}}))
+        "tokens": {"access_token": "at-2", "refresh_token": "rt-2"}}))
     monkeypatch.setenv("HERMES_HOME", str(hermes_home))
     monkeypatch.setenv("CODEX_HOME", str(codex_home))
 
@@ -162,7 +162,7 @@ def test_recovery_refuses_codex_cli_login_from_another_workspace(tmp_path, monke
     Hermes credential it is supposed to repair — the store stays byte-identical and the log says why."""
     personal, team = _codex_jwt("acct-personal"), _codex_jwt("acct-team")
     auth_file = _seed_homes(tmp_path, monkeypatch, {"access_token": personal},
-                            {"access_token": team, "refresh_token": "rt-team"})
+                            {"access_token": team, "refresh_token": "rt-3"})
     before = auth_file.read_bytes()
 
     with caplog.at_level("WARNING", logger="hermes_cli.auth"), pytest.raises(AuthError) as info:
@@ -219,11 +219,11 @@ def test_recovery_does_not_overwrite_concurrent_reauth(tmp_path, monkeypatch):
     win — the save is a compare-and-swap on the observed access_token, not a blind overwrite."""
     personal, reauthed = _codex_jwt("acct-personal"), _codex_jwt("acct-personal", sub="user-1-fresh")
     auth_file = _seed_homes(tmp_path, monkeypatch, {"access_token": personal},
-                            {"access_token": _codex_jwt("acct-personal"), "refresh_token": "rt-cli"})
+                            {"access_token": _codex_jwt("acct-personal"), "refresh_token": "rt-4"})
     real_import = auth_codex._import_codex_cli_tokens
 
     def _import_racing_with_reauth():
-        auth_codex._save_codex_tokens({"access_token": reauthed, "refresh_token": "rt-reauthed"})
+        auth_codex._save_codex_tokens({"access_token": reauthed, "refresh_token": "rt-5"})
         return real_import()
 
     monkeypatch.setattr(auth, "_import_codex_cli_tokens", _import_racing_with_reauth)
@@ -233,4 +233,4 @@ def test_recovery_does_not_overwrite_concurrent_reauth(tmp_path, monkeypatch):
         resolve_codex_runtime_credentials(refresh_if_expiring=False)
 
     tokens = json.loads(auth_file.read_text())["providers"]["openai-codex"]["tokens"]
-    assert tokens == {"access_token": reauthed, "refresh_token": "rt-reauthed"}
+    assert tokens == {"access_token": reauthed, "refresh_token": "rt-5"}
