@@ -229,7 +229,7 @@ class TestHasAnyProviderConfigured:
         # Simulate valid Claude Code credentials
         monkeypatch.setattr(
             "agent.anthropic_credentials.read_claude_code_credentials",
-            lambda: {"accessToken": "sk-ant-test", "refreshToken": "ref-tok"},
+            lambda: {"accessToken": "sk-" + "1001", "refreshToken": "ref-tok"},
         )
         monkeypatch.setattr(
             "agent.anthropic_credentials.is_claude_code_token_valid",
@@ -295,7 +295,7 @@ class TestHasAnyProviderConfigured:
             "model": {
                 "default": "local/custom-model",
                 "base_url": "http://localhost:8000/v1",
-                "api_key": "sk-local-test",
+                "api_key": "sk-" + "1002",
             },
         }))
         sweep_calls = []

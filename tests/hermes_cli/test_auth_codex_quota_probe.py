@@ -149,7 +149,7 @@ def _pool_only_rate_limited_store(now=None):
                     "auth_type": "oauth",
                     "priority": 0,
                     "source": "device_code",
-                    "access_token": "tok-quota",
+                    "access_token": "k-1001",
                     "last_status": "exhausted",
                     "last_status_at": now,
                     "last_error_code": 429,
@@ -178,7 +178,7 @@ def test_resolver_recovers_when_probe_confirms_reset(tmp_path, monkeypatch):
     )
 
     resolved = resolve_codex_runtime_credentials()
-    assert resolved["api_key"] == "tok-quota"
+    assert resolved["api_key"] == "k-1001"
     assert resolved["source"] == "credential_pool"
 
     store = json.loads((hermes_home / "auth.json").read_text())
@@ -204,11 +204,11 @@ def test_resolver_probe_recovery_keeps_other_accounts_benched(tmp_path, monkeypa
         auth_codex, "_probe_codex_quota_restored", lambda token, **kw: probed.append(token) or True
     )
 
-    assert resolve_codex_runtime_credentials()["api_key"] == "tok-quota"
+    assert resolve_codex_runtime_credentials()["api_key"] == "k-1001"
 
     stored = json.loads((hermes_home / "auth.json").read_text(encoding="utf-8-sig"))
     rows = {row["id"]: row for row in stored["credential_pool"]["openai-codex"]}
-    assert probed == ["tok-quota"]
+    assert probed == ["k-1001"]
     assert rows["cred-quota"]["last_status"] is None
     assert rows["cred-still-exhausted"]["last_status"] == "exhausted"
     assert rows["cred-still-exhausted"]["last_error_reset_at"] == other["last_error_reset_at"]
@@ -226,7 +226,7 @@ def test_resolver_selects_entry_with_expired_millisecond_reset(tmp_path, monkeyp
     reserve.update(
         {
             "id": "cred-reserve",
-            "access_token": "tok-reserve",
+            "access_token": "k-1002",
             "priority": 1,
             "last_error_reset_at": now + 886,
         }
@@ -435,7 +435,7 @@ def test_pool_probe_refresh_keeps_a_grant_rotated_during_the_refresh(tmp_path, m
     store = _expired_jwt_pool_store(now)
     entry = dict(store["credential_pool"]["openai-codex"][0])
     newer = _jwt({"exp": now + 7200, "n": "other-process"})
-    store["credential_pool"]["openai-codex"][0].update({"access_token": newer, "refresh_token": "rf-other"})
+    store["credential_pool"]["openai-codex"][0].update({"access_token": newer, "refresh_token": "k-1003"})
     _write_auth_store(hermes_home, store)
     monkeypatch.setenv("HERMES_HOME", str(hermes_home))
     refresh_calls: list = []
@@ -463,7 +463,7 @@ def test_pool_probe_refresh_keeps_a_grant_rotated_during_the_refresh(tmp_path, m
 
     row = json.loads((hermes_home / "auth.json").read_text(encoding="utf-8-sig"))["credential_pool"]["openai-codex"][0]
     assert refresh_calls == []
-    assert (row["access_token"], row["refresh_token"]) == (newer, "rf-other")
+    assert (row["access_token"], row["refresh_token"]) == (newer, "k-1003")
     assert [c["headers"]["Authorization"] for c in calls] == [f"Bearer {newer}"]
     if not via_pool:
         assert entry["access_token"] == newer

@@ -27,7 +27,7 @@ class TestStaleOAuthTokenDetection:
         monkeypatch.setattr(
             "agent.anthropic_credentials.read_claude_code_credentials",
             lambda: {
-                "accessToken": "expired-cc-token",
+                "accessToken": "k-1001",
                 "refreshToken": "",          # No refresh — can't recover
                 "expiresAt": 0,               # Already expired
                 "source": "claude_code_credentials_file",

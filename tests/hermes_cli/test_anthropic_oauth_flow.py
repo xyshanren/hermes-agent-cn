@@ -12,8 +12,8 @@ def test_run_anthropic_oauth_flow_prefers_claude_code_credentials(tmp_path, monk
     monkeypatch.setattr(
         "agent.anthropic_credentials.read_claude_code_credentials",
         lambda: {
-            "accessToken": "cc-access-token",
-            "refreshToken": "cc-refresh-token",
+            "accessToken": "k-1001",
+            "refreshToken": "k-1002",
             "expiresAt": 9999999999999,
         },
     )

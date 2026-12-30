@@ -21,7 +21,7 @@ GUEST_STATE = {
     "auth_method": "anonymous",
     "account_tier": "anonymous",
     "anon_token": "anon_t",
-    "access_token": "aaa.bbb.ccc",
+    "access_token": "k-1001",
     "expires_at": "2030-01-01T00:00:00+00:00",
     "inference_base_url": "https://welcome-api.nousresearch.com/v1",
     WELCOME_CLAIM_FLAG: True,

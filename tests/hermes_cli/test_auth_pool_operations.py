@@ -37,7 +37,7 @@ def test_refresh_uses_target_grant_and_preserves_sibling(monkeypatch, status):
     class Endpoint(BaseHTTPRequestHandler):
         def do_POST(self):
             requests.append(parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode()))
-            body = ({"access_token": "fixture-new-access", "refresh_token": "fixture-new-refresh"}
+            body = ({"access_token": "k-1001", "refresh_token": "fixture-new-refresh"}
                     if status == 200 else {"error": "invalid_grant" if status == 401 else "unavailable"})
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
@@ -68,7 +68,7 @@ def test_refresh_uses_target_grant_and_preserves_sibling(monkeypatch, status):
         assert after["row0"] == before[0], (after["row0"], before[0])
         target = after["row1"]
         if status == 200:
-            assert target["access_token"] == "fixture-new-access"
+            assert target["access_token"] == "k-1001"
             assert target["refresh_token"] == "fixture-new-refresh"
             assert target.get("last_error_reset_at") is None
             assert target["last_status"] == "ok"
@@ -91,7 +91,7 @@ def test_add_priority_places_reauthenticated_row_in_multi_entry_pool(monkeypatch
     write_credential_pool("nous", rows)
     monkeypatch.setattr(auth_commands.auth_mod, "_read_shared_nous_state", lambda: None)
     monkeypatch.setattr(auth_commands.auth_mod, "_nous_device_code_login", lambda **_kwargs: {
-        "access_token": "fixture-renewed", "refresh_token": "fixture-renewed-refresh",
+        "access_token": "k-1002", "refresh_token": "k-1002-refresh",
         "agent_key": "fixture-agent-key", "expires_at": time.time() + 3600,
     })
     auth_commands.auth_add_command(SimpleNamespace(

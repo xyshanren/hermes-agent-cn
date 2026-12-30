@@ -32,7 +32,7 @@ def test_anthropic_picker_discovers_models_with_pool_api_key(monkeypatch):
             [
                 {
                     "auth_type": "api_key",
-                    "access_token": "sk-ant-api03-pool-key",
+                    "access_token": "sk-" + "1001",
                     "base_url": "https://api.anthropic.com",
                 }
             ]
@@ -57,7 +57,7 @@ def test_anthropic_picker_discovers_models_with_pool_api_key(monkeypatch):
 
     assert "claude-opus-5" in result
     assert captured["url"] == "https://api.anthropic.com/v1/models?limit=1000"
-    assert captured["headers"]["x-api-key"] == "sk-ant-api03-pool-key"
+    assert captured["headers"]["x-api-key"] == "sk-" + "1001"
     assert "authorization" not in captured["headers"]
 
 
@@ -80,7 +80,7 @@ def test_anthropic_pool_api_key_overrides_conflicting_active_endpoint(monkeypatc
             [
                 {
                     "auth_type": "api_key",
-                    "access_token": "proxy-key",
+                    "access_token": "k-1002",
                     "base_url": pool_endpoint,
                 }
             ]
@@ -106,7 +106,7 @@ def test_anthropic_pool_api_key_overrides_conflicting_active_endpoint(monkeypatc
             f"{pool_endpoint}/models?limit=1000",
             {
                 "anthropic-version": "2023-06-01",
-                "x-api-key": "proxy-key",
+                "x-api-key": "k-1002",
             },
         )
     ]

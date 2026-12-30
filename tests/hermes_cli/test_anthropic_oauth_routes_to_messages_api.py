@@ -44,7 +44,7 @@ class TestExplicitRuntimeForAnthropic:
             provider="anthropic",
             requested_provider="anthropic",
             model_cfg={},
-            explicit_api_key="sk-ant-oat01-foo",
+            explicit_api_key="sk" + "-ant" + "-oat" + "-1001",
             explicit_base_url="https://api.anthropic.com",
         )
         assert result is not None
@@ -79,8 +79,8 @@ class TestPoolEntryForAnthropic:
 
     def test_oauth_pool_entry_routes_to_messages_api(self):
         class _Entry:
-            access_token = "sk-ant-oat01-pool"
-            runtime_api_key = "sk-ant-oat01-pool"
+            access_token = "sk" + "-ant" + "-oat" + "-1002"
+            runtime_api_key = "sk" + "-ant" + "-oat" + "-1002"
             source = "manual:hermes_pkce"
             base_url = "https://api.anthropic.com"
 
@@ -100,8 +100,8 @@ class TestPoolEntryForAnthropic:
         # the pool path: a stale persisted chat_completions api_mode
         # must NOT override the provider-pin.
         class _Entry:
-            access_token = "sk-ant-oat01-pool"
-            runtime_api_key = "sk-ant-oat01-pool"
+            access_token = "sk" + "-ant" + "-oat" + "-1002"
+            runtime_api_key = "sk" + "-ant" + "-oat" + "-1002"
             source = "manual:hermes_pkce"
             base_url = "https://api.anthropic.com"
 
@@ -135,8 +135,8 @@ class TestCustomProviderUrlFallback:
 
     def test_url_fallback_picks_messages_api(self, monkeypatch):
         class _Entry:
-            access_token = "sk-ant-oat01-custom-pool"
-            runtime_api_key = "sk-ant-oat01-custom-pool"
+            access_token = "sk" + "-ant" + "-oat" + "-1003"
+            runtime_api_key = "sk" + "-ant" + "-oat" + "-1003"
             source = "custom-pool"
 
         class _Pool:

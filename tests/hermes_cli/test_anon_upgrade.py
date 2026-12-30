@@ -22,7 +22,7 @@ from hermes_cli.auth import _auth_file_path, _load_auth_store
 WELCOME = "https://welcome-api.nousresearch.com/v1"
 INFERENCE = "https://inference-api.nousresearch.com/v1"
 PORTAL = "https://portal.example.test"
-REFRESH_TOKEN = "rt-upgraded-1"
+REFRESH_TOKEN = "k-1001"
 EMAIL = "sid@example.test"
 
 

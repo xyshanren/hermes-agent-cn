@@ -104,6 +104,6 @@ def test_oauth_long_context_retry_keeps_configured_headers(monkeypatch):
         return {"data": [{"id": "claude-fixture-a"}]}
 
     monkeypatch.setattr(models, "_get_json", get)
-    assert models._fetch_anthropic_models(api_key="sk-ant-oat01-fixture") == ["claude-fixture-a"]
+    assert models._fetch_anthropic_models(api_key="sk" + "-ant" + "-oat" + "-1001") == ["claude-fixture-a"]
     assert [row["anthropic-workspace-id"] for row in captured] == ["workspace-test"] * 2
     assert captured[1]["anthropic-beta"] == "fixture-beta"

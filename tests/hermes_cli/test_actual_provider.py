@@ -93,7 +93,7 @@ def test_actual_local_loopback_allows_no_auth(monkeypatch):
 
 def test_actual_runtime_uses_hosted_default(monkeypatch):
     _clear_actual_env(monkeypatch)
-    monkeypatch.setenv("ACTUAL_API_KEY", "actual-test-key")
+    monkeypatch.setenv("ACTUAL_API_KEY", "k-1001")
     monkeypatch.setattr(
         rp,
         "_get_model_config",
@@ -104,13 +104,13 @@ def test_actual_runtime_uses_hosted_default(monkeypatch):
 
     assert resolved["provider"] == "actual"
     assert resolved["api_mode"] == "chat_completions"
-    assert resolved["api_key"] == "actual-test-key"
+    assert resolved["api_key"] == "k-1001"
     assert resolved["base_url"] == DEFAULT_ACTUAL_BASE_URL
 
 def test_actual_runtime_repairs_stale_responses_mode(monkeypatch, caplog):
     _clear_actual_env(monkeypatch)
     caplog.set_level(logging.INFO, logger="hermes_cli.auth")
-    monkeypatch.setenv("ACTUAL_API_KEY", "actual-test-key")
+    monkeypatch.setenv("ACTUAL_API_KEY", "k-1001")
     monkeypatch.setattr(
         rp,
         "_get_model_config",
@@ -124,7 +124,7 @@ def test_actual_runtime_repairs_stale_responses_mode(monkeypatch, caplog):
     resolved = rp.resolve_runtime_provider(requested="actual")
     explicit = rp.resolve_runtime_provider(
         requested="actual",
-        explicit_api_key="actual-test-key",
+        explicit_api_key="k-1001",
         explicit_base_url="https://api.actual.inc/v1",
     )
 
@@ -200,13 +200,13 @@ def test_actual_runtime_normalizes_explicit_hosted_base_url(monkeypatch):
 
     resolved = rp.resolve_runtime_provider(
         requested="actual",
-        explicit_api_key="actual-test-key",
+        explicit_api_key="k-1001",
         explicit_base_url="https://api.actual.inc",
     )
 
     assert resolved["provider"] == "actual"
     assert resolved["api_mode"] == "chat_completions"
-    assert resolved["api_key"] == "actual-test-key"
+    assert resolved["api_key"] == "k-1001"
     assert resolved["base_url"] == DEFAULT_ACTUAL_BASE_URL
     assert resolved["source"] == "explicit"
 
@@ -299,7 +299,7 @@ def test_actual_profile_fetch_models_sends_credential_only_to_original_origin(
 
     try:
         result = profile.fetch_models(
-            api_key="actual-secret-token",
+            api_key="k-1002",
             base_url=f"http://127.0.0.1:{redirect_port}",
             timeout=5.0,
         )
@@ -312,7 +312,7 @@ def test_actual_profile_fetch_models_sends_credential_only_to_original_origin(
     assert result == ["should-not-be-trusted"], (
         "sanity check: the redirect must actually have been followed"
     )
-    assert source_auth_headers == ["Bearer actual-secret-token"]
+    assert source_auth_headers == ["Bearer k-1002"]
     assert target_auth_headers == [None], (
         "Authorization header leaked to a different origin after a redirect"
     )
@@ -334,7 +334,7 @@ def test_actual_provider_model_ids_use_local_profile_catalog(monkeypatch):
 
 def test_actual_hosted_model_ids_send_resolved_credential(monkeypatch):
     _clear_actual_env(monkeypatch)
-    monkeypatch.setenv("ACTUAL_API_KEY", "actual-test-key")
+    monkeypatch.setenv("ACTUAL_API_KEY", "k-1001")
     profile = get_provider_profile("actual")
 
     with patch.object(
@@ -343,7 +343,7 @@ def test_actual_hosted_model_ids_send_resolved_credential(monkeypatch):
         assert provider_model_ids("actual") == ["actual/hosted-model"]
 
     fetch.assert_called_once_with(
-        api_key="actual-test-key",
+        api_key="k-1001",
         base_url=DEFAULT_ACTUAL_BASE_URL,
     )
 
@@ -471,7 +471,7 @@ def test_actual_agent_init_repairs_stale_responses_mode():
         patch("agent.process_bootstrap.OpenAI"),
     ):
         agent = AIAgent(
-            api_key="actual-test-key",
+            api_key="k-1001",
             base_url=DEFAULT_ACTUAL_BASE_URL,
             provider="actual",
             api_mode="codex_responses",

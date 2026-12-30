@@ -368,18 +368,18 @@ class TestIdentityOfRecordIsTheSharedStore:
         # A sibling profile signed in: the shared store now holds a real account.
         from hermes_cli.auth_nous import _write_shared_nous_state
         _write_shared_nous_state({"access_token": _jwt(client_id="hermes-cli", account_tier="free"),
-                                  "refresh_token": "rt-sibling", "expires_at": "2030-01-01T00:00:00+00:00",
+                                  "refresh_token": "k-1001", "expires_at": "2030-01-01T00:00:00+00:00",
                                   "auth_method": "oauth_device_code"}, renewal=False)
         state = anon_auth.ensure_portal_identity(explicit=True)
         assert not anon_auth.is_guest_state(state)
-        assert state["refresh_token"] == "rt-sibling"
-        assert _load_auth_store()["providers"]["nous"]["refresh_token"] == "rt-sibling"
-        assert _shared_store(tmp_path)["refresh_token"] == "rt-sibling", "the profile must never overwrite the shared account"
+        assert state["refresh_token"] == "k-1001"
+        assert _load_auth_store()["providers"]["nous"]["refresh_token"] == "k-1001"
+        assert _shared_store(tmp_path)["refresh_token"] == "k-1001", "the profile must never overwrite the shared account"
 
     def test_shared_guest_never_replaces_a_profile_account(self, portal, tmp_path):
         from hermes_cli.auth_nous import _write_shared_nous_state, persist_nous_credentials
         persist_nous_credentials({"access_token": _jwt(client_id="hermes-cli", account_tier="free"),
-                                  "refresh_token": "rt-account", "expires_at": "2030-01-01T00:00:00+00:00",
+                                  "refresh_token": "k-1002", "expires_at": "2030-01-01T00:00:00+00:00",
                                   "auth_method": "oauth_device_code"})
         # A sibling's guest lands in the store afterwards (a mint, or this profile's own shared write
         # having failed); the account's refreshes are then only kept beside it.
@@ -388,8 +388,8 @@ class TestIdentityOfRecordIsTheSharedStore:
         before_minted = portal.minted
         state = anon_auth.ensure_portal_identity(explicit=True)
         assert not anon_auth.is_guest_state(state)
-        assert state["refresh_token"] == "rt-account"
-        assert _load_auth_store()["providers"]["nous"]["refresh_token"] == "rt-account"
+        assert state["refresh_token"] == "k-1002"
+        assert _load_auth_store()["providers"]["nous"]["refresh_token"] == "k-1002"
         assert portal.minted == before_minted, "must not mint over a profile account"
 
     def test_shared_guest_never_replaces_an_account_awaiting_relogin(self, portal, tmp_path):
@@ -421,12 +421,12 @@ class TestIdentityOfRecordIsTheSharedStore:
     def test_clearing_a_dead_guest_leaves_a_sibling_identity_alone(self, portal, tmp_path):
         anon_auth.ensure_portal_identity(explicit=True)
         from hermes_cli.auth_nous import _write_shared_nous_state
-        _write_shared_nous_state({"access_token": _jwt(client_id="hermes-cli"), "refresh_token": "rt-sibling",
+        _write_shared_nous_state({"access_token": _jwt(client_id="hermes-cli"), "refresh_token": "k-1001",
                                   "expires_at": "2030-01-01T00:00:00+00:00", "auth_method": "oauth_device_code"},
                                  renewal=False)
         anon_auth.clear_dead_guest("test")
         assert "nous" not in _load_auth_store().get("providers", {})
-        assert _shared_store(tmp_path)["refresh_token"] == "rt-sibling"
+        assert _shared_store(tmp_path)["refresh_token"] == "k-1001"
 
     def test_lock_order_is_profile_then_shared(self, portal, monkeypatch):
         order = []

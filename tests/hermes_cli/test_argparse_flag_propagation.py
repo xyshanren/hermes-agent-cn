@@ -54,8 +54,8 @@ class TestChatVerboseArg:
         assert "verbose" not in captured
 
     @pytest.mark.parametrize("argv, expected", [
-        (["chat", "--provider", "custom", "--base-url", "http://127.0.0.1:9/v1", "--api-key", "launch-key"],
-         {"api_key": "launch-key", "base_url": "http://127.0.0.1:9/v1"}),
+        (["chat", "--provider", "custom", "--base-url", "http://127.0.0.1:9/v1", "--api-key", "k-1001"],
+         {"api_key": "k-1001", "base_url": "http://127.0.0.1:9/v1"}),
         (["chat"], {}),
     ])
     def test_cmd_chat_forwards_the_launch_key_and_endpoint_to_the_classic_cli(self, monkeypatch, argv, expected):

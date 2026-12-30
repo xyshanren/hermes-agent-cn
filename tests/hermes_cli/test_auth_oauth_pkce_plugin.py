@@ -113,8 +113,8 @@ def test_access_denied_cancels_neutrally_preserves_existing_accounts_and_never_l
         auth_type=AUTH_TYPE_OAUTH,
         priority=0,
         source=pkce.POOL_SOURCE,
-        access_token="ya29.existing-keep",
-        refresh_token="1//existing-keep",
+        access_token="k-1001",
+        refresh_token="k-1002",
     ))
 
     # User starts a new sign-in and clicks Cancel (error=access_denied).
@@ -136,7 +136,7 @@ def test_access_denied_cancels_neutrally_preserves_existing_accounts_and_never_l
     remaining = load_pool(provider_name).entries()
     assert len(remaining) == 1
     assert remaining[0].id == existing_entry.id
-    assert remaining[0].access_token == "ya29.existing-keep"
+    assert remaining[0].access_token == "k-1001"
 
 
 def test_forged_access_denied_with_wrong_state_rejected_as_state_mismatch():
@@ -413,7 +413,7 @@ def test_refreshable_oauth_session_counts_as_configured_and_default_model_fallba
         supports_model_listing=False,
         fallback_models=("oauth-default-model", "oauth-backup-model"),
         refresh_credential=lambda entry: {
-            "access_token": "at-refreshed",
+            "access_token": "k-1003",
             "expires_at_ms": int((time.time() + 3600) * 1000),
         },
     ))
@@ -440,8 +440,8 @@ def test_refreshable_oauth_session_counts_as_configured_and_default_model_fallba
         auth_type=AUTH_TYPE_OAUTH,
         priority=0,
         source=pkce.POOL_SOURCE,
-        access_token="at-expired",
-        refresh_token="rt-valid-7d",
+        access_token="k-1004",
+        refresh_token="k-1005",
         expires_at_ms=int((time.time() - 3600) * 1000),
     ))
     mark_provider_active_if_unset(oauth_slug)
