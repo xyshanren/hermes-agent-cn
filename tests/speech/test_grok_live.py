@@ -18,7 +18,7 @@ import pytest
 from speech.voice import grok_live, live_policy
 
 OAUTH = "supergrok-oauth-bearer"
-API_KEY = "xai-paid-api-key"
+API_KEY = "k-1001"
 REFRESHED = "supergrok-refreshed-bearer"
 
 
@@ -72,15 +72,15 @@ def xai(tmp_path, monkeypatch):
     ({"auth": "subscription"}, "SuperGrok sign-in", OAUTH),
     ({"auth": "api_key"}, "xAI API key", API_KEY),
     # A key set for this engine is still the API key: auto tries the subscription first.
-    ({"api_key": "inline-config-key"}, "SuperGrok sign-in", OAUTH),
-    ({"api_key": "inline-config-key", "auth": "api_key"}, "voice.grok_live.api_key", "inline-config-key"),
+    ({"api_key": "k-1002"}, "SuperGrok sign-in", OAUTH),
+    ({"api_key": "k-1002", "auth": "api_key"}, "voice.grok_live.api_key", "k-1002"),
 ])
 def test_auth_preference_picks_the_credential_status_and_mint_use(xai, grok, source, minted):
     voice = {"grok_live": grok}
     status = grok_live.grok_live_status(voice)
     assert (status["available"], status["source"], status["auth"]) == (True, source, grok.get("auth", "auto"))
     assert status["credentials"] == {"subscription": True, "api_key": True}
-    assert not {OAUTH, API_KEY, "inline-config-key"} & set(json.dumps(status).split('"'))
+    assert not {OAUTH, API_KEY, "k-1002"} & set(json.dumps(status).split('"'))
 
     session = grok_live.create_grok_session(voice)
     assert xai.sent == [minted]

@@ -66,7 +66,7 @@ def creds(monkeypatch):
     def codex(**_kw):
         if not state.signed_in:
             raise AuthError("No Codex credentials stored", provider="openai-codex", code="codex_auth_missing")
-        return {"api_key": "chatgpt-token", "base_url": _CODEX_BASE, "provider": "openai-codex"}
+        return {"api_key": "k-1001", "base_url": _CODEX_BASE, "provider": "openai-codex"}
 
     def account(**_kw):
         if state.nous is None:

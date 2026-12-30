@@ -24,10 +24,10 @@ class FakeCredentials:
         return json.dumps(
             {
                 "token": "access-token",
-                "refresh_token": "refresh-token",
+                "refresh_token": "k-1001",
                 "token_uri": "https://oauth2.googleapis.com/token",
                 "client_id": "client-id",
-                "client_secret": "client-secret",
+                "client_secret": "k-1002",
             }
         )
 
@@ -93,7 +93,7 @@ def test_interrupted_serialization_preserves_existing_token(
     setup_module,
     monkeypatch,
 ):
-    original = '{"token": "existing-refresh-token"}'
+    original = '{"token": "existing-k-1001"}'
     setup_module.TOKEN_PATH.write_text(original, encoding="utf-8")
     storage_module = sys.modules[setup_module.write_private_json.__module__]
 
@@ -119,7 +119,7 @@ def test_setup_refresh_repairs_existing_token_permissions(
 ):
     class RefreshingCredentials:
         expired = True
-        refresh_token = "refresh-token"
+        refresh_token = "k-1001"
         valid = False
 
         def refresh(self, request):

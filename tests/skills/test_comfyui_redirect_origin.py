@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 SENSITIVE = {"x-api-key", "authorization", "cookie"}
-CREDENTIALS = {"X-API-Key": "tok-TEST", "Authorization": "Bearer tok-TEST", "Cookie": "s=tok-TEST"}
+CREDENTIALS = {"X-API-Key": "k-1001", "Authorization": "Bearer k-1001", "Cookie": "s=k-1001"}
 
 
 @pytest.fixture
@@ -106,11 +106,11 @@ def test_same_origin_redirect_keeps_api_key(common_mod, monkeypatch, two_origins
     source_url, routes, source_seen, _other_url, _other_seen = two_origins
     routes["/api/view"] = (code, "/file")
 
-    result = common.http_get(f"{source_url}/api/view", headers={"X-API-Key": "tok-TEST"}, timeout=5)
+    result = common.http_get(f"{source_url}/api/view", headers={"X-API-Key": "k-1001"}, timeout=5)
 
     assert result.status == 200
     assert [p for _m, p, _h, _b in source_seen] == ["/api/view", "/file"]
-    assert source_seen[1][2].get("x-api-key") == "tok-TEST"
+    assert source_seen[1][2].get("x-api-key") == "k-1001"
 
 
 @pytest.mark.parametrize("old,new", [
@@ -145,14 +145,14 @@ def test_submission_body_is_not_resent_to_another_origin(common_mod, monkeypatch
     _select(common, monkeypatch, client)
     source_url, routes, source_seen, other_url, other_seen = two_origins
     routes["/prompt"] = (code, f"{other_url}/prompt")
-    comfy = runner.ComfyRunner(host=source_url, client_id="c", partner_key="tok-TEST")
+    comfy = runner.ComfyRunner(host=source_url, client_id="c", partner_key="k-1001")
 
     result = comfy.submit({"1": {"class_type": "Example", "inputs": {}}})
 
     assert result["_http_error"] == code
     assert other_seen == []
     assert len(source_seen) == 1
-    assert json.loads(source_seen[0][3])["extra_data"] == {"api_key_comfy_org": "tok-TEST"}
+    assert json.loads(source_seen[0][3])["extra_data"] == {"api_key_comfy_org": "k-1001"}
 
 
 @pytest.mark.parametrize("code", [307, 308])
@@ -161,7 +161,7 @@ def test_same_origin_307_still_resends_submission(common_mod, monkeypatch, two_o
     _select(common, monkeypatch, "requests")
     source_url, routes, source_seen, _other_url, _other_seen = two_origins
     routes["/prompt"] = (code, "/api/prompt")
-    comfy = runner.ComfyRunner(host=source_url, client_id="c", partner_key="tok-TEST")
+    comfy = runner.ComfyRunner(host=source_url, client_id="c", partner_key="k-1001")
 
     result = comfy.submit({"1": {"class_type": "Example", "inputs": {}}})
 

@@ -10,7 +10,7 @@ import pytest
 import speech.transcription.transcriber as tr
 
 _PAID_KEYS = {
-    "GROQ_API_KEY": "gsk-test", "OPENAI_API_KEY": "sk-test", "VOICE_TOOLS_OPENAI_KEY": "sk-voice",
+    "GROQ_API_KEY": "k-1001", "OPENAI_API_KEY": "sk-test", "VOICE_TOOLS_OPENAI_KEY": "sk-voice",
     "MISTRAL_API_KEY": "mk-test", "XAI_API_KEY": "xai-test", "ELEVENLABS_API_KEY": "el-test",
     "DEEPINFRA_API_KEY": "di-test", "GEMINI_API_KEY": "gm-test",
 }
@@ -78,7 +78,7 @@ def test_nous_sign_in_is_the_default_and_never_bills_a_direct_key(home, monkeypa
 
 def test_explicit_pick_wins_over_the_default(home, monkeypatch):
     _sign_in_to_nous(monkeypatch)
-    monkeypatch.setenv("GROQ_API_KEY", "gsk-test")
+    monkeypatch.setenv("GROQ_API_KEY", "k-1001")
     (home / "config.yaml").write_text("stt:\n  provider: groq\n")
     stt = _stt_config()
     assert tr.auto_stt_provider(stt) is None

@@ -101,7 +101,7 @@ class TestKimiModelDiscovery:
             return_value=["k3", "kimi-k2.6"],
         ):
             models = kimi_profile.fetch_models(
-                api_key="test-key",
+                api_key="k-1001",
                 base_url="https://[api.kimi.com/coding",
             )
 

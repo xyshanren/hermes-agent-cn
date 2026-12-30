@@ -52,7 +52,7 @@ class TestProviderSelectionGate:
              patch.object(tt, "_HAS_MISTRAL", False), \
              patch.object(tt, "_has_local_command", return_value=False), \
              patch("hermes_cli.config.load_env",
-                   return_value={"GROQ_API_KEY": "dotenv-secret"}):
+                   return_value={"GROQ_API_KEY": "k-1001"}):
             # Groq runs only when picked (autodetect never bills a key); the pick sees dotenv.
             assert tt._get_provider({"enabled": True, "provider": "groq"}) == "groq"
 
@@ -115,7 +115,7 @@ class TestTranscribeCallSitesReadDotenv:
         with patch("hermes_cli.config.get_env_value", side_effect=fake_get_env_value), \
              patch.object(auth_xai, "resolve_xai_http_credentials", return_value={
                  "provider": "xai-oauth",
-                 "api_key": "subscription-oauth-token",
+                 "api_key": "k-1002",
                  "base_url": "https://api.x.ai/v1",
              }), \
              patch("requests.post", side_effect=fake_post), \
@@ -175,15 +175,15 @@ class TestEndToEndRegressionGuard:
             return response
 
         with patch("hermes_cli.config.load_env",
-                   return_value={"XAI_API_KEY": "dotenv-secret"}):
+                   return_value={"XAI_API_KEY": "k-1001"}):
             # Sanity: get_env_value resolves through load_env when
             # os.environ is empty.
             from hermes_cli.config import get_env_value as live_get
-            assert live_get("XAI_API_KEY") == "dotenv-secret"
+            assert live_get("XAI_API_KEY") == "k-1001"
 
             with patch("requests.post", side_effect=fake_post), \
                  patch("builtins.open", MagicMock()):
                 result = tt._transcribe_xai("/tmp/fake.mp3", "grok-stt")
 
         assert result["success"] is True
-        assert captured["headers"]["Authorization"] == "Bearer dotenv-secret"
+        assert captured["headers"]["Authorization"] == "Bearer k-1001"

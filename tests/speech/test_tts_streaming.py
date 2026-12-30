@@ -400,7 +400,7 @@ def test_xai_stream_reports_errors_and_bounds_received_audio(monkeypatch, outcom
     from websockets.exceptions import ConnectionClosed
     import hermes_cli.auth_xai
 
-    monkeypatch.setattr(hermes_cli.auth_xai, "resolve_xai_http_credentials", lambda **kw: {"api_key": "test-key"})
+    monkeypatch.setattr(hermes_cli.auth_xai, "resolve_xai_http_credentials", lambda **kw: {"api_key": "k-1001"})
     monkeypatch.setattr(ts, "_STREAM_SENTENCE_BYTE_CAP", 100)
     closed = threading.Event()
 

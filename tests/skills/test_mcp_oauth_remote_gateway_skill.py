@@ -46,7 +46,7 @@ def _write_token_files(tokens_dir: Path, server="stripe", resource="https://mcp.
                        refresh_token="rt-1"):
     tokens_dir.mkdir(parents=True, exist_ok=True)
     tok = {
-        "access_token": "at-stored",
+        "access_token": "k-1001",
         "token_type": "Bearer",
         "expires_in": 3600,
         "refresh_token": refresh_token,

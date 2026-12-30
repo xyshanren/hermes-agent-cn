@@ -182,9 +182,9 @@ def test_managed_consumers_run_their_business_protocol(consumer_store, monkeypat
         " print(json.dumps([{'key':'FIXTURE_VALUE','value':os.environ['BWS_ACCESS_TOKEN']}]))\n"
     ).encode())
     install_bws()
-    assert fetch_bitwarden_secrets(access_token="local-token", project_id="0b6c1a8e-3f2d-4c5b-9a7e-1d2f3a4b5c6d", use_cache=False,
+    assert fetch_bitwarden_secrets(access_token="k-1001", project_id="0b6c1a8e-3f2d-4c5b-9a7e-1d2f3a4b5c6d", use_cache=False,
                                   server_url="https://vault.example.invalid") == (
-        {"FIXTURE_VALUE": "local-token"}, []
+        {"FIXTURE_VALUE": "k-1001"}, []
     )
     pin(consumer_store, "iron-proxy", payload=(
         f"#!{sys.executable}\nimport os,sys\n"

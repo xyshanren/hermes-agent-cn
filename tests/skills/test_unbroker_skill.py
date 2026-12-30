@@ -374,7 +374,7 @@ def test_auto_configure_picks_most_autonomous():
         assert cfg["browser_backend"] == "auto"
         # SMTP creds -> programmatic email; Browserbase key -> cloud browser
         cfg = config.auto_configure(env={"EMAIL_ADDRESS": "agent@gmail.com",
-                                         "EMAIL_PASSWORD": "app-pass",
+                                         "EMAIL_PASSWORD": "k-1001",
                                          "BROWSERBASE_API_KEY": "bb"})
         assert cfg["email_mode"] == "programmatic"
         assert cfg["browser_backend"] == "browserbase"

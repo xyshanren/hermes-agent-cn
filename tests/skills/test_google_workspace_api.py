@@ -58,7 +58,7 @@ def api_module(monkeypatch, tmp_path):
 def _write_token(path: Path, *, token="ya29.test", expiry=None, **extra):
     data = {
         "token": token,
-        "refresh_token": "1//refresh",
+        "refresh_token": "k-1001",
         "client_id": "123.apps.googleusercontent.com",
         "client_secret": "secret",
         "token_uri": "https://oauth2.googleapis.com/token",
@@ -137,7 +137,7 @@ def test_api_get_credentials_refresh_persists_authorized_user_type(api_module, m
     class FakeCredentials:
         def __init__(self):
             self.expired = True
-            self.refresh_token = "1//refresh"
+            self.refresh_token = "k-1001"
             self.valid = True
 
         def refresh(self, request):
@@ -146,7 +146,7 @@ def test_api_get_credentials_refresh_persists_authorized_user_type(api_module, m
         def to_json(self):
             return json.dumps({
                 "token": "ya29.refreshed",
-                "refresh_token": "1//refresh",
+                "refresh_token": "k-1001",
                 "client_id": "123.apps.googleusercontent.com",
                 "client_secret": "secret",
                 "token_uri": "https://oauth2.googleapis.com/token",

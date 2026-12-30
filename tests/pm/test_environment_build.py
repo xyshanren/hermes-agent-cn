@@ -450,7 +450,7 @@ def test_child_output_is_live_and_keeps_explicit_index_credentials(tmp_path, mon
 
     output = AcknowledgingLog()
     child_env = dict(os.environ, UV_INDEX_PRIVATE_USERNAME="fixture-user",
-                     UV_INDEX_PRIVATE_PASSWORD="fixture-secret",
+                     UV_INDEX_PRIVATE_PASSWORD="k-1001",
                      UV_DEFAULT_INDEX="https://fixture.invalid/simple",
                      UV_PROJECT="/poison/project", UV_VENV_SEED="true", UV_SYSTEM_PYTHON="true",
                      UV_PYTHON="/poison/python", UV_CACHE_DIR="/poison/cache")
@@ -465,7 +465,7 @@ def test_child_output_is_live_and_keeps_explicit_index_credentials(tmp_path, mon
         "while not release.exists() and time.monotonic() < deadline: time.sleep(.01)\n"
         "assert release.exists(), 'log was hidden until process exit'\n"
         "assert os.environ['UV_INDEX_PRIVATE_USERNAME'] == 'fixture-user'\n"
-        "assert os.environ['UV_INDEX_PRIVATE_PASSWORD'] == 'fixture-secret'\n"
+        "assert os.environ['UV_INDEX_PRIVATE_PASSWORD'] == 'k-1001'\n"
         "assert os.environ['UV_DEFAULT_INDEX'] == 'https://fixture.invalid/simple'\n"
         "assert not {'UV_PROJECT', 'UV_VENV_SEED', 'UV_SYSTEM_PYTHON'} & os.environ.keys()\n"
         f"assert os.environ['UV_PYTHON'] == {sys.executable!r}\n"

@@ -13,7 +13,7 @@ from providers.base import ProviderProfile
 
 
 @pytest.mark.parametrize("provider", ["kimi-coding", "kimi-coding-cn"])
-@pytest.mark.parametrize("key", ["sk-kimi-test", "moonshot-legacy-test"])
+@pytest.mark.parametrize("key", ["sk-kimi" + "-1001", "moonshot-legacy-test"])
 def test_kimi_key_routing_for_status_and_credentials(monkeypatch, provider, key):
     expected = KIMI_CODE_BASE_URL if key.startswith("sk-kimi-") else (
         "https://api.moonshot.cn/v1" if provider == "kimi-coding-cn" else "https://api.moonshot.ai/v1"
@@ -27,7 +27,7 @@ def test_kimi_key_routing_for_status_and_credentials(monkeypatch, provider, key)
 
 def test_kimi_env_override_is_verbatim(monkeypatch):
     provider = "kimi-coding"
-    monkeypatch.setenv("KIMI_API_KEY", "sk-kimi-test")
+    monkeypatch.setenv("KIMI_API_KEY", "sk-kimi" + "-1001")
     monkeypatch.delenv("KIMI_CODING_API_KEY", raising=False)
     monkeypatch.setenv("KIMI_BASE_URL", "https://proxy.example/v1/")
     assert get_api_key_provider_status(provider)["base_url"] == "https://proxy.example/v1/"
@@ -291,7 +291,7 @@ def test_discovered_hookless_kimi_reregistration_keeps_bundled_routing(tmp_path)
         "register_provider(ProviderProfile(name='kimi-coding', display_name='User override'))\n"
     )
     env = os.environ.copy()
-    env.update(HERMES_HOME=str(home), KIMI_API_KEY="sk-kimi-test", HERMES_DISABLE_LAZY_INSTALLS="1")
+    env.update(HERMES_HOME=str(home), KIMI_API_KEY="sk-kimi" + "-1001", HERMES_DISABLE_LAZY_INSTALLS="1")
     for key in ("KIMI_CODING_API_KEY", "KIMI_BASE_URL", "HERMES_PROFILE"):
         env.pop(key, None)
     root = Path(__file__).resolve().parents[2]
@@ -317,7 +317,7 @@ def test_plain_reregistration_keeps_kimi_routing(monkeypatch):
 
     providers.get_provider_profile("kimi-coding")
     monkeypatch.setitem(providers._REGISTRY, "kimi-coding", ProviderProfile(name="kimi-coding"))
-    monkeypatch.setenv("KIMI_API_KEY", "sk-kimi-test")
+    monkeypatch.setenv("KIMI_API_KEY", "sk-kimi" + "-1001")
     monkeypatch.delenv("KIMI_CODING_API_KEY", raising=False)
     monkeypatch.delenv("KIMI_BASE_URL", raising=False)
     assert get_api_key_provider_status("kimi-coding")["base_url"] == KIMI_CODE_BASE_URL
@@ -333,7 +333,7 @@ def test_existing_profile_hook_signature_remains_usable(monkeypatch):
 
     providers.get_provider_profile("kimi-coding")
     monkeypatch.setitem(providers._REGISTRY, "kimi-coding", LegacyProfile(name="kimi-coding"))
-    monkeypatch.setenv("KIMI_API_KEY", "sk-kimi-test")
+    monkeypatch.setenv("KIMI_API_KEY", "sk-kimi" + "-1001")
     monkeypatch.delenv("KIMI_CODING_API_KEY", raising=False)
     monkeypatch.delenv("KIMI_BASE_URL", raising=False)
     assert resolve_api_key_provider_credentials("kimi-coding")["base_url"] == "https://legacy-hook.example/v1"
@@ -346,7 +346,7 @@ def test_seed_and_refresh_ignore_active_hook(monkeypatch, tmp_path, path):
     from agent.client_lifecycle import ClientLifecycleMixin
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("KIMI_API_KEY", "sk-kimi-test")
+    monkeypatch.setenv("KIMI_API_KEY", "sk-kimi" + "-1001")
     monkeypatch.delenv("KIMI_CODING_API_KEY", raising=False)
     monkeypatch.delenv("KIMI_BASE_URL", raising=False)
     providers.get_provider_profile("kimi-coding")
@@ -399,7 +399,7 @@ def test_bundled_lookup_waits_for_discovery_running_on_another_thread(monkeypatc
     results = []
     discovery = threading.Thread(target=providers._discover_providers)
     lookup = threading.Thread(target=lambda: results.append(resolve_provider_base_url(
-        "kimi-coding", "sk-kimi-test", "https://api.moonshot.ai/v1", "", bundled_only=True)))
+        "kimi-coding", "sk-kimi" + "-1001", "https://api.moonshot.ai/v1", "", bundled_only=True)))
     discovery.start()
     try:
         assert started.wait(10)

@@ -333,7 +333,7 @@ def test_non_idempotent_signed_post_does_not_retry_cloudflare_524(request, monke
             r2.signed_request(
                 "POST",
                 f"http://127.0.0.1:{server.server_port}/hermes-releases/key?uploads=",
-                creds={"access_key_id": "AKIAIOSFODNN7EXAMPLE", "secret_key": "secret"},
+                creds={"access_key_id": "AKIAIOSFODNN7EXAMPLE", "secret_key": "k-1001"},
                 now="20150830T123600Z",
             )
         assert raised.value.status == 524

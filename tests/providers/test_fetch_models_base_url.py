@@ -54,7 +54,7 @@ class TestFetchModelsBaseUrlOverride:
                 models_url="http://127.0.0.1:1/models",  # unreachable
             )
             result = profile.fetch_models(
-                api_key="test-key",
+                api_key="k-1001",
                 base_url=f"http://127.0.0.1:{port}",
             )
             assert result == ["proxy-model-b"]
@@ -74,7 +74,7 @@ class TestFetchModelsBaseUrlOverride:
             )
             # Caller echoes the profile default back — models_url must win.
             result = profile.fetch_models(
-                api_key="test-key",
+                api_key="k-1001",
                 base_url="http://127.0.0.1:1/",  # same default, trailing slash
             )
             assert result == ["catalog-model"]
@@ -146,9 +146,9 @@ class TestFetchModelsRedirectCredentialStripping:
             profile = ProviderProfile(
                 name="test",
                 base_url=f"http://127.0.0.1:{port}",
-                default_headers={"x-api-key": "default-header-secret"},
+                default_headers={"x-api-key": "k-1002"},
             )
-            result = profile.fetch_models(api_key="bearer-secret")
+            result = profile.fetch_models(api_key="k-1003")
         finally:
             server.shutdown()
             second_server.shutdown()
@@ -169,8 +169,8 @@ class TestFetchModelsRedirectCredentialStripping:
             lambda port, _: f"http://127.0.0.1:{port}/redirected"
         )
         assert result == ["redirected-model"]
-        assert headers.get("authorization") == "Bearer bearer-secret"
-        assert headers.get("x-api-key") == "default-header-secret"
+        assert headers.get("authorization") == "Bearer k-1003"
+        assert headers.get("x-api-key") == "k-1002"
 
 
 class TestModelPickerBaseUrlIntegration:

@@ -145,7 +145,7 @@ def test_credentials_follow_the_profile_secret_scope(monkeypatch):
     captured: dict = {}
     set_multiplex_active(True)
     try:
-        token = set_secret_scope({"DEEPINFRA_API_KEY": "profile-b-key", "DEEPINFRA_BASE_URL": "https://profile-b.example/v1"})
+        token = set_secret_scope({"DEEPINFRA_API_KEY": "k-1001", "DEEPINFRA_BASE_URL": "https://profile-b.example/v1"})
         try:
             with patch.dict("sys.modules", {"openai": _fake_openai_with_capture(captured)}), \
                     _mock_url_download(captured):
@@ -161,5 +161,5 @@ def test_credentials_follow_the_profile_secret_scope(monkeypatch):
         set_multiplex_active(False)
         if captured.get("http_client") is not None:
             captured["http_client"].close()
-    assert captured["api_key"] == "profile-b-key"
+    assert captured["api_key"] == "k-1001"
     assert captured["base_url"] == "https://profile-b.example/v1"

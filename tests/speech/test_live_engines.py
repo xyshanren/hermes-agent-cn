@@ -345,7 +345,7 @@ def test_a_rejected_config_key_points_at_config_yaml(keys, monkeypatch):
 
     monkeypatch.setattr(elevenlabs_live, "open_credentialed_url", refuse)
     keys.available = {"elevenlabs-live"}
-    _use_config(monkeypatch, {"elevenlabs_live": {"api_key": "sk_inline"}})
+    _use_config(monkeypatch, {"elevenlabs_live": {"api_key": "k-1001"}})
 
     with pytest.raises(RuntimeError, match=r"Replace voice\.elevenlabs_live\.api_key in config\.yaml\.$"):
         create_live_session(LiveSessionRequest(engine="elevenlabs-live"))

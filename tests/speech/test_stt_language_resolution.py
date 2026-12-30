@@ -59,7 +59,7 @@ class TestXaiNoForcedEnglish:
         monkeypatch.setattr(_requests, "post", fake_post)
         with patch.object(tt, "_load_stt_config", return_value={}), \
              patch("hermes_cli.auth_xai.resolve_xai_http_credentials",
-                   return_value={"api_key": "xai-test", "base_url": "https://api.x.ai/v1"}):
+                   return_value={"api_key": "k-1001", "base_url": "https://api.x.ai/v1"}):
             result = tt._transcribe_xai(str(audio), "grok-stt")
 
         assert result["success"] is True
@@ -90,7 +90,7 @@ class TestXaiNoForcedEnglish:
         )
         with patch.object(tt, "_load_stt_config", return_value={"language": "he"}), \
              patch("hermes_cli.auth_xai.resolve_xai_http_credentials",
-                   return_value={"api_key": "xai-test", "base_url": "https://api.x.ai/v1"}):
+                   return_value={"api_key": "k-1001", "base_url": "https://api.x.ai/v1"}):
             result = tt._transcribe_xai(str(audio), "grok-stt")
 
         assert result["success"] is True

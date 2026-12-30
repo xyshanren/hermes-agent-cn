@@ -1581,7 +1581,7 @@ def test_tools_carry_bearer_token_when_configured(monkeypatch) -> None:
     """配 token：qq_send_* 与 qq_napcat_api 自动携带 Bearer，假 server 200。"""
     from plugins.platforms.onebot import tools
 
-    monkeypatch.setenv("ONEBOT_ACCESS_TOKEN", "s3cret-token")
+    monkeypatch.setenv("ONEBOT_ACCESS_TOKEN", "k-1002")
     srv = _ToolHeaderServer()
     try:
         monkeypatch.setattr(tools, "_BASE", f"http://127.0.0.1:{srv.port}")
@@ -1600,7 +1600,7 @@ def test_tools_carry_bearer_token_when_configured(monkeypatch) -> None:
     assert by_path["/api/send_media"]["method"] == "POST"
     assert by_path["/api/napcat"]["method"] == "GET"
     for s in srv.seen:
-        assert s["authorization"] == "Bearer s3cret-token"
+        assert s["authorization"] == "Bearer k-1002"
 
 
 def test_tools_send_no_authorization_without_token(monkeypatch) -> None:
@@ -1644,13 +1644,13 @@ def test_tools_token_prefers_env_over_config(monkeypatch) -> None:
         lambda: SimpleNamespace(
             platforms={
                 Platform("onebot"): SimpleNamespace(
-                    extra={"access_token": "config-token"}
+                    extra={"access_token": "k-1001"}
                 )
             }
         ),
     )
     monkeypatch.delenv("ONEBOT_ACCESS_TOKEN", raising=False)
-    assert tools._access_token() == "config-token"
+    assert tools._access_token() == "k-1001"
     monkeypatch.setenv("ONEBOT_ACCESS_TOKEN", "env-token")
     assert tools._access_token() == "env-token"
 
@@ -1661,7 +1661,7 @@ def test_tools_e2e_token_against_api_gate(monkeypatch) -> None:
 
     from plugins.platforms.onebot import tools
 
-    adapter = _make_adapter(access_token="s3cret-token")
+    adapter = _make_adapter(access_token="k-1002")
     calls: list = []
 
     async def fake_call(action, params, timeout=15.0):
@@ -1678,7 +1678,7 @@ def test_tools_e2e_token_against_api_gate(monkeypatch) -> None:
     async def run():
         runner, port = await _start_api_server(adapter)
         try:
-            monkeypatch.setenv("ONEBOT_ACCESS_TOKEN", "s3cret-token")
+            monkeypatch.setenv("ONEBOT_ACCESS_TOKEN", "k-1002")
             monkeypatch.setattr(tools, "_BASE", f"http://127.0.0.1:{port}")
             # tools._http 是同步 urllib，放线程池跑，避免阻塞服务响应的 loop
             loop = asyncio.get_running_loop()
@@ -1992,7 +1992,7 @@ def test_api_auth_token_missing_credentials_rejected() -> None:
     """已配 access_token：三端点无凭证 → 401，且不触发任何 action。"""
     from aiohttp import ClientSession
 
-    adapter = _make_adapter(access_token="s3cret-token")
+    adapter = _make_adapter(access_token="k-1002")
     calls: list = []
 
     async def fake_call(*args, **kwargs):
@@ -2028,7 +2028,7 @@ def test_api_auth_token_wrong_credentials_rejected() -> None:
     """已配 access_token：错凭证 → 401。"""
     from aiohttp import ClientSession
 
-    adapter = _make_adapter(access_token="s3cret-token")
+    adapter = _make_adapter(access_token="k-1002")
     calls: list = []
 
     async def fake_call(*args, **kwargs):
@@ -2057,7 +2057,7 @@ def test_api_auth_token_correct_credentials_accepted() -> None:
     """已配 access_token：正确 Bearer → 200。"""
     from aiohttp import ClientSession
 
-    adapter = _make_adapter(access_token="s3cret-token")
+    adapter = _make_adapter(access_token="k-1002")
 
     async def fake_call(action, params, timeout=15.0):
         assert action == "get_group_msg_history"
@@ -2071,7 +2071,7 @@ def test_api_auth_token_correct_credentials_accepted() -> None:
             async with ClientSession() as sess:
                 async with sess.get(
                     f"http://127.0.0.1:{port}/api/group_history?group_id=88888",
-                    headers={"Authorization": "Bearer s3cret-token"},
+                    headers={"Authorization": "Bearer k-1002"},
                 ) as resp:
                     assert resp.status == 200
                     body = await resp.json()
@@ -2159,7 +2159,7 @@ def test_api_send_media_local_file_requires_credentials() -> None:
     from aiohttp import ClientSession
 
     secret = str(Path(tempfile.gettempdir()) / "hermes_onebot_auth_secret.txt")
-    adapter = _make_adapter(access_token="s3cret-token")
+    adapter = _make_adapter(access_token="k-1002")
     sent: list = []
 
     async def fake_send_document(chat_id, path, file_name=None):
@@ -2180,7 +2180,7 @@ def test_api_send_media_local_file_requires_credentials() -> None:
                 async with sess.post(
                     f"http://127.0.0.1:{port}/api/send_media",
                     json={"chat_id": "private:10001", "kind": "file", "path": secret},
-                    headers={"Authorization": "Bearer s3cret-token"},
+                    headers={"Authorization": "Bearer k-1002"},
                 ) as resp:
                     assert resp.status == 200
                     assert (await resp.json())["status"] == "ok"

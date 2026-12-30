@@ -176,7 +176,7 @@ def _run_ws_monitor(monkeypatch, capsys, argv, env_key=None):
 
 
 def test_ws_monitor_connect_diagnostic_omits_cloud_token(monkeypatch, capsys):
-    secret = "synthetic-" + "cloud-key-1234"
+    secret = "k-1001" + "cloud-key-1234"
     err, urls = _run_ws_monitor(
         monkeypatch, capsys, ["--host", "https://cloud.comfy.org"], env_key=secret
     )
@@ -187,7 +187,7 @@ def test_ws_monitor_connect_diagnostic_omits_cloud_token(monkeypatch, capsys):
 
 
 def test_ws_monitor_connect_diagnostic_omits_url_userinfo(monkeypatch, capsys):
-    password = "synthetic-" + "pw-5678"
+    password = "k-1001" + "pw-5678"
     err, urls = _run_ws_monitor(
         monkeypatch, capsys, ["--host", f"http://user:{password}@[::1]:8188/comfy"]
     )

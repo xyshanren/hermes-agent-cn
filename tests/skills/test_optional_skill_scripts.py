@@ -38,13 +38,13 @@ def test_evolver_provider_routing(relative, monkeypatch):
 
     constructor = Mock()
     monkeypatch.setattr(openai, "OpenAI", constructor)
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-only-key")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k-1001")
     monkeypatch.setenv("EVOLVER_MODEL", "test/provider-model")
     script = runpy.run_path(str(RESEARCH / "darwinian-evolver" / relative))
     create = constructor.return_value.chat.completions.create
     create.return_value = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="reply"))])
     assert script["_prompt_llm"]("question") == "reply"
-    constructor.assert_called_once_with(api_key="test-only-key", base_url="https://openrouter.ai/api/v1")
+    constructor.assert_called_once_with(api_key="k-1001", base_url="https://openrouter.ai/api/v1")
     assert create.call_args.kwargs["model"] == "test/provider-model"
     assert create.call_args.kwargs["messages"] == [{"role": "user", "content": "question"}]
     monkeypatch.delenv("OPENROUTER_API_KEY")

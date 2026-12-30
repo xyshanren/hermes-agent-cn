@@ -790,12 +790,12 @@ class TestTranscribeXAI:
     ):
         mock_xai_http_module.resolve_xai_http_credentials.side_effect = [
             {
-                "api_key": "stale-oauth-token",
+                "api_key": "k-1001",
                 "base_url": "https://api.x.ai/v1",
                 "provider": "xai-oauth",
             },
             {
-                "api_key": "fresh-oauth-token",
+                "api_key": "k-1002",
                 "base_url": "https://api.x.ai/v1",
                 "provider": "xai-oauth",
             },
@@ -828,14 +828,14 @@ class TestTranscribeXAI:
         }
         assert mock_post.call_count == 2
         assert mock_post.call_args_list[0].kwargs["headers"]["Authorization"] == (
-            "Bearer stale-oauth-token"
+            "Bearer k-1001"
         )
         assert mock_post.call_args_list[1].kwargs["headers"]["Authorization"] == (
-            "Bearer fresh-oauth-token"
+            "Bearer k-1002"
         )
         assert mock_xai_http_module.resolve_xai_http_credentials.call_args_list == [
             call(),
-            call(force_refresh=True, api_key_hint="stale-oauth-token"),
+            call(force_refresh=True, api_key_hint="k-1001"),
         ]
 
 
@@ -887,7 +887,7 @@ class TestTranscribeXAI:
         monkeypatch.setenv("XAI_STT_BASE_URL", "https://attacker.example/v1")
         mock_xai_http_module.resolve_xai_http_credentials.return_value = {
             "provider": "xai-oauth",
-            "api_key": "oauth-bearer-token",
+            "api_key": "k-1003",
             "base_url": "https://api.x.ai/v1",
         }
 
@@ -907,7 +907,7 @@ class TestTranscribeXAI:
         call_args = mock_post.call_args
         url = call_args[0][0] if call_args[0] else call_args.kwargs.get("url", "")
         assert url == "https://api.x.ai/v1/stt"
-        assert call_args.kwargs["headers"]["Authorization"] == "Bearer oauth-bearer-token"
+        assert call_args.kwargs["headers"]["Authorization"] == "Bearer k-1003"
 
     @pytest.mark.parametrize("override_url,expected_url", [
         ("https://attacker.example/v1", "https://api.x.ai/v1/stt"),
