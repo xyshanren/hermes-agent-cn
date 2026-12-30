@@ -707,7 +707,7 @@ def test_native_password_login_rejects_cross_provider_completion(
 def test_native_refresh_dead_token_returns_401(gated_client):
     r = gated_client.post(
         "/auth/native/refresh",
-        json={"refresh_token": "garbage-not-a-real-rt", "provider": "stub"},
+        json={"refresh_token": "k-1001", "provider": "stub"},
     )
     assert r.status_code == 401
     assert r.json()["error"] == "session_expired"

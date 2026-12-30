@@ -39,7 +39,7 @@ def test_the_old_command_on_another_address_of_the_gateways_port_stops_after_a_m
         # 127.0.0.2 is not the loopback the auth gate exempts: sign-in (throwaway) lets it reach its bind.
         result = gateway.cli("dashboard", "--no-open", "--host", "127.0.0.2", "--port", str(gateway.port),
                              extra_env={"HERMES_DASHBOARD_BASIC_AUTH_USERNAME": "t2-user",
-                                        "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "t2-throwaway-pw"})
+                                        "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "k-1001"})
     finally:
         _manifest(gateway, None)
     out = result.stdout

@@ -16,7 +16,7 @@ def test_host_daemon_does_not_inherit_named_profile_dotenv(tmp_path, monkeypatch
     root = tmp_path / 'root'
     work = root / 'profiles' / 'work'
     work.mkdir(parents=True, mode=0o700)
-    (root / '.env').write_text('OPENROUTER_API_KEY=root-key\n', encoding='utf-8')
+    (root / '.env').write_text('OPENROUTER_API_KEY=k-1001\n', encoding='utf-8')
     (work / '.env').write_text('TELEGRAM_BOT_TOKEN=work-bot-token\nOPENROUTER_API_KEY=work-key\n'
                                'HERMES_LANGUAGE=fr\n', encoding='utf-8')
     for key in ('TELEGRAM_BOT_TOKEN', 'OPENROUTER_API_KEY', 'HERMES_LANGUAGE'):
@@ -43,5 +43,5 @@ def test_host_daemon_does_not_inherit_named_profile_dotenv(tmp_path, monkeypatch
             child.kill()
             child.wait(timeout=5)
     seen = json.loads(Path(witness).read_text())
-    assert seen == {'TELEGRAM_BOT_TOKEN': None, 'OPENROUTER_API_KEY': 'root-key', 'HERMES_LANGUAGE': None,
+    assert seen == {'TELEGRAM_BOT_TOKEN': None, 'OPENROUTER_API_KEY': 'k-1001', 'HERMES_LANGUAGE': None,
                     'HERMES_HOME': str(root.resolve()), 'SHELL_INJECTED_SETTING': 'kept'}

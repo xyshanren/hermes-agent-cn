@@ -15,7 +15,7 @@ from tests.hermes_cli.live_gateway import home_env, run_cli, write_config
 
 pytestmark = pytest.mark.platforms("linux")
 
-USER, PASSWORD = "spike-admin", "throwaway-Pw-51c2"  # invented for this test
+USER, PASSWORD = "k-1001", "throwaway-Pw-51c2"  # invented for this test
 
 _PEM = ('TLS_KEY="-----BEGIN SCRATCH PEM BLOCK-----\n'
         'c2NyYXRjaCBibG9jayBib2R5\n'
@@ -46,14 +46,14 @@ def test_whole_assignments_go_and_a_look_alike_line_inside_a_pem_stays(tmp_path)
     home, env = _home(tmp_path)
     dotenv = _write_env(home, (
         "PLAIN_SETTING=first\n" + _PEM
-        + 'HERMES_DASHBOARD_BASIC_AUTH_PASSWORD="old-pass-first-line\nold-pass-second-line"\n'
+        + 'HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=' + '"k-1001\nk-1002"\n'
         + "OTHER_SETTING=kept\n").encode())
 
     result = _set_password(env)
 
     assert result.returncode == 0, result.stdout
     assert "Removed HERMES_DASHBOARD_BASIC_AUTH_PASSWORD from .env" in result.stdout
-    assert "old-pass" not in result.stdout
+    assert "k-1001" not in result.stdout
     assert dotenv.read_bytes() == ("PLAIN_SETTING=first\n" + _PEM + "OTHER_SETTING=kept\n").encode()
     assert stat.S_IMODE(dotenv.stat().st_mode) == 0o640
     loaded = dotenv_values(dotenv)

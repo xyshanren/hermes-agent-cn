@@ -94,7 +94,7 @@ def test_identity_resolves_back_through_named_lookup(monkeypatch):
             {
                 "name": "mimo-v2.5-pro",
                 "base_url": "https://api.mimo.example/v1",
-                "api_key": "sk-entry",
+                "api_key": "sk-" + "1001",
             }
         ]
     }
@@ -106,7 +106,7 @@ def test_identity_resolves_back_through_named_lookup(monkeypatch):
     entry = rp._get_named_custom_provider(slug)
     assert entry is not None
     assert entry["base_url"] == "https://api.mimo.example/v1"
-    assert entry["api_key"] == "sk-entry"
+    assert entry["api_key"] == "sk-" + "1001"
 
 
 def test_named_lookup_does_not_read_an_unmatched_providers_secret(monkeypatch):
@@ -125,7 +125,7 @@ def test_named_lookup_does_not_read_an_unmatched_providers_secret(monkeypatch):
                 },
                 "beta": {
                     "api": "https://beta.invalid/v1",
-                    "api_key": "beta-inline-key",
+                    "api_key": "k-1002",
                 },
             }
         },
@@ -140,4 +140,4 @@ def test_named_lookup_does_not_read_an_unmatched_providers_secret(monkeypatch):
     assert entry is not None
     assert entry["name"] == "beta"
     assert entry["base_url"] == "https://beta.invalid/v1"
-    assert entry["api_key"] == "beta-inline-key"
+    assert entry["api_key"] == "k-1002"

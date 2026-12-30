@@ -173,7 +173,7 @@ def test_apply_extra_headers_authorization_replaces_sdk_bearer_in_any_case():
     from openai._models import FinalRequestOptions
 
     client_kwargs: dict[str, Any] = {
-        "api_key": "sdk-TEST",
+        "api_key": "k-1001",
         "base_url": "https://llm.internal.example.com/v1",
         "default_headers": {"authorization": "Bearer global-TEST"},
     }

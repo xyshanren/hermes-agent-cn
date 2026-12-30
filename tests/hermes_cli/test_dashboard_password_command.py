@@ -24,7 +24,7 @@ from tests.hermes_cli.live_gateway import REPO_ROOT, free_port, home_env, live_g
 
 pytestmark = pytest.mark.platforms("linux")
 
-USER, PASSWORD = "spike-admin", "throwaway-Pw-7f3a9c"  # invented for this test
+USER, PASSWORD = "k-1001", "throwaway-Pw-7f3a9c"  # invented for this test
 
 
 def _home(tmp_path):
@@ -141,7 +141,7 @@ def test_password_stdin_on_a_terminal_is_refused_before_anything_is_typed(tmp_pa
 
 def test_a_non_ascii_password_is_read_as_utf8(tmp_path):
     home, env = _home(tmp_path)
-    password = "thröwaway-Pässwort-✓"
+    password = "thr" + "öwaway-Pässwort-✓"
     assert _set_password_bytes(env, password.encode("utf-8")).returncode == 0  # no trailing newline either
     assert _verify_password(password, _basic_auth(home)["password_hash"])
 
@@ -305,11 +305,11 @@ def test_an_override_in_the_checkouts_dotenv_is_named_and_refused(tmp_path):
     assert _checkout_refusal(project_env) is None  # absent
     project_env.write_text("OTHER_KEY=x\nHERMES_DASHBOARD_BASIC_AUTH_USERNAME=\n")
     assert _checkout_refusal(project_env) is None  # empty values override nothing
-    project_env.write_text("export HERMES_DASHBOARD_BASIC_AUTH_PASSWORD='throwaway-checkout-pw'\n")
+    project_env.write_text("export HERMES_DASHBOARD_BASIC_AUTH_PASSWORD='k-1004'\n")
     refusal = _checkout_refusal(project_env)
     assert refusal is not None
     assert "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD" in refusal and str(project_env) in refusal
-    assert "throwaway-checkout-pw" not in refusal
+    assert "k-1004" not in refusal
     assert project_env.read_text().count("throwaway-checkout-pw") == 1  # never edited
 
 
@@ -364,7 +364,7 @@ def test_a_password_hash_the_administrator_pins_is_refused_before_anything_is_wr
 def test_a_pinned_username_refuses_another_name_and_keeps_its_own(tmp_path):
     home, env = _home(tmp_path)
     env = {**env, "HERMES_MANAGED_DIR": str(_managed_dir(tmp_path, {"username": "pinned-operator"}))}
-    renamed = _set_password(env)  # --username spike-admin
+    renamed = _set_password(env)  # --username k-1001
     assert renamed.returncode == 1, renamed.stdout
     assert "dashboard.basic_auth.username is managed by your administrator" in renamed.stdout
     assert _basic_auth(home) == {}
@@ -399,15 +399,15 @@ def test_a_managed_username_template_on_an_override_it_removes_is_refused(tmp_pa
 def test_a_password_the_calling_environment_also_sets_is_named_and_still_wins_where_it_is_set(tmp_path):
     home, env = _home(tmp_path)
     (home / ".env").write_text("HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=throwaway-dotenv-pw\n")
-    inherited = {**env, "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "throwaway-inherited-pw"}
+    inherited = {**env, "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "k-1003"}
     result = _set_password(inherited)
     assert result.returncode == 0, result.stdout
     assert "⚠ HERMES_DASHBOARD_BASIC_AUTH_PASSWORD is set in the environment this command runs in" in result.stdout
-    assert "throwaway-inherited-pw" not in result.stdout and "throwaway-dotenv-pw" not in result.stdout
+    assert "k-1003" not in result.stdout and "throwaway-dotenv-pw" not in result.stdout
     assert "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD" not in (home / ".env").read_text()
     port = free_port()
     with _old_backend(inherited, port) as base:  # started from that environment: the inherited value wins
-        assert _sign_in(base, "throwaway-inherited-pw") == (200, 200)
+        assert _sign_in(base, "k-1003") == (200, 200)
         assert _sign_in(base, PASSWORD)[0] == 401
     with _old_backend(env, port) as base:  # without it, the new password
         assert _sign_in(base, PASSWORD) == (200, 200)

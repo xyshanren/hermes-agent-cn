@@ -42,13 +42,13 @@ def test_served_profile_load_config_takes_its_own_env_value(monkeypatch, tmp_pat
     """#141266: an override-only read (cron recovery, log routing) resolves the served profile's
     own ``.env`` value instead of warning it "is not set" or borrowing the launch value."""
     served = _served_home(monkeypatch, tmp_path)
-    (served / ".env").write_text("SLACK_MCP_CLIENT_SECRET=served-value\n", encoding="utf-8")
+    (served / ".env").write_text("SLACK_MCP_CLIENT_SECRET=k-1001\n", encoding="utf-8")
     token = set_hermes_home_override(str(served))
     try:
         secret = cfg.load_config()["mcp_servers"]["slack"]["auth"]["client_secret"]
     finally:
         reset_hermes_home_override(token)
-    assert secret == "served-value"
+    assert secret == "k-1001"
 
 
 def test_launch_profile_and_scoped_reads_still_resolve(monkeypatch, tmp_path):
@@ -56,9 +56,9 @@ def test_launch_profile_and_scoped_reads_still_resolve(monkeypatch, tmp_path):
     # The launch profile's own unscoped read keeps os.environ.
     assert cfg._expand_env_vars("${SLACK_MCP_CLIENT_SECRET}") == "launch-value"
     token = set_hermes_home_override(str(served))
-    scope = ss.set_secret_scope({"SLACK_MCP_CLIENT_SECRET": "served-value"}, profile_home=str(served))
+    scope = ss.set_secret_scope({"SLACK_MCP_CLIENT_SECRET": "k-1001"}, profile_home=str(served))
     try:
-        assert cfg._expand_env_vars("${env:SLACK_MCP_CLIENT_SECRET}") == "served-value"
+        assert cfg._expand_env_vars("${env:SLACK_MCP_CLIENT_SECRET}") == "k-1001"
     finally:
         ss.reset_secret_scope(scope)
         reset_hermes_home_override(token)

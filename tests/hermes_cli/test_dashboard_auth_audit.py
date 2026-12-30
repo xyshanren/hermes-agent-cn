@@ -108,10 +108,10 @@ def test_audit_redacts_token_like_fields(profile_home):
     audit_log(
         AuditEvent.LOGIN_SUCCESS,
         provider="nous", access_token="should-not-appear",
-        refresh_token="also-not", code="not-this", state="nope",
+        refresh_token="k-1001", code="not-this", state="nope",
     )
     raw = (profile_home / "logs" / "dashboard-auth.log").read_text()
-    for forbidden in ("should-not-appear", "also-not", "not-this", "nope"):
+    for forbidden in ("should-not-appear", "k-1001", "not-this", "nope"):
         assert forbidden not in raw, f"token-like value leaked into audit log: {forbidden}"
 
 

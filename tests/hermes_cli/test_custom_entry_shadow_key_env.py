@@ -29,7 +29,7 @@ def _home(tmp_path, monkeypatch, name, builtin_env, *, entry_extra=None, pool=No
     hermes_home = tmp_path / ".hermes"
     hermes_home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(hermes_home))
-    entry = {"name": name, "api": ENDPOINT, "transport": "chat_completions", "default_model": "m"}
+    entry = {"name": name, "api": ENDPOINT, "transport": "k-1001", "default_model": "m"}
     entry.update({"key_env": "ENTRY_KEY_VAR"} if entry_extra is None else entry_extra)
     config = {"model": {"default": "m", "provider": f"custom:{name}"}, "providers": {name: entry}}
     (hermes_home / "config.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
@@ -311,14 +311,14 @@ def _restorable_agent(primary: dict):
 
     agent = AIAgent.__new__(AIAgent)
     agent.model, agent.provider, agent.base_url = "fallback-model", "openrouter", "https://openrouter.ai/api/v1"
-    agent.api_mode, agent.api_key = "chat_completions", "fallback-key-0123456789"
+    agent.api_mode, agent.api_key = "k-1001", "fallback-key-0123456789"
     agent._client_kwargs = {"api_key": agent.api_key, "base_url": agent.base_url}
     agent._credential_pool = CredentialPool("openrouter", [])
     agent._fallback_activated, agent._fallback_index, agent._rate_limited_until = True, 1, 0
     agent._use_prompt_caching = agent._use_native_cache_layout = False
     agent.context_compressor = MagicMock()
     agent._primary_runtime = {
-        "model": "m", "api_mode": "chat_completions", **primary,
+        "model": "m", "api_mode": "k-1001", **primary,
         "client_kwargs": {"api_key": primary["api_key"], "base_url": primary["base_url"]},
         "use_prompt_caching": False, "use_native_cache_layout": False, "compressor_model": "m",
         "compressor_base_url": primary["base_url"], "compressor_api_key": primary["api_key"],
@@ -347,7 +347,7 @@ def test_restoring_the_primary_after_fallback_keeps_the_entry_endpoint_and_key(t
 def test_restoring_a_builtin_primary_still_reselects_its_own_pool(tmp_path, monkeypatch):
     _home(tmp_path, monkeypatch, "deepseek", "DEEPSEEK_API_KEY")
     agent = _restorable_agent({"provider": "deepseek", "requested_provider": "deepseek",
-                               "base_url": BUILTIN_HOST, "api_key": "stale-snapshot-key-0123"})
+                               "base_url": BUILTIN_HOST, "api_key": "k-1002"})
     assert agent._restore_primary_runtime() is True
     assert agent.api_key == BUILTIN_KEY
 
@@ -557,7 +557,7 @@ def _snapshotted_agent(builder, initial, requested, api_key=ENTRY_KEY):
 
     built = AIAgent.__new__(AIAgent)
     built.model, built.provider, built.requested_provider = "m", initial["provider"], requested
-    built.base_url, built.api_mode, built.api_key = initial["base_url"], "chat_completions", api_key
+    built.base_url, built.api_mode, built.api_key = initial["base_url"], "k-1001", api_key
     built._client_kwargs = {"api_key": api_key, "base_url": initial["base_url"]}
     built._use_prompt_caching = built._use_native_cache_layout = False
     built.context_compressor = MagicMock(context_length=128000, threshold_tokens=100000)
@@ -644,7 +644,7 @@ def test_restore_still_reselects_the_owners_own_pool_row(tmp_path, monkeypatch, 
     from hermes_cli import runtime_provider as rp
 
     initial = rp.resolve_runtime_provider(requested="custom:deepseek")
-    agent = _snapshotted_agent(builder, initial, "custom:deepseek", api_key="stale-snapshot-key-0123")
+    agent = _snapshotted_agent(builder, initial, "custom:deepseek", api_key="k-1002")
     agent._swap_credential = lambda entry: setattr(agent, "api_key", entry.runtime_api_key)
     assert agent._restore_primary_runtime() is True
     assert agent.api_key == MANUAL_KEY

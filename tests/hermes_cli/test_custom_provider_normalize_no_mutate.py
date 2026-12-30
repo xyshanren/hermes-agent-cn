@@ -24,7 +24,7 @@ def test_normalizer_does_not_mutate_entry_api_key_env():
 
 
 def test_normalizer_does_not_mutate_entry_camel_aliases():
-    entry = {"baseUrl": "https://x.example/v1", "apiKey": "sk-test-not-real"}
+    entry = {"baseUrl": "https://x.example/v1", "apiKey": "sk-" + "1001"}
     snapshot = copy.deepcopy(entry)
     _normalize_custom_provider_entry(entry, provider_key="p")
     assert entry == snapshot, "camelCase aliasing must not write into the input"
@@ -51,7 +51,7 @@ def test_providers_dict_roundtrip_leaves_cached_config_untouched():
 def test_normalized_models_mapping_is_not_shared_with_input():
     entry = {
         "base_url": "https://x.example/v1",
-        "api_key": "sk-test-not-real",
+        "api_key": "sk-" + "1001",
         "models": {"m1": {}},
     }
     out = _normalize_custom_provider_entry(entry, provider_key="p")

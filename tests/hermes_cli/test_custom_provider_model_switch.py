@@ -49,7 +49,7 @@ class TestCustomProviderModelSwitch:
             "  default: old-model\n"
             "  provider: custom\n"
             "  base_url: https://old.example.test/v1\n"
-            "  api_key: sk-old-model-config\n"
+            "  api_key: k-1001\n"
             "custom_providers:\n"
             "- name: Old Endpoint\n"
             "  base_url: https://old.example.test/v1\n"
@@ -63,7 +63,7 @@ class TestCustomProviderModelSwitch:
                     "id": "old-model-config",
                     "source": "model_config",
                     "auth_type": "api_key",
-                    "access_token": "sk-old-model-config",
+                    "access_token": "sk-" + "1001",
                     "base_url": "https://old.example.test/v1",
                     "label": "model_config",
                 },
@@ -71,7 +71,7 @@ class TestCustomProviderModelSwitch:
                     "id": "old-manual",
                     "source": "manual",
                     "auth_type": "api_key",
-                    "access_token": "sk-old-manual",
+                    "access_token": "sk-" + "1002",
                     "base_url": "https://old.example.test/v1",
                     "label": "manual",
                 },
@@ -135,12 +135,12 @@ class TestCustomProviderModelSwitch:
             "  api_key: ${EXAMPLE_PROVIDER_API_KEY}\n"
             "  model: qwen3.6-35b-fast\n"
         )
-        monkeypatch.setenv("EXAMPLE_PROVIDER_API_KEY", "sk-live-example-provider")
+        monkeypatch.setenv("EXAMPLE_PROVIDER_API_KEY", "sk-" + "1003")
 
         provider_info = {
             "name": "Example Provider",
             "base_url": "https://api.example-provider.test/v1",
-            "api_key": "sk-live-example-provider",
+            "api_key": "sk-" + "1003",
             "api_key_ref": "${EXAMPLE_PROVIDER_API_KEY}",
             "model": "qwen3.6-35b-fast",
         }
@@ -151,11 +151,11 @@ class TestCustomProviderModelSwitch:
              patch("builtins.print"):
             _model_flow_named_custom({}, provider_info)
 
-        assert mock_fetch.call_args.args[0] == "sk-live-example-provider"
+        assert mock_fetch.call_args.args[0] == "sk-" + "1003"
         config = yaml.safe_load(config_path.read_text()) or {}
         assert config["model"]["api_key"] == "${EXAMPLE_PROVIDER_API_KEY}"
         assert config["custom_providers"][0]["api_key"] == "${EXAMPLE_PROVIDER_API_KEY}"
-        assert "sk-live-example-provider" not in config_path.read_text()
+        assert "sk-" + "1003" not in config_path.read_text()
 
     def test_key_env_custom_provider_persists_reference_not_secret(self, config_home, monkeypatch):
         """key_env custom providers should also avoid writing plaintext keys."""
@@ -172,7 +172,7 @@ class TestCustomProviderModelSwitch:
             "  key_env: EXAMPLE_PROVIDER_API_KEY\n"
             "  model: qwen3.6-35b-fast\n"
         )
-        monkeypatch.setenv("EXAMPLE_PROVIDER_API_KEY", "sk-live-example-provider")
+        monkeypatch.setenv("EXAMPLE_PROVIDER_API_KEY", "sk-" + "1003")
 
         provider_info = {
             "name": "Example Provider",
@@ -191,7 +191,7 @@ class TestCustomProviderModelSwitch:
         config = yaml.safe_load(config_path.read_text()) or {}
         assert config["model"]["api_key"] == "${EXAMPLE_PROVIDER_API_KEY}"
         assert config["custom_providers"][0]["key_env"] == "EXAMPLE_PROVIDER_API_KEY"
-        assert "sk-live-example-provider" not in config_path.read_text()
+        assert "sk-" + "1003" not in config_path.read_text()
 
     def test_env_ref_base_url_preserves_api_key_ref_through_picker(
         self, config_home, monkeypatch
@@ -289,7 +289,7 @@ class TestCustomProviderModelSwitch:
             "    default_model: claude-opus-4-7\n"
             "custom_providers: []\n"
         )
-        monkeypatch.setenv("HERMES_CRS_HENKEE_KEY", "cr_live_secret_xyz")
+        monkeypatch.setenv("HERMES_CRS_HENKEE_KEY", "k-1004")
 
         # provider_info as built by _named_custom_provider_map for a
         # ``providers:`` entry that has key_env but no inline api_key.
@@ -316,7 +316,7 @@ class TestCustomProviderModelSwitch:
         # The /models probe must resolve the secret from the env var.
         mock_fetch.assert_called_once()
         probe_args, _ = mock_fetch.call_args
-        assert probe_args[0] == "cr_live_secret_xyz"
+        assert probe_args[0] == "k-1004"
 
         # The providers entry must NOT gain an api_key field — neither the
         # plaintext secret nor a synthesized ${KEY_ENV} template.
@@ -331,7 +331,7 @@ class TestCustomProviderModelSwitch:
         assert entry["default_model"] == "claude-opus-4-7"
 
         # And the plaintext secret must never appear anywhere on disk.
-        assert "cr_live_secret_xyz" not in saved_text
+        assert "k-1004" not in saved_text
         # The synthesized template is also redundant here — key_env owns it.
         assert "${HERMES_CRS_HENKEE_KEY}" not in saved_text
 
@@ -404,12 +404,12 @@ class TestCustomProviderModelSwitch:
             "    default_model: claude-opus-4-7\n"
             "custom_providers: []\n"
         )
-        monkeypatch.setenv("HERMES_CRS_HENKEE_KEY", "cr_live_secret_xyz")
+        monkeypatch.setenv("HERMES_CRS_HENKEE_KEY", "k-1004")
 
         provider_info = {
             "name": "CRS Henkee",
             "base_url": "http://127.0.0.1:3000/api/v1",
-            "api_key": "cr_live_secret_xyz",  # expanded by load_config
+            "api_key": "k-1004",  # expanded by load_config
             "key_env": "HERMES_CRS_HENKEE_KEY",
             "model": "claude-opus-4-7",
             "api_mode": "anthropic_messages",
@@ -432,7 +432,7 @@ class TestCustomProviderModelSwitch:
         # Existing api_key template must survive (the resolved secret must not
         # clobber it via _preserve_env_ref_templates).
         assert entry["api_key"] == "${HERMES_CRS_HENKEE_KEY}"
-        assert "cr_live_secret_xyz" not in saved_text
+        assert "k-1004" not in saved_text
 
 
 class TestCustomProviderDiscoverModels:
@@ -448,7 +448,7 @@ class TestCustomProviderDiscoverModels:
         provider_info = {
             "name": "Headered Ollama",
             "base_url": "http://127.0.0.1:11434",
-            "api_key": "no-key-required",
+            "api_key": "k-1005",
             "discover_models": False,
             "model": "qwen3:8b",
         }

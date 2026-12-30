@@ -26,7 +26,7 @@ from tests.loopback_ports import listen_port as _free_port
 pytestmark = pytest.mark.platforms("linux")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-USER, PASSWORD = "prompt-admin", "throwaway-Prompt-Pw-41c2"  # invented for this test
+USER, PASSWORD = "k-1001", "throwaway-Prompt-Pw-41c2"  # invented for this test
 
 
 def _home(tmp_path, extra: dict | None = None):

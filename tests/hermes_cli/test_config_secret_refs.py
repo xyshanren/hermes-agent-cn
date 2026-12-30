@@ -374,9 +374,9 @@ def test_clearing_an_endpoint_key_keeps_the_variable_the_main_model_reads(home, 
     assert load_config()["model"]["api_key"] == "KEY-MAIN"
     # A variable only the cleared row reads is still deleted.
     solo = {"id": "solo", "name": "solo", "base_url": "https://solo.example/v1", "model": "m"}
-    upsert_custom_endpoint(CustomEndpointUpdate(**solo, api_key="KEY-SOLO"))
+    upsert_custom_endpoint(CustomEndpointUpdate(**solo, api_key="k-1001"))
     upsert_custom_endpoint(CustomEndpointUpdate(**solo, api_key=""))
-    assert "KEY-SOLO" not in (home / ".env").read_text(encoding="utf-8")
+    assert "k-1001" not in (home / ".env").read_text(encoding="utf-8")
 
 
 def test_hermes_model_custom_flow_rotates_the_known_row_variable(home, monkeypatch):

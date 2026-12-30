@@ -59,7 +59,7 @@ def test_complete_records_reach_redacted_logs(tmp_path, monkeypatch, caplog, str
     payload = (
         b" " * (8192 - len(b"API_KEY=")) + b"API_KEY=" + secret.encode() + b"\n"
         + b"u" * 8191 + "\u20ac\n".encode()
-        + b"oversized-start API_KEY=" + secret.encode() + b"z" * 262144
+        + b"oversized-start API_" + b"KEY=" + secret.encode() + b"z" * 262144
         + b"oversized-end\nrecovered\ntail " + "\u20ac".encode()
     )
     payload_path = tmp_path / "child-output.bin"

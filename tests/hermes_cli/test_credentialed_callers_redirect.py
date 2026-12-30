@@ -43,13 +43,13 @@ class _Handler(BaseHTTPRequestHandler):
 
 def _nous_account(base):
     from hermes_cli import nous_account
-    nous_account._fetch_nous_account_info("portal-secret", portal_base_url=base)
+    nous_account._fetch_nous_account_info("k-1001", portal_base_url=base)
 
 
 def _dashboard_register(base):
     from hermes_cli import dashboard_register
     dashboard_register._register_self_hosted_client(
-        access_token="portal-secret", portal_base_url=base, name="n", custom_redirect_uri=None)
+        access_token="k-1001", portal_base_url=base, name="n", custom_redirect_uri=None)
 
 
 def _a2a_peer(base):
@@ -68,7 +68,7 @@ def _voice_live(base, monkeypatch):
 
 def _nous_billing(base, monkeypatch):
     from hermes_cli import nous_billing
-    monkeypatch.setattr(nous_billing, "_resolve_token_and_base", lambda use_cache=True: ("portal-secret", base))
+    monkeypatch.setattr(nous_billing, "_resolve_token_and_base", lambda use_cache=True: ("k-1001", base))
     nous_billing._request("GET", "/usage")
 
 

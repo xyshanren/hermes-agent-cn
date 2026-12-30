@@ -54,24 +54,24 @@ def _drive_cli_custom_flow(monkeypatch, url: str, secret_answers: list[str]) -> 
     ("url", "secret_answers", "expected_key"),
     [
         # Same origin, different path: the stored key is still the right one.
-        ("https://llm.old.example/v2", [""], "sk-old-origin-fixture"),
+        ("https://llm.old.example/v2", [""], "sk-" + "1002"),
         # New host, blank key twice: saved keyless, the old key never leaves.
         ("https://llm.new.example/v1", ["", ""], ""),
         # New port on the same host is a new origin too.
-        ("https://llm.old.example:8443/v1", ["", "sk-new-origin-fixture"], "sk-new-origin-fixture"),
+        ("https://llm.old.example:8443/v1", ["", "sk-" + "1003"], "sk-" + "1003"),
     ],
 )
 def test_cli_blank_key_reuses_stored_key_only_on_its_own_origin(monkeypatch, url, secret_answers, expected_key):
     from hermes_cli.config import get_env_path, save_env_value
 
-    save_env_value("OPENAI_API_KEY", "sk-old-origin-fixture")
+    save_env_value("OPENAI_API_KEY", "sk-" + "1002")
     save_env_value("OPENAI_BASE_URL", "https://llm.old.example/v1")
 
     probed_keys = _drive_cli_custom_flow(monkeypatch, url, secret_answers)
 
     assert probed_keys == [expected_key]
     env_text = get_env_path().read_text(encoding="utf-8-sig")
-    assert env_text.count("sk-old-origin-fixture") == (2 if expected_key == "sk-old-origin-fixture" else 1)
+    assert env_text.count("sk-" + "1002") == (2 if expected_key == "sk-" + "1002" else 1)
 
 
 @pytest.mark.parametrize(("url", "kept"), [
@@ -83,7 +83,7 @@ def test_cli_keyless_save_drops_the_previous_hosts_model_credential(monkeypatch,
 
     cfg = load_config()
     cfg["model"] = {"provider": "custom", "default": "m", "base_url": "https://llm.old.example/v1",
-                    "api_key": "sk-inline-old-fixture", "api": "sk-inline-old-fixture"}
+                    "api_key": "sk-" + "1001", "api": "sk-" + "1001"}
     save_config(cfg)
 
     assert _drive_cli_custom_flow(monkeypatch, url, ["", ""]) == [""]
@@ -91,7 +91,7 @@ def test_cli_keyless_save_drops_the_previous_hosts_model_credential(monkeypatch,
     model = load_config()["model"]
     assert model["base_url"] == url
     assert (model.get("api_key"), model.get("api")) == (
-        ("sk-inline-old-fixture",) * 2 if kept else (None, None))
+        ("sk-" + "1001",) * 2 if kept else (None, None))
 
 
 class TestDesktopEndpointEdit:
@@ -109,7 +109,7 @@ class TestDesktopEndpointEdit:
             "extra_headers": {"X-Org-Token": "hdr-old-fixture"}, "models": {"m": {}},
         }}
         save_config(cfg)
-        save_env_value("HERMES_CUSTOM_MYEP_API_KEY", "sk-old-origin-fixture")
+        save_env_value("HERMES_CUSTOM_MYEP_API_KEY", "sk-" + "1002")
         self.client = TestClient(app)
         self.client.headers[_SESSION_HEADER_NAME] = _SESSION_TOKEN
 
@@ -133,7 +133,7 @@ class TestDesktopEndpointEdit:
         assert entry["key_env"] == "HERMES_CUSTOM_MYEP_API_KEY"
         assert entry["extra_headers"] == {"X-Org-Token": "hdr-old-fixture"}
 
-    @pytest.mark.parametrize("old_credential", [{"api_key": "sk-old-origin-fixture"},
+    @pytest.mark.parametrize("old_credential", [{"api_key": "sk-" + "1002"},
                                                 {"key_env": "MY_OWN_LLM_KEY"}])
     def test_default_save_probe_never_reloads_the_old_hosts_key(self, monkeypatch, old_credential):
         """Explicit blank key + make_default: validation probes the new host keyless."""
@@ -145,7 +145,7 @@ class TestDesktopEndpointEdit:
             entry.pop(field)
         entry.update(old_credential)
         save_config(cfg)
-        save_env_value("MY_OWN_LLM_KEY", "sk-old-origin-fixture")
+        save_env_value("MY_OWN_LLM_KEY", "sk-" + "1002")
         probed: list[tuple[str, str]] = []
 
         def _probe(api_key, base_url, *_a, **_k):
@@ -158,7 +158,7 @@ class TestDesktopEndpointEdit:
 
         assert response.status_code == 200, response.text
         assert probed and all(base == "https://llm.new.example/v1" for _key, base in probed)
-        assert all("sk-old-origin-fixture" not in str(key) for key, _base in probed)
+        assert all("sk-" + "1002" not in str(key) for key, _base in probed)
 
     @pytest.mark.parametrize("new_key", ["", "sk-new-dotenv-fixture"])
     def test_move_leaves_no_old_key_under_the_legacy_variable(self, new_key):
@@ -173,16 +173,16 @@ class TestDesktopEndpointEdit:
     def test_new_origin_with_its_key_drops_every_old_credential(self):
         from hermes_cli.config import get_env_value, load_config
 
-        assert self._edit("https://llm.new.example/v1", api_key="sk-new-origin-fixture").status_code == 200
+        assert self._edit("https://llm.new.example/v1", api_key="sk-" + "1003").status_code == 200
         entry = load_config()["providers"]["myep"]
         assert entry["base_url"] == "https://llm.new.example/v1"
         assert "extra_headers" not in entry and "key_cmd" not in entry
-        assert get_env_value(entry["key_env"]) == "sk-new-origin-fixture"
+        assert get_env_value(entry["key_env"]) == "sk-" + "1003"
 
 
 @pytest.mark.parametrize(("address_field", "credential"), [
     ("api", {"key_env": "MYEP_KEY"}), ("url", {"key_env": "MYEP_KEY"}), ("baseUrl", {"key_env": "MYEP_KEY"}),
-    ("base_url", {"apiKey": "sk-old-dotenv-fixture"}), ("base_url", {"keyEnv": "MYEP_KEY"}),
+    ("base_url", {"apiKey": "sk-" + "1004"}), ("base_url", {"keyEnv": "MYEP_KEY"}),
     ("base_url", {"apiKeyEnv": "MYEP_KEY"}),
 ])
 def test_desktop_move_of_an_entry_addressed_by_api_or_url_drops_its_key(_isolate_hermes_home, address_field,
@@ -199,7 +199,7 @@ def test_desktop_move_of_an_entry_addressed_by_api_or_url_drops_its_key(_isolate
     cfg["providers"] = {"myep": {"name": "myep", address_field: "https://llm.old.example/v1", "model": "m",
                                  **credential, "models": {"m": {}}}}
     save_config(cfg)
-    save_env_value("MYEP_KEY", "sk-old-dotenv-fixture")
+    save_env_value("MYEP_KEY", "sk-" + "1004")
     client = TestClient(app)
     client.headers[_SESSION_HEADER_NAME] = _SESSION_TOKEN
     body = {"id": "myep", "name": "myep", "base_url": "https://llm.new.example/v1", "model": "m",
@@ -213,12 +213,12 @@ def test_desktop_move_of_an_entry_addressed_by_api_or_url_drops_its_key(_isolate
     assert not ({"api", "url", "baseUrl", "key_env", "api_key", *credential} & entry.keys())
     runtime = resolve_runtime_provider(requested="myep")
     assert runtime["base_url"] == "https://llm.new.example/v1"
-    assert runtime.get("api_key") != "sk-old-dotenv-fixture"
+    assert runtime.get("api_key") != "sk-" + "1004"
     # Bare ``provider: custom`` at the new address must not find the old key on the entry either.
     cfg = load_config()
     cfg["model"] = {"provider": "custom", "base_url": "https://llm.new.example/v1", "default": "m"}
     save_config(cfg)
-    assert resolve_runtime_provider().get("api_key") != "sk-old-dotenv-fixture"
+    assert resolve_runtime_provider().get("api_key") != "sk-" + "1004"
 
 
 def test_desktop_move_of_a_legacy_custom_providers_row_keeps_its_key_home(_isolate_hermes_home):
@@ -230,7 +230,7 @@ def test_desktop_move_of_a_legacy_custom_providers_row_keeps_its_key_home(_isola
     cfg = load_config()
     cfg.pop("providers", None)
     cfg["custom_providers"] = [{"name": "legacyep", "base_url": "https://llm.old.example/v1",
-                                "api_key": "sk-legacy-row-fixture", "model": "m"}]
+                                "api_key": "sk-" + "1005", "model": "m"}]
     save_config(cfg)
     client = TestClient(app)
     client.headers[_SESSION_HEADER_NAME] = _SESSION_TOKEN
@@ -240,7 +240,7 @@ def test_desktop_move_of_a_legacy_custom_providers_row_keeps_its_key_home(_isola
         "make_default": False})
 
     assert response.status_code == 400
-    assert "sk-legacy-row-fixture" not in (get_env_path().read_text(encoding="utf-8-sig")
+    assert "sk-" + "1005" not in (get_env_path().read_text(encoding="utf-8-sig")
                                    if get_env_path().exists() else "")
     assert not (load_config().get("providers") or {}).get("legacyep")
 

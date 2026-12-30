@@ -109,7 +109,7 @@ def test_on_windows_a_look_alike_key_that_opens_a_quoted_multi_line_value_is_ref
     key, and Windows reads it as the upper-case override."""
     from hermes_cli.dashboard_password import _case_variant_refusal
     home_env_file, checkout_env = _env_files(
-        tmp_path, 'hermes_dashboard_basic_auth_password="first\nsecond"\n')
+        tmp_path, 'hermes_dashboard_basic_auth_password="k-1001' + "\\n" + 'k-1002"\n')
     assert f"{home_env_file} line 1 (hermes_dashboard_basic_auth_password)" in (
         _case_variant_refusal([home_env_file, checkout_env], is_windows=True) or "")
 

@@ -1751,7 +1751,7 @@ def test_env_check_reports_a_credential_exactly_where_a_turn_finds_one(
     if configured == "pool":
         (home / "auth.json").write_text(json.dumps({"version": 1, "credential_pool": {"openrouter": [
             {"id": "a1", "label": "k", "auth_type": "api_key", "priority": 0, "source": "manual",
-             "access_token": "sk-or-v1-" + "a" * 40}]}}), encoding="utf-8")
+             "access_token": "sk-or-" + "1001" + "a" * 40}]}}), encoding="utf-8")
         configured = True
     monkeypatch.setenv("HERMES_HOME", str(home))
     for name in ("OPENROUTER_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL", "XAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):

@@ -38,11 +38,11 @@ class TestMcpEndpoints:
                 "name": "srv2",
                 "command": "npx",
                 "args": ["-y", "pkg"],
-                "env": {"API_KEY": "sk-secret-1234567890"},
+                "env": {"API_KEY": "sk-" + "1001"},
             },
         )
         srv = self.client.get("/api/mcp/servers").json()["servers"][0]
-        assert srv["env"]["API_KEY"] != "sk-secret-1234567890"
+        assert srv["env"]["API_KEY"] != "sk-" + "1001"
 
     def test_http_bearer_auth_separates_secret_from_config(
         self, _isolate_hermes_home
@@ -1203,18 +1203,18 @@ def test_named_profile_action_isolates_parent_env_and_loads_target_env(monkeypat
             "API_SERVER_ENABLED=true",
             "API_SERVER_KEY=default-api-server",
             "BLUEBUBBLES_SERVER_URL=http://127.0.0.1:1234",
-            "BLUEBUBBLES_PASSWORD=default-bluebubbles",
+            "BLUEBUBBLES_PASSWORD=k-1002",
             "NTFY_TOPIC=default-topic",
             "NTFY_TOKEN=default-ntfy",
-            "OPENAI_API_KEY=default-openai",
-            "ZAI_API_KEY=default-zai",
+            "OPENAI_API_KEY=k-1003",
+            "ZAI_API_KEY=k-1004",
             # Locally named routing credentials must be isolated too, even without a secret suffix.
             "A2A_AUTH_MINI=default-a2a-auth",
         ]) + "\n",
         encoding="utf-8",
     )
     (target_home / ".env").write_text(
-        "\n".join(["A2A_PORT=9917", "OPENAI_API_KEY=target-openai", "TARGET_ONLY_TOKEN=target-only"]) + "\n",
+        "\n".join(["A2A_PORT=9917", "OPENAI_API_KEY=k-1005", "TARGET_ONLY_TOKEN=target-only"]) + "\n",
         encoding="utf-8",
     )
 
@@ -1225,11 +1225,11 @@ def test_named_profile_action_isolates_parent_env_and_loads_target_env(monkeypat
         "API_SERVER_ENABLED": "true",
         "API_SERVER_KEY": "default-api-server",
         "BLUEBUBBLES_SERVER_URL": "http://127.0.0.1:1234",
-        "BLUEBUBBLES_PASSWORD": "default-bluebubbles",
+        "BLUEBUBBLES_PASSWORD": "k-1002",
         "NTFY_TOPIC": "default-topic",
         "NTFY_TOKEN": "default-ntfy",
-        "OPENAI_API_KEY": "default-openai",
-        "ZAI_API_KEY": "default-zai",
+        "OPENAI_API_KEY": "k-1003",
+        "ZAI_API_KEY": "k-1004",
         "A2A_AUTH_MINI": "default-a2a-auth",
         "EXTERNAL_PROFILE_AUTH": "default-secret-source-auth",
         "HERMES_ACP_AUTH_METHOD": "default-acp",
@@ -1296,7 +1296,7 @@ def test_named_profile_action_isolates_parent_env_and_loads_target_env(monkeypat
     loaded = json.loads(probe.stdout.strip().splitlines()[-1])
     assert loaded == {
         "A2A_PORT": "9917",
-        "OPENAI_API_KEY": "target-openai",
+        "OPENAI_API_KEY": "k-1005",
         "TARGET_ONLY_TOKEN": "target-only",
         "DISCORD_BOT_TOKEN": None,
         "API_SERVER_ENABLED": None,

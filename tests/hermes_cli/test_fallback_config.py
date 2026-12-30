@@ -61,11 +61,11 @@ class TestFallbackEntryRuntimeKwargs:
 
     def test_carries_provider_model_base_url_and_entry_key(self, monkeypatch):
         from hermes_cli.fallback_config import fallback_entry_runtime_kwargs
-        monkeypatch.setenv("FB_KEY", "entry-key")
+        monkeypatch.setenv("FB_KEY", "k-1001")
         assert fallback_entry_runtime_kwargs(
             {"provider": " custom ", "model": " m ", "base_url": "http://h/v1", "key_env": "FB_KEY"}) == {
             "requested": "custom", "target_model": "m", "explicit_base_url": "http://h/v1",
-            "explicit_api_key": "entry-key"}
+            "explicit_api_key": "k-1001"}
 
     def test_omits_absent_endpoint_and_key(self):
         from hermes_cli.fallback_config import fallback_entry_runtime_kwargs

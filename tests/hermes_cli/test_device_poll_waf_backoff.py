@@ -68,11 +68,11 @@ def test_recovers_after_edge_blocked_responses(monkeypatch):
         _non_json(429, headers={"retry-after": "3600"}),
         _non_json(503),
         pending, pending,
-        _ok({"access_token": "late-token"}))
+        _ok({"access_token": "k-1001"}))
 
     result = _poll(post, poll_interval=5)
 
-    assert result == {"access_token": "late-token"}
+    assert result == {"access_token": "k-1001"}
     assert all(s <= 60 for s in sleeps)
     assert sleeps[-2:] == [5, 5]  # back to the server interval once OAuth JSON returns
 

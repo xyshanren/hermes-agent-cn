@@ -531,7 +531,7 @@ class TestRunDebugShareRedaction:
         from hermes_cli.debug import _capture_dump
 
         raw_key = "opaqueBoundaryKeyABC123456789"
-        raw_password = "boundaryPasswordABC123456789"
+        raw_password = "k-1001"
         raw_signature = "boundarySignatureABC123456789"
 
         def leaky_dump(_args):
@@ -886,7 +886,7 @@ class TestCollectShareBundle:
         from hermes_cli.debug import collect_share_bundle
 
         query_token = "Q7fK2mZp9RtX4vLb8NcW1yHs"
-        password = "Pw7Kq2Lm9Xs4Vb"
+        password = "k-1002"
         (hermes_home / "logs" / "agent.log").write_text(
             "2026-09-29 01:00:00 INFO plugins.web.firecrawl.provider: Firecrawl scraping: "
             f"https://files.example.com/export.csv?token={query_token}&page=2\n"

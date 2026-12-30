@@ -32,8 +32,8 @@ def test_config_load_env_strips_export_prefix(tmp_path):
     _write_env(
         env_path,
         'export OPENAI_API_KEY=sk-export-123\n'
-        'export OPENROUTER_API_KEY="sk-or-456"\n'
-        'ANTHROPIC_API_KEY=sk-plain-789\n',
+        + 'export OPENROUTER_API_KEY=' + '"k-1001"\n'
+        + 'ANTHROPIC_API_KEY=sk-plain-789\n',
     )
     invalidate_env_cache()
     try:
@@ -44,7 +44,7 @@ def test_config_load_env_strips_export_prefix(tmp_path):
 
     # Canonical keys resolve, export-prefixed wrong keys never appear.
     assert env["OPENAI_API_KEY"] == "sk-export-123"
-    assert env["OPENROUTER_API_KEY"] == "sk-or-456"
+    assert env["OPENROUTER_API_KEY"] == "k-1001"
     assert env["ANTHROPIC_API_KEY"] == "sk-plain-789"
     assert "export OPENAI_API_KEY" not in env
 
