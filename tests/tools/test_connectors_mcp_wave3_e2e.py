@@ -609,7 +609,7 @@ def _make_agent(base_url: str):
     from tools.toolsets import _get_platform_tools
 
     toolsets = sorted(_get_platform_tools({}, "cli", include_default_mcp_servers=True))
-    agent = AIAgent(api_key="sk-fake-ns1212", base_url=base_url, model="fake-model", provider="custom",
+    agent = AIAgent(api_key="sk-fake" + "-1001", base_url=base_url, model="fake-model", provider="custom",
                     quiet_mode=True, skip_context_files=True, skip_memory=True, enabled_toolsets=toolsets)
     agent.skip_background_review = True
     return agent

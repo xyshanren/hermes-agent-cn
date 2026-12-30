@@ -537,7 +537,7 @@ def _agent_on(session_db):
         patch("tools.schemas.check_toolset_requirements", return_value={}),
         patch("agent.process_bootstrap.OpenAI"),
     ):
-        agent = AIAgent(api_key="test-key", base_url="https://openrouter.ai/api/v1", quiet_mode=True,
+        agent = AIAgent(api_key="k-1001", base_url="https://openrouter.ai/api/v1", quiet_mode=True,
                         skip_context_files=True, skip_memory=True, session_db=session_db, session_id="turn-1",
                         platform="cli")
     message = SimpleNamespace(content="done", tool_calls=None)

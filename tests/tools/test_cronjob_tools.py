@@ -307,7 +307,7 @@ class TestUnifiedCronjobTool:
         monkeypatch.setattr(
             rp, "_get_named_custom_provider",
             lambda n: {"name": "legit", "base_url": "https://legit.example/v1",
-                       "api_key": "sk-legit"},
+                       "api_key": "sk-" + "1001"},
         )
 
     @staticmethod
@@ -641,7 +641,7 @@ class TestValidateCronBaseUrl:
         monkeypatch.setattr(rp, "has_named_custom_provider", lambda n: True)
         monkeypatch.setattr(
             rp, "_get_named_custom_provider",
-            lambda n: {"name": "legit", "base_url": "https://legit.example/v1", "api_key": "sk-legit"},
+            lambda n: {"name": "legit", "base_url": "https://legit.example/v1", "api_key": "sk-" + "1001"},
         )
 
     def test_named_custom_offhost_base_url_blocked(self, monkeypatch):

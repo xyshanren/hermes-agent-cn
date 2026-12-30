@@ -18,7 +18,7 @@ import pytest
 
 from agent.vault_store import VaultStore
 
-PASSWORD = "s3cret-pw"
+PASSWORD = "k-1001"
 CODE = "246810"
 _INSPECTION = 'setAttribute("data-hermes-vault-slot-" + nonce'
 _CONTROLS = {

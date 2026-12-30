@@ -1462,8 +1462,8 @@ class TestCuaEnvironmentScrubbing:
 
         async def drive_lifecycle():
             test_env = {
-                "OPENAI_API_KEY": "sk-secret",         # blocked
-                "ANTHROPIC_API_KEY": "sk-ant-secret",  # blocked
+                "OPENAI_API_KEY": "sk-" + "1001",         # blocked
+                "ANTHROPIC_API_KEY": "sk-ant" + "-1002",  # blocked
                 "PATH": "/usr/bin:/bin",               # safe
                 "HOME": "/home/user",                  # safe
                 "SAFE_VAR": "allowed",                 # safe

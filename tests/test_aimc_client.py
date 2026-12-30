@@ -124,7 +124,7 @@ def test_refresh_parses_data_and_data_groups(scenario, payload):
 
     client = AIMCClient(
         base_url="http://localhost:8080/v1",
-        api_key="test-key",
+        api_key="k-1001",
         client=fake_client,
     )
 

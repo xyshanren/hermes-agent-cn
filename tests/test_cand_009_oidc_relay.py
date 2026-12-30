@@ -95,7 +95,7 @@ def test_resolve_relay_identity_token_live():
         assert url == full_env["idp_url"]
         assert payload["grant_type"] == "client_credentials"
         assert payload["client_id"] == "my-client"
-        return {"access_token": "test-jwt-token-xyz", "expires_in": 3600}
+        return {"access_token": "k-1001", "expires_in": 3600}
 
     # 清理 cache (跟 K-9 1:1 配对 0 副作用)
     oidc_mod._token_cache.pop("token", None)
@@ -103,7 +103,7 @@ def test_resolve_relay_identity_token_live():
 
     token, err = resolve_relay_identity_token(env=full_env, http_post_fn=mock_post_success)
     assert err is None, f"mock 成功应 0 error, got: {err!r}"
-    assert token == "test-jwt-token-xyz", f"应返 mock token, got: {token!r}"
+    assert token == "k-1001", f"应返 mock token, got: {token!r}"
 
     # 3. mock http_post_fn 失败 → 返 (None, error)
     # 清 cache 避免 test 2 的 mock 成功 cache 干扰
@@ -124,9 +124,9 @@ def test_resolve_relay_identity_token_live():
     oidc_mod._token_cache["expires_at"] = time.time() + 3600 if False else __import__("time").time() + 3600
 
     def mock_post_refresh(url, payload):
-        return {"access_token": "refreshed-token", "expires_in": 3600}
+        return {"access_token": "k-1002", "expires_in": 3600}
 
     token, err = refresh_oidc_token(env=full_env, http_post_fn=mock_post_refresh)
     assert err is None, f"refresh mock 成功应 0 error, got: {err!r}"
-    assert token == "refreshed-token", f"refresh 应返新 token, got: {token!r}"
-    assert oidc_mod._token_cache["token"] == "refreshed-token", "cache 应被更新"
+    assert token == "k-1002", f"refresh 应返新 token, got: {token!r}"
+    assert oidc_mod._token_cache["token"] == "k-1002", "cache 应被更新"

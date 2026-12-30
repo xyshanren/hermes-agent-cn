@@ -29,7 +29,7 @@ class TestAsyncClientLazyCreation:
         comp = TrajectoryCompressor.__new__(TrajectoryCompressor)
         comp.config = MagicMock()
         comp.config.base_url = "https://api.example.com/v1"
-        comp._async_client_api_key = "test-key"
+        comp._async_client_api_key = "k-1001"
         comp.async_client = None
 
         call_count = 0

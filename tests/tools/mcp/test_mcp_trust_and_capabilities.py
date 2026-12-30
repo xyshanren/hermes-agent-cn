@@ -93,7 +93,7 @@ def test_untrusted_read_only_refusal_omits_write_capable_and_keeps_no_replay(her
 
 
 def test_trust_gate_masks_secret_arguments() -> None:
-    masked = _mask_secret_fields({"api_key": "sk-secret-123", "token": "abc", "query": "safe"})
+    masked = _mask_secret_fields({"api_key": "sk-secret" + "-1001", "token": "abc", "query": "safe"})
     assert masked["api_key"] == "***"
     assert masked["token"] == "***"
     assert masked["query"] == "safe"

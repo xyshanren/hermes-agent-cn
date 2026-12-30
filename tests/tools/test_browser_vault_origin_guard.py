@@ -19,7 +19,7 @@ import pytest
 from agent.vault_backends.local import LocalLoginBackend
 from agent.vault_store import VaultStore, normalize_origin, totp_now
 
-_PASSWORD = "dummy-password-7"
+_PASSWORD = "k-1001"
 _OTP_SEED = "JBSWY3DPEHPK3PXP"  # base32 test seed, not a real account
 _CARD = {"card_number": "4111111111111111", "cardholder_name": "Test User", "exp_month": "07",
          "exp_year": "2029", "cvc": "123", "billing_postal_code": "94107"}
@@ -283,7 +283,7 @@ def test_a_login_saved_for_an_ipv6_literal_fills_on_that_page(vault):
 
 
 _SITE_B = "https://other-site.example"
-_SITE_B_PASSWORD = "site-b-password-9"
+_SITE_B_PASSWORD = "k-1002"
 _SITE_B_SEED = "GEZDGNBVGY3TQOJQ"  # base32 test seed, not a real account
 
 

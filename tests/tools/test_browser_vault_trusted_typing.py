@@ -21,7 +21,7 @@ from agent.vault_store import VaultStore
 from tests.bot_desktop_lease import reset_lease
 from bots.desktop import lease, runtime
 
-PASSWORD = "s3cret-pw"
+PASSWORD = "k-1001"
 IDENTIFIER = "user-7731@example.com"
 # A login form: the identifier box is typed as trusted input, the password goes by the guarded JS write.
 _ID = {"autocomplete": "username", "formIndex": 0, "index": 0, "label": "", "name": "email", "type": "email"}

@@ -1096,7 +1096,7 @@ def test_extra_args_non_suffixed_egress_name_refuses_under_egress(monkeypatch):
     monkeypatch.setattr(
         docker_env,
         "_egress_proxy_args_for_docker",
-        lambda: ([], {"AWS_SECRET_ACCESS_KEY": "proxy-token"}, []),
+        lambda: ([], {"AWS_SECRET_ACCESS_KEY": "k-1001"}, []),
     )
     _mock_subprocess_run(monkeypatch)
 
@@ -1111,7 +1111,7 @@ def test_forward_env_non_suffixed_egress_name_refuses_under_egress(monkeypatch):
     monkeypatch.setattr(
         docker_env,
         "_egress_proxy_args_for_docker",
-        lambda: ([], {"AWS_SECRET_ACCESS_KEY": "proxy-token"}, []),
+        lambda: ([], {"AWS_SECRET_ACCESS_KEY": "k-1001"}, []),
     )
     _mock_subprocess_run(monkeypatch)
 

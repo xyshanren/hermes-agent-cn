@@ -150,7 +150,7 @@ def _answered_after(monkeypatch, change):
 def _main_model(name):
     """Make ``model-<name>`` on its own named endpoint the main model, in the profile's real config.yaml."""
     from hermes_constants import get_hermes_home
-    endpoints = [{"name": n, "base_url": f"http://{n}.invalid/v1", "api_key": "test-key"} for n in ("one", "two")]
+    endpoints = [{"name": n, "base_url": f"http://{n}.invalid/v1", "api_key": "k-1001"} for n in ("one", "two")]
     (get_hermes_home() / "config.yaml").write_text(json.dumps({
         "model": {"default": f"model-{name}", "provider": f"custom:{name}"}, "custom_providers": endpoints}),
         encoding="utf-8")

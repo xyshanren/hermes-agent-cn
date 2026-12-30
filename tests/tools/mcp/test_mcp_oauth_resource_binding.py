@@ -106,9 +106,9 @@ def test_unattended_start_after_a_url_change_asks_for_a_login(home) -> None:
 
 def test_token_file_from_before_the_url_record_adopts_its_first_url(home) -> None:
     asyncio.run(HermesTokenStorage("reports").set_tokens(
-        OAuthToken(access_token="tok-legacy", token_type="Bearer", expires_in=3600)))
+        OAuthToken(access_token="k-1001", token_type="Bearer", expires_in=3600)))
 
-    assert _first_request_auth(_provider(URL_A), URL_A) == "Bearer tok-legacy"
+    assert _first_request_auth(_provider(URL_A), URL_A) == "Bearer k-1001"
     assert _first_request_auth(_provider(URL_B), URL_B) is None
 
 

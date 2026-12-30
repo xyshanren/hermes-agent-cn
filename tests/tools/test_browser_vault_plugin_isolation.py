@@ -153,7 +153,7 @@ def vault_home(tmp_path, monkeypatch):
     token = set_hermes_home_override(home)
     managers = []
     local = get_vault_store().add_item("login", "Local", {"identifier_type": "email", "identifier": "me@example.com",
-                                                        "password": "local-dummy-pw-27"}, origin=ORIGIN)
+                                                        "password": "k-1001"}, origin=ORIGIN)
 
     def load(plugins, vault):
         _write_config(home, plugins, vault)

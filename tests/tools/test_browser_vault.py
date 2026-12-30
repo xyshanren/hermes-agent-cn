@@ -52,7 +52,7 @@ def store(tmp_path):
 _EMAIL_BOX = {"autocomplete": "email", "formIndex": 0, "index": 1, "label": "", "name": "email", "type": "email"}
 
 
-def _add_login(store, origin="https://example.com", password="s3cret-pw"):
+def _add_login(store, origin="https://example.com", password="k-1001"):
     return store.add_item(
         kind="login",
         label="Example login",
@@ -75,14 +75,14 @@ class TestVaultStore:
         meta = _add_login(store)
         secret = store.resolve_secret(meta.id)
         # Design: login secret payload is password-only; identifier is metadata.
-        assert secret == {"password": "s3cret-pw"}
+        assert secret == {"password": "k-1001"}
         assert meta.identifier == "user@example.com"
         assert meta.identifier_type == "email"
 
     def test_vault_file_never_contains_password(self, store, tmp_path):
         _add_login(store)
         blob = (tmp_path / "vault" / "vault.json.enc").read_bytes()
-        assert b"s3cret-pw" not in blob
+        assert b"k-1001" not in blob
 
     def test_file_permissions_0600(self, store, tmp_path):
         _add_login(store)
@@ -95,7 +95,7 @@ class TestVaultStore:
         items = store.list_items()
         assert len(items) == 1
         dumped = json.dumps(items[0].to_dict())
-        assert "s3cret-pw" not in dumped
+        assert "k-1001" not in dumped
         assert "password" not in dumped
         # Identifier IS visible metadata now.
         assert items[0].identifier == "user@example.com"
@@ -159,9 +159,9 @@ class TestVaultStore:
             normalize_origin("example.com")
 
     def test_scrub_secret_from_text(self):
-        secret = {"password": "hunter22x", "identifier": "me@x.io"}
+        secret = {"password": "k-1002", "identifier": "me@x.io"}
         out = scrub_secret_from_text("boom hunter22x at me@x.io", secret)
-        assert "hunter22x" not in out
+        assert "k-1002" not in out
         assert "me@x.io" not in out
 
 
@@ -322,7 +322,7 @@ class TestBrowserVaultTools:
         # Design change: identifier is agent-visible metadata.
         assert out["items"][0]["identifier"] == "user@example.com"
         assert out["items"][0]["identifier_type"] == "email"
-        assert "s3cret-pw" not in json.dumps(out)
+        assert "k-1001" not in json.dumps(out)
 
     def test_fill_refused_on_origin_mismatch(self, store):
         from tools import browser_vault_tool
@@ -333,7 +333,7 @@ class TestBrowserVaultTools:
             out = json.loads(browser_vault_tool.browser_vault_fill(meta.id))
         assert out["success"] is False
         assert out["error_type"] == "origin_mismatch"
-        assert "s3cret-pw" not in json.dumps(out)
+        assert "k-1001" not in json.dumps(out)
 
     @staticmethod
     def _manager_meta():
@@ -366,7 +366,7 @@ class TestBrowserVaultTools:
                 return nullcontext()
 
             def resolve_password(self, handle):
-                return "s3cret-pw"
+                return "k-1001"
 
         controls = [
             {"autocomplete": "email", "formIndex": 0, "index": 0, "label": "", "name": "email", "type": "email"},
@@ -393,7 +393,7 @@ class TestBrowserVaultTools:
         assert out["origin"] == "https://www.amazon.co.uk"
         # the synchronous in-page check is bound to the origin actually matched
         assert "https://www.amazon.co.uk" in secret_exprs[0]
-        assert "s3cret-pw" not in raw
+        assert "k-1001" not in raw
         assert out["filled_fields"] == 1
 
     def test_fill_still_refused_on_origin_not_saved_on_the_item(self):
@@ -413,14 +413,14 @@ class TestBrowserVaultTools:
                 return meta if handle == meta.id else None
 
             def resolve_password(self, handle):
-                return "s3cret-pw"
+                return "k-1001"
 
         with patch("agent.vault_backends.backend_for_handle", return_value=_ManagerBackend()), \
              patch.object(browser_vault_tool, "_current_page_origin", return_value="https://payments.amazon.co.uk"):
             out = json.loads(browser_vault_tool.browser_vault_fill("op:multi"))
         assert out["success"] is False
         assert out["error_type"] == "origin_mismatch"
-        assert "s3cret-pw" not in json.dumps(out)
+        assert "k-1001" not in json.dumps(out)
 
     def test_fill_unknown_handle(self, store):
         from tools import browser_vault_tool
@@ -466,11 +466,11 @@ class TestBrowserVaultTools:
             "origin": "https://example.com",
             "identifier_filled": False,
         }
-        assert "s3cret-pw" not in raw
+        assert "k-1001" not in raw
         # The secret expression only ever goes through the secret eval path,
         # and it targets only the password field (index 1).
         # the fill, then the read-back that proves the page kept the value
-        assert "s3cret-pw" in secret_exprs[0]
+        assert "k-1001" in secret_exprs[0]
         assert secret_exprs[1:] and all("reverted" in e for e in secret_exprs[1:])
         assert '"index": 0' not in secret_exprs[0]
         assert "user@example.com" not in secret_exprs[0]
@@ -531,7 +531,7 @@ class TestBrowserVaultTools:
         out = json.loads(raw)
         assert out["success"] is True and out["filled_fields"] == 1
         assert typed == ["user@example.com"]  # one keystroke per text field
-        assert "s3cret-pw" not in raw
+        assert "k-1001" not in raw
 
     def test_trusted_typing_aborts_on_focus_drift_and_types_nothing(self, store):
         """Input.insertText hits whatever holds focus. If the target does not hold it, the value is
@@ -551,7 +551,7 @@ class TestBrowserVaultTools:
         out = json.loads(raw)
         assert out["success"] is False and out["error_type"] == "focus_lost"
         assert typed == []             # not one keystroke reached the page
-        assert "s3cret-pw" not in raw
+        assert "k-1001" not in raw
 
     def test_trusted_typing_reports_a_reverted_value_as_failure(self, store):
         """A trusted keystroke the page still rejects must not be reported as a fill."""
@@ -720,7 +720,7 @@ class TestBrowserVaultTools:
             def evaluate_runtime(self, expression, *, session_id=None, **kwargs):
                 if "location.href" in expression:
                     return {"ok": True, "result": "https://example.com/login"}
-                if "s3cret-pw" not in expression:
+                if "k-1001" not in expression:
                     return {"ok": True, "result": json.dumps(controls)}
                 sessions.append(session_id)
                 if session_id is not None and session_id != self.sid:
@@ -897,7 +897,7 @@ class TestBrowserVaultTools:
              patch.object(browser_vault_tool, "_ensure_supervisor", side_effect=lambda t: next(answers, fresh)):
             out = json.loads(browser_vault_tool.browser_vault_fill(meta.id, task_id="t", with_identifier=False))
         assert out["success"] is False and out["error_type"] == "supervisor_required"
-        assert [e for e, _sid in sup.sent + fresh.sent if "s3cret-pw" in e] == []
+        assert [e for e, _sid in sup.sent + fresh.sent if "k-1001" in e] == []
 
     def test_a_read_back_on_another_origin_stops_at_once(self):
         """The read-back carries the values: once the page has left the bound origin, it is not
@@ -1031,7 +1031,7 @@ class TestBrowserVaultTools:
             def evaluate_runtime(self, expression, *, session_id=None, **kwargs):
                 if "location.href" in expression:
                     return {"ok": True, "result": "https://example.com/login"}
-                if "s3cret-pw" not in expression:
+                if "k-1001" not in expression:
                     return {"ok": True, "result": json.dumps(controls)}
                 if ("reverted" in expression) == (failing == "read-back"):
                     raise RuntimeError(f"socket closed while sending {expression}")
@@ -1045,8 +1045,8 @@ class TestBrowserVaultTools:
              caplog.at_level("DEBUG"):
             raw = registry.dispatch("browser_vault", {"action": "fill", "handle": meta.id}, task_id="t")
         assert json.loads(raw)["success"] is False
-        assert "s3cret-pw" not in raw
-        assert "s3cret-pw" not in caplog.text
+        assert "k-1001" not in raw
+        assert "k-1001" not in caplog.text
 
     def test_identifier_falls_back_to_a_single_unlabelled_text_box(self, store):
         """A framework login form can expose a phone box with no autocomplete, name, id, label or
@@ -1118,7 +1118,7 @@ class TestBrowserVaultTools:
              patch.object(browser_vault_tool, "_eval_js_secret", side_effect=fake_eval_secret):
             out = json.loads(browser_vault_tool.browser_vault_fill(meta.id))
         assert out["success"] is True and out["filled_fields"] == 1, out
-        assert any("s3cret-pw" in e for e in secret_exprs)
+        assert any("k-1001" in e for e in secret_exprs)
         assert not any("user@example.com" in e or '"index": 0' in e for e in secret_exprs)
 
     @pytest.mark.parametrize("box, expected", [
@@ -1216,13 +1216,13 @@ class TestBrowserVaultTools:
         from tools import browser_vault_tool
 
         meta = store.add_item(kind="login", label="Phone login", origin="https://example.com",
-                              secret={"identifier_type": "phone", "identifier": "+48600100200", "password": "s3cret-pw"})
+                              secret={"identifier_type": "phone", "identifier": "+48600100200", "password": "k-1001"})
         controls = [
             {"formIndex": 0, "index": 0, "type": "text", "autocomplete": "", **box},
             {"autocomplete": "current-password", "formIndex": 0, "index": 1, "label": "", "name": "pw", "type": "password"},
         ]
         page = ('stamp(add(document, "input", { type: "text", value: "+48 600 100 200" }), 0);'
-                'stamp(add(document, "input", { type: "password", value: "s3cret-pw" }), 1);')
+                'stamp(add(document, "input", { type: "password", value: "k-1001" }), 1);')
 
         def fake_eval(task_id, expression):
             if "location.href" in expression:
@@ -1355,9 +1355,9 @@ class TestBrowserVaultTools:
         out = json.loads(raw)
         assert out["success"] is True
         assert typed == ["user@example.com"]
-        assert any("s3cret-pw" in e and "filled }" in e for e in secret_exprs)
+        assert any("k-1001" in e and "filled }" in e for e in secret_exprs)
         assert out["filled_fields"] == 2
-        assert "s3cret-pw" not in raw
+        assert "k-1001" not in raw
 
     def test_a_masked_field_is_retyped_key_by_key(self, store):
         """A bulk insert loses characters in a masked field (a phone number, a date). The fill reads
@@ -1451,7 +1451,7 @@ class TestBrowserVaultTools:
         assert out["success"] is False
         assert out["error_type"] == "origin_changed"
         assert out.get("filled_fields", 0) == 0
-        assert "s3cret-pw" not in raw
+        assert "k-1001" not in raw
 
     def test_secret_eval_fails_closed_without_supervisor(self, store):
         """P1-1: the secret-bearing eval NEVER falls back to the argv path."""
@@ -1480,7 +1480,7 @@ class TestBrowserVaultTools:
         assert out["success"] is False
         assert out["error_type"] == "supervisor_required"
         reg.get_or_start.assert_not_called()
-        assert "s3cret-pw" not in json.dumps([str(c) for c in reg.mock_calls]) and "s3cret-pw" not in raw
+        assert "k-1001" not in json.dumps([str(c) for c in reg.mock_calls]) and "k-1001" not in raw
 
 
     def test_vault_canary_redacted_from_browser_cdp_results(self, store):

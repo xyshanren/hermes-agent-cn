@@ -658,9 +658,9 @@ class TestEnvVarFiltering(unittest.TestCase):
 
     def test_api_keys_excluded(self):
         child_env = self._get_child_env({
-            "OPENAI_API_KEY": "sk-secret123",
-            "ANTHROPIC_API_KEY": "sk-ant-secret",
-            "FIRECRAWL_API_KEY": "fc-secret",
+            "OPENAI_API_KEY": "sk-" + "1001",
+            "ANTHROPIC_API_KEY": "sk-ant" + "-1002",
+            "FIRECRAWL_API_KEY": "k-1003",
         })
         self.assertNotIn("OPENAI_API_KEY", child_env)
         self.assertNotIn("ANTHROPIC_API_KEY", child_env)

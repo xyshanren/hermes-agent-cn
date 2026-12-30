@@ -162,7 +162,7 @@ def test_headless_terminal_result_survives_cli_exit(tmp_path, request):
     url = f"http://127.0.0.1:{server.server_port}/v1"
     env = {**os.environ, "HERMES_HOME": str(home), "HOME": str(tmp_path),
            "USERPROFILE": str(tmp_path), "TERMINAL_CWD": str(tmp_path),
-           "OPENAI_BASE_URL": url, "OPENAI_API_KEY": "local-test-only",
+           "OPENAI_BASE_URL": url, "OPENAI_API_KEY": "k-1001",
            "PYTHONPATH": str(REPO_ROOT)}
     # The canonical CLI detaches from a long-lived daemon. Own that daemon in
     # the fixture so it cannot outlive the temporary profile/SQLite files.
@@ -174,7 +174,7 @@ def test_headless_terminal_result_survives_cli_exit(tmp_path, request):
         producer = subprocess.run([
             sys.executable, "-c",
             "import cli; cli.main(query='Run the background review', quiet=True, "
-            "oneshot=True, provider='custom', model='test-model', api_key='local-test-only', "
+            "oneshot=True, provider='custom', model='test-model', api_key='k-1001', "
             f"base_url={url!r}, toolsets='terminal', max_turns=3, ignore_rules=True)",
         ], cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
             capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)

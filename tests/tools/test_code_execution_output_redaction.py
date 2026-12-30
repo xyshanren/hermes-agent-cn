@@ -11,7 +11,7 @@ from tools.code_kernel import shutdown_all_kernels
 
 _OPAQUE = "abc123" + "randomstring"  # prefix-less: no vendor pattern can catch it
 _ENV_DUMP = f"MY_SERVICE_TOKEN={_OPAQUE}\nexport DB_PASSWORD={_OPAQUE}9\n"
-_SOURCE = "MAX_TOKENS = 100\n    API_KEY = 'fixture-value'\nprint(f'API_KEY={key}')\n"
+_SOURCE = "MAX_TOKENS = 100\n    API_KEY = 'k-1001'\nprint(f'API_KEY={key}')\n"
 
 
 @pytest.fixture(autouse=True)

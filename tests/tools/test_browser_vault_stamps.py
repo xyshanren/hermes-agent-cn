@@ -23,7 +23,7 @@ def store(tmp_path):
 def _add_login(store, origin="https://example.com"):
     return store.add_item(kind="login", label="Example login", origin=origin,
                           secret={"identifier_type": "email", "identifier": "user@example.com",
-                                  "password": "s3cret-pw", "origin": origin})
+                                  "password": "k-1001", "origin": origin})
 
 
 _CODE_BOX = {"index": 0, "type": "text", "name": "otp", "label": "Code", "autocomplete": "one-time-code"}

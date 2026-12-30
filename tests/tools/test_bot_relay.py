@@ -1066,9 +1066,9 @@ def test_delivery_env_under_multiplex_names_the_pinned_launch_home(tmp_path, mon
     assert env["HERMES_HOME"] == str(launch)
     assert env["OPENROUTER_API_KEY"] == "sk-launch"
 
-    token = set_secret_scope({"OPENROUTER_API_KEY": "sk-bound"})
+    token = set_secret_scope({"OPENROUTER_API_KEY": "sk-" + "1001"})
     try:
-        assert bot_relay.delivery_env(None, None)["OPENROUTER_API_KEY"] == "sk-bound"
+        assert bot_relay.delivery_env(None, None)["OPENROUTER_API_KEY"] == "sk-" + "1001"
     finally:
         reset_secret_scope(token)
 

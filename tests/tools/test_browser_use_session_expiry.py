@@ -31,7 +31,7 @@ def test_browser_use_preserves_provider_timeout(monkeypatch):
         provider,
         "_get_config",
         lambda: {
-            "api_key": "test-key",
+            "api_key": "k-1001",
             "base_url": "https://api.browser-use.example/api/v3",
             "managed_mode": False,
         },

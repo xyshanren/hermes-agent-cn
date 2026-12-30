@@ -34,13 +34,13 @@ def test_native_essentials_and_passthrough_priority(windows, passthrough):
     safe = {"PATH": r"C:\Windows\System32;C:\Python", "HOME": r"C:\Users\alice",
             "PATHEXT": ".COM;.EXE;.BAT;.CMD;.PY",
             "USERPROFILE": r"C:\Users\alice", "TEMP": r"C:\Users\alice\Temp"}
-    secret = {"OPENAI_API_KEY": "fake-provider", "GITHUB_TOKEN": "fake-github",
-              "MY_PASSWORD": "fake-password", "TENOR_API_KEY": "fake-third-party",
+    secret = {"OPENAI_API_KEY": "k-1001", "GITHUB_TOKEN": "fake-github",
+              "MY_PASSWORD": "k-1002", "TENOR_API_KEY": "k-1003",
               "RANDOM_UNKNOWN_VAR": "unknown"}
     result = _scrub_child_env({**essentials, **safe, **secret}, is_windows=windows,
                              is_passthrough=lambda k: passthrough and k == "TENOR_API_KEY")
     assert result == {**safe, **(essentials if windows else {}),
-                      **({"TENOR_API_KEY": "fake-third-party"} if passthrough else {})}
+                      **({"TENOR_API_KEY": "k-1003"} if passthrough else {})}
 
 
 # ``platforms("windows")`` rather than ``skipif(sys.platform != "win32")``: the
