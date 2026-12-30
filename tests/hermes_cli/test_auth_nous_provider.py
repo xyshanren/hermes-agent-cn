@@ -120,7 +120,7 @@ def _setup_nous_auth(
     hermes_home: Path,
     *,
     access_token: str = "",
-    refresh_token: str = "refresh-old",
+    refresh_token: str = "rt-0",
     scope: str = "inference:invoke",
     expires_at: str = "2026-02-01T00:00:00+00:00",
     expires_in: int = 0,
@@ -272,7 +272,7 @@ def test_resolve_nous_runtime_credentials_invoke_jwt_is_idempotent(
                 "token_type": "Bearer",
                 "scope": auth_mod.DEFAULT_NOUS_SCOPE,
                 "access_token": token,
-                "refresh_token": "refresh-token",
+                "refresh_token": "rt-1",
                 "obtained_at": "2026-02-01T00:00:00+00:00",
                 "expires_in": 123,
                 "expires_at": expires_at,
@@ -367,7 +367,7 @@ def test_nous_inference_auth_logs_do_not_include_secret_values(
     hermes_home = tmp_path / "hermes"
     token = _invoke_jwt(seconds=3600)
     refreshed_token = _invoke_jwt(seconds=7200)
-    refresh_token = "refresh-secret-token"
+    refresh_token = "rt-2"
     _setup_nous_auth(
         hermes_home,
         access_token=token,
@@ -382,7 +382,7 @@ def test_nous_inference_auth_logs_do_not_include_secret_values(
         del client, portal_base_url, client_id, refresh_token
         return {
             "access_token": refreshed_token,
-            "refresh_token": "refresh-new",
+            "refresh_token": "rt-3",
             "expires_in": 7200,
             "token_type": "Bearer",
             "scope": auth_mod.DEFAULT_NOUS_SCOPE,
@@ -430,7 +430,7 @@ def test_get_nous_auth_status_checks_credential_pool(tmp_path, monkeypatch):
     expires_at = _future_iso(3600)
     entry = PooledCredential.from_dict("nous", {
         "access_token": token,
-        "refresh_token": "test-refresh-token",
+        "refresh_token": "rt-4",
         "portal_base_url": "https://portal.example.com",
         "inference_base_url": "https://inference.example.com/v1",
         "agent_key": token,
@@ -497,7 +497,7 @@ class TestLoginNousSkipKeepsCurrent:
         auth_path.write_text(json.dumps({
             "version": 1,
             "active_provider": "openrouter",
-            "providers": {"openrouter": {"api_key": "sk-or-fake"}},
+            "providers": {"openrouter": {"api_key": "or-1"}},
         }))
         return hermes_home, config_path, auth_path
 
@@ -510,11 +510,11 @@ class TestLoginNousSkipKeepsCurrent:
         import hermes_cli.nous_subscription as ns
 
         fake_auth_state = {
-            "access_token": "fake-nous-token",
-            "agent_key": "fake-agent-key",
+            "access_token": "at-1",
+            "agent_key": "ak-1",
             "inference_base_url": "https://inference-api.nousresearch.com",
             "portal_base_url": "https://portal.nousresearch.com",
-            "refresh_token": "fake-refresh",
+            "refresh_token": "rt-5",
             "token_expires_at": 9999999999,
         }
         monkeypatch.setattr(
@@ -573,9 +573,9 @@ class TestLoginNousSkipKeepsCurrent:
         auth_after = json.loads(auth_path.read_text())
         assert auth_after["active_provider"] == "openrouter"
         assert "nous" in auth_after["providers"]
-        assert auth_after["providers"]["nous"]["access_token"] == "fake-nous-token"
+        assert auth_after["providers"]["nous"]["access_token"] == "at-1"
         # Existing openrouter creds still intact
-        assert auth_after["providers"]["openrouter"]["api_key"] == "sk-or-fake"
+        assert auth_after["providers"]["openrouter"]["api_key"] == "or-1"
 
     def test_picking_model_switches_to_nous(self, tmp_path, monkeypatch):
         """User picks a Nous model → provider flips to nous with that model."""
@@ -651,7 +651,7 @@ def _full_state_fixture() -> dict:
         "scope": "inference:invoke",
         "token_type": "Bearer",
         "access_token": token,
-        "refresh_token": "refresh-tok",
+        "refresh_token": "rt-6",
         "obtained_at": "2026-04-17T22:00:00+00:00",
         "expires_at": expires_at,
         "expires_in": 3600,
@@ -740,7 +740,7 @@ def test_refresh_token_reuse_detection_surfaces_actionable_message():
             client=_FakeClient(),
             portal_base_url="https://portal.nousresearch.com",
             client_id="hermes-cli",
-            refresh_token="rt_consumed_elsewhere",
+            refresh_token="rt-7",
         )
 
     # Must still be classified as invalid_grant + relogin_required.
@@ -800,7 +800,7 @@ def test_refresh_token_exchange_error_classification(
             client=_FakeClient(),
             portal_base_url="https://portal.nousresearch.com",
             client_id="hermes-cli",
-            refresh_token="refresh-still-valid",
+            refresh_token="rt-8",
         )
 
     assert exc_info.value.code == expected_code
@@ -832,7 +832,7 @@ def test_runtime_refresh_503_preserves_nous_oauth_credentials(
 
     hermes_home = tmp_path / "hermes"
     access_token = _invoke_jwt(seconds=3600)
-    refresh_token = "refresh-still-valid"
+    refresh_token = "rt-8"
     _setup_nous_auth(
         hermes_home,
         access_token=access_token,
@@ -886,7 +886,7 @@ def test_refresh_token_exchange_sends_refresh_token_header():
         status_code = 200
 
         def json(self):
-            return {"access_token": "access-2", "refresh_token": "refresh-2"}
+            return {"access_token": "at-2", "refresh_token": "rt-9"}
 
     class _FakeClient:
         def __init__(self):
@@ -903,13 +903,13 @@ def test_refresh_token_exchange_sends_refresh_token_header():
         client=client,
         portal_base_url="https://portal.nousresearch.com",
         client_id="hermes-cli",
-        refresh_token="refresh-1",
+        refresh_token="rt-10",
     )
 
-    assert payload["access_token"] == "access-2"
-    assert payload["refresh_token"] == "refresh-2"
+    assert payload["access_token"] == "at-2"
+    assert payload["refresh_token"] == "rt-9"
     assert client.kwargs is not None
-    assert client.kwargs["headers"]["x-nous-refresh-token"] == "refresh-1"
+    assert client.kwargs["headers"]["x-nous-refresh-token"] == "rt-10"
     assert client.kwargs["data"] == {
         "grant_type": "refresh_token",
         "client_id": "hermes-cli",
@@ -969,7 +969,7 @@ def test_shared_store_write_and_read_roundtrip(shared_store_env):
 
     loaded = _read_shared_nous_state()
     assert loaded is not None
-    assert loaded["refresh_token"] == "refresh-tok"
+    assert loaded["refresh_token"] == "rt-6"
     assert loaded["access_token"] == state["access_token"]
     assert loaded["portal_base_url"] == "https://portal.example.com"
     assert loaded["inference_base_url"] == "https://inference.example.com/v1"
@@ -991,7 +991,7 @@ def test_a_failed_shared_store_write_is_logged_as_a_warning(tmp_path, monkeypatc
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes"))
     with caplog.at_level(logging.WARNING, logger="hermes_cli.auth"):
         persist_nous_credentials(_full_state_fixture())
-    assert _load_auth_store()["providers"]["nous"]["refresh_token"] == "refresh-tok"
+    assert _load_auth_store()["providers"]["nous"]["refresh_token"] == "rt-6"
     assert any(r.levelno == logging.WARNING and "shared Nous auth store" in r.getMessage()
                for r in caplog.records)
 
@@ -1025,7 +1025,7 @@ def test_persist_nous_credentials_mirrors_to_shared_store(
     # Shared store populated with the same refresh_token
     shared = _read_shared_nous_state()
     assert shared is not None
-    assert shared["refresh_token"] == "refresh-tok"
+    assert shared["refresh_token"] == "rt-6"
 
     # Shared file path lives under the tmp override, NOT the real home
     assert str(_nous_shared_store_path()).startswith(str(shared_store_env))
@@ -1047,7 +1047,7 @@ def test_try_import_shared_rehydrates_on_success(shared_store_env, monkeypatch):
         return {
             **state,
             "access_token": fresh_jwt,
-            "refresh_token": "fresh-refresh-tok",  # rotated
+            "refresh_token": "rt-11",  # rotated
             "agent_key": fresh_jwt,
             "agent_key_expires_at": _future_iso(7200),
         }
@@ -1059,7 +1059,7 @@ def test_try_import_shared_rehydrates_on_success(shared_store_env, monkeypatch):
 
     assert result is not None
     assert result["access_token"] == fresh_jwt
-    assert result["refresh_token"] == "fresh-refresh-tok"
+    assert result["refresh_token"] == "rt-11"
     assert result["agent_key"] == fresh_jwt
     # Preserved from shared state
     assert result["portal_base_url"] == "https://portal.example.com"
@@ -1079,8 +1079,8 @@ class TestStalePortalBaseUrlMigration:
             "providers": {
                 "nous": {
                     "portal_base_url": "https://api.nousresearch.com",
-                    "access_token": "test-token",
-                    "refresh_token": "test-refresh",
+                    "access_token": "at-3",
+                    "refresh_token": "rt-12",
                 }
             },
         }))
@@ -1101,7 +1101,7 @@ class TestStalePortalBaseUrlMigration:
         _setup_nous_auth(
             hermes_home,
             access_token=_invoke_jwt(seconds=-60),
-            refresh_token="valid-refresh",
+            refresh_token="rt-14",
             expires_at=_future_iso(-60),
             expires_in=0,
         )
@@ -1121,7 +1121,7 @@ class TestStalePortalBaseUrlMigration:
             refresh_calls.append(portal_base_url)
             return {
                 "access_token": _invoke_jwt(seconds=3600),
-                "refresh_token": "new-refresh",
+                "refresh_token": "rt-13",
                 "expires_in": 3600,
                 "scope": "inference:invoke",
             }
