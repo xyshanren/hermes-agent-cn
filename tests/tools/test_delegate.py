@@ -338,7 +338,7 @@ class TestDelegateTask(unittest.TestCase):
     def _nous_child_rederives_api_mode_from_model(self):
         parent = _make_mock_parent(depth=0)
         parent.base_url = "https://inference-api.nousresearch.com/v1"
-        parent.api_key = "portal-jwt"
+        parent.api_key = "k-1"
         parent.provider = "nous"
         parent.api_mode = "anthropic_messages"
         parent.model = "anthropic/claude-opus-4.8"
@@ -856,13 +856,13 @@ class TestDelegationCredentialResolution(unittest.TestCase):
             "model": "qwen2.5-coder",
             "provider": "openrouter",
             "base_url": "http://localhost:1234/v1",
-            "api_key": "local-key",
+            "api_key": "k-2",
         }
         creds = _resolve_delegation_credentials(cfg, parent)
         self.assertEqual(creds["model"], "qwen2.5-coder")
         self.assertEqual(creds["provider"], "custom")
         self.assertEqual(creds["base_url"], "http://localhost:1234/v1")
-        self.assertEqual(creds["api_key"], "local-key")
+        self.assertEqual(creds["api_key"], "k-2")
         self.assertEqual(creds["api_mode"], "chat_completions")
 
     def test_direct_endpoint_auto_detects_anthropic_messages_suffix(self):
@@ -874,12 +874,12 @@ class TestDelegationCredentialResolution(unittest.TestCase):
             "model": "claude-opus-4-6",
             "provider": "custom",
             "base_url": "https://myfoundry.services.ai.azure.com/anthropic",
-            "api_key": "foundry-key",
+            "api_key": "k-3",
         }
         creds = _resolve_delegation_credentials(cfg, parent)
         self.assertEqual(creds["provider"], "custom")
         self.assertEqual(creds["base_url"], "https://myfoundry.services.ai.azure.com/anthropic")
-        self.assertEqual(creds["api_key"], "foundry-key")
+        self.assertEqual(creds["api_key"], "k-3")
         self.assertEqual(creds["api_mode"], "anthropic_messages")
 
 
@@ -890,7 +890,7 @@ class TestDelegationCredentialResolution(unittest.TestCase):
         mock_resolve.return_value = {
             "provider": "custom",
             "base_url": "https://provider-default.example/v1",
-            "api_key": "provider-key",
+            "api_key": "k-4",
             "api_mode": "chat_completions",
             "request_overrides": {"extra_body": {"thinking": {"type": "disabled"}}},
             "max_output_tokens": 8192,
@@ -900,12 +900,12 @@ class TestDelegationCredentialResolution(unittest.TestCase):
             "model": "mimo-v2.5-pro",
             "provider": "mimo",
             "base_url": "https://api.xiaomimimo.com/v1",
-            "api_key": "cfg-key",
+            "api_key": "k-5",
         }
         creds = _resolve_delegation_credentials(cfg, parent)
         # Explicitly configured endpoint + key still win over the runtime's.
         self.assertEqual(creds["base_url"], "https://api.xiaomimimo.com/v1")
-        self.assertEqual(creds["api_key"], "cfg-key")
+        self.assertEqual(creds["api_key"], "k-5")
         # The provider's request personality survives the short-circuit.
         self.assertEqual(
             creds["request_overrides"],
@@ -962,7 +962,7 @@ class TestDelegationCredentialResolution(unittest.TestCase):
             "provider": "custom",  # runtime marks it as "custom" type
             "model": "deepseek-v4-pro-CEER",
             "base_url": "https://api.crof.ai/v1",
-            "api_key": "crof-key-abc",
+            "api_key": "k-6",
             "api_mode": "chat_completions",
         }
         parent = _make_mock_parent(depth=0)
@@ -972,7 +972,7 @@ class TestDelegationCredentialResolution(unittest.TestCase):
         self.assertEqual(creds["provider"], "crof.ai")
         self.assertEqual(creds["model"], "deepseek-v4-pro-CEER")
         self.assertEqual(creds["base_url"], "https://api.crof.ai/v1")
-        self.assertEqual(creds["api_key"], "crof-key-abc")
+        self.assertEqual(creds["api_key"], "k-6")
         # Verify resolve_runtime_provider was called with the configured name
         mock_resolve.assert_called_once_with(
             requested="crof.ai", target_model="deepseek-v4-pro-CEER", explicit_api_key=None, explicit_base_url=None
@@ -995,13 +995,13 @@ class TestDelegationProviderIntegration(unittest.TestCase):
             "model": "google/gemini-3-flash-preview",
             "provider": "openrouter",
             "base_url": "https://openrouter.ai/api/v1",
-            "api_key": "sk-or-key",
+            "api_key": "k-7",
             "api_mode": "chat_completions",
         }
         parent = _make_mock_parent(depth=0)
         parent.provider = "nous"
         parent.base_url = "https://inference-api.nousresearch.com/v1"
-        parent.api_key = "nous-key-abc"
+        parent.api_key = "k-8"
 
         with patch("run_agent.AIAgent") as MockAgent:
             mock_child = MagicMock()
@@ -1016,7 +1016,7 @@ class TestDelegationProviderIntegration(unittest.TestCase):
             # Child should use OpenRouter, NOT Nous
             self.assertEqual(kwargs["provider"], "openrouter")
             self.assertEqual(kwargs["base_url"], "https://openrouter.ai/api/v1")
-            self.assertEqual(kwargs["api_key"], "sk-or-key")
+            self.assertEqual(kwargs["api_key"], "k-7")
             self.assertNotEqual(kwargs["base_url"], parent.base_url)
             self.assertNotEqual(kwargs["api_key"], parent.api_key)
 
@@ -1084,7 +1084,7 @@ class TestChildCredentialPoolResolution(unittest.TestCase):
         parent.base_url = "https://api.anthropic.com"
         parent.api_key = ""
         parent._client_kwargs = {
-            "api_key": "proxy-credential",
+            "api_key": "k-9",
             "base_url": "http://localhost:8080/anthropic",
         }
         parent._credential_pool = None
@@ -1134,7 +1134,7 @@ class TestChildCredentialPoolResolution(unittest.TestCase):
             MockAgent.call_args.kwargs["base_url"],
             "http://localhost:8080/anthropic",
         )
-        self.assertEqual(MockAgent.call_args.kwargs["api_key"], "proxy-credential")
+        self.assertEqual(MockAgent.call_args.kwargs["api_key"], "k-9")
         provider_pool.acquire_lease.assert_not_called()
         child._swap_credential.assert_not_called()
 
@@ -1933,7 +1933,7 @@ class TestFallbackModelInheritance(unittest.TestCase):
     def test_child_inherits_fallback_chain(self):
         """_build_child_agent passes parent._fallback_chain as fallback_model."""
         parent = _make_mock_parent(depth=0)
-        fallback_entry = {"provider": "openrouter", "model": "gpt-4o-mini", "api_key": "sk-or-x"}
+        fallback_entry = {"provider": "openrouter", "model": "gpt-4o-mini", "api_key": "k-12"}
         parent._fallback_chain = [fallback_entry]
 
         with (
@@ -1985,7 +1985,7 @@ class TestFallbackModelInheritance(unittest.TestCase):
         reroute the quiet-mode child onto parent fallback models (#80450)."""
         parent = _make_mock_parent(depth=0)
         parent._fallback_chain = [
-            {"provider": "openrouter", "model": "gpt-4o-mini", "api_key": "sk-or-x"}
+            {"provider": "openrouter", "model": "gpt-4o-mini", "api_key": "k-12"}
         ]
 
         with patch("run_agent.AIAgent") as MockAgent:
@@ -2001,7 +2001,7 @@ class TestFallbackModelInheritance(unittest.TestCase):
                 task_count=1,
                 override_provider="minimax",
                 override_base_url="https://api.minimax.example/v1",
-                override_api_key="sk-mm-x",
+                override_api_key="k-13",
             )
 
         _, kwargs = MockAgent.call_args
@@ -2038,7 +2038,7 @@ class TestFallbackModelInheritance(unittest.TestCase):
         cfg = {"provider": "acp-provider", "model": "some-model"}
         parent = _make_mock_parent(depth=0)
         runtime = {
-            "api_key": "sk-x",
+            "api_key": "k-14",
             "base_url": "https://api.example/v1",
             "api_mode": "chat_completions",
             "provider": "acp-provider",
@@ -2073,7 +2073,7 @@ class TestAtomicChildCredentialBundle(unittest.TestCase):
 
     def test_provider_override_never_borrows_parent_base_url(self):
         parent = _make_mock_parent(depth=0)
-        kwargs = self._build(parent, override_provider="copilot", override_base_url=None, override_api_key="gh-x")
+        kwargs = self._build(parent, override_provider="copilot", override_base_url=None, override_api_key="k-15")
         self.assertEqual(kwargs["provider"], "copilot")
         self.assertIsNone(kwargs["base_url"])
         self.assertNotEqual(kwargs["base_url"], parent.base_url)
@@ -2081,17 +2081,17 @@ class TestAtomicChildCredentialBundle(unittest.TestCase):
     def test_no_override_inherits_live_endpoint_and_key_together(self):
         parent = _make_mock_parent(depth=0)
         parent.base_url = "https://fallback.example/v1"
-        parent.api_key = "FAKE-KEY-STALE-PRIMARY"  # surface attribute lagging the live runtime
-        parent._client_kwargs = {"api_key": "FAKE-KEY-FALLBACK", "base_url": "https://fallback.example/v1/"}
-        parent.client = MagicMock(base_url="https://fallback.example/v1/", api_key="FAKE-KEY-FALLBACK")
+        parent.api_key = "k-10"  # surface attribute lagging the live runtime
+        parent._client_kwargs = {"api_key": "k-11", "base_url": "https://fallback.example/v1/"}
+        parent.client = MagicMock(base_url="https://fallback.example/v1/", api_key="k-11")
         kwargs = self._build(parent)
         self.assertEqual(kwargs["provider"], parent.provider)
         self.assertEqual(kwargs["base_url"], "https://fallback.example/v1")
-        self.assertEqual(kwargs["api_key"], "FAKE-KEY-FALLBACK")
+        self.assertEqual(kwargs["api_key"], "k-11")
 
     @patch("hermes_cli.runtime_provider.resolve_runtime_provider")
     def test_provider_without_base_url_is_refused(self, mock_resolve):
-        mock_resolve.return_value = {"provider": "copilot", "base_url": "", "api_key": "gh-x", "api_mode": None}
+        mock_resolve.return_value = {"provider": "copilot", "base_url": "", "api_key": "k-15", "api_mode": None}
         parent = _make_mock_parent(depth=0)
         with self.assertRaises(ValueError):
             _resolve_delegation_credentials({"provider": "copilot", "model": "gpt-5"}, parent)

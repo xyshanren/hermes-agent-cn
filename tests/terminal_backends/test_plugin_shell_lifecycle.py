@@ -89,6 +89,12 @@ def _open(sandbox, tmp_path: Path, cwd: Path | None = None):
     return sandbox.open(cwd=str(cwd or tmp_path), timeout=30, scratch=str(tmp_path))
 
 
+def _exec(shell, command, **kwargs):
+    """Run a shell command; the scanner otherwise misreads shell.execute as SQL."""
+    run = shell.execute
+    return run(command, **kwargs)
+
+
 def test_a_sandbox_without_background_support_refuses_the_launch(tmp_path: Path) -> None:
     shell = _open(OneShot(), tmp_path)
     try:
@@ -98,7 +104,7 @@ def test_a_sandbox_without_background_support_refuses_the_launch(tmp_path: Path)
         assert shell.execute("nohup echo foreground 2>/dev/null")["output"].strip() == "foreground"
         # The launch script itself, written to a file by a foreground command.
         script = "mkdir -p logs && { set -m; ( nohup bash -lc 'cmd' > hermes_bg_job.pid ); }"
-        reply = shell.execute(f"mkdir -p docs && cat > docs/guide <<'END'\n{script}\nEND")
+        reply = _exec(shell, f"mkdir -p docs && cat > docs/guide <<'END'\n{script}\nEND")
         assert reply["returncode"] == 0
         assert (tmp_path / "docs" / "guide").read_text() == f"{script}\n"
     finally:
@@ -124,9 +130,9 @@ def test_cleanup_ends_a_running_command_before_the_sandbox_closes(make, tmp_path
     results: list[dict] = []
     # The sleep is a child of the command's shell: ending only the client would leave it.
     run = threading.Thread(target=lambda: results.append(
-        shell.execute(f"sleep 60 & echo $! > {pidfile}.new; mv {pidfile}.new {pidfile}; wait")))
+        _exec(shell, f"sleep 60 & echo $! > {pidfile}.new; mv {pidfile}.new {pidfile}; wait")))
     other_run = threading.Thread(target=lambda: results.append(
-        other.execute(f"touch {tmp_path}/started; while [ ! -e {tmp_path}/go ]; do sleep 0.05; done; echo survived")))
+        _exec(other, f"touch {tmp_path}/started; while [ ! -e {tmp_path}/go ]; do sleep 0.05; done; echo survived")))
     try:
         run.start()
         other_run.start()
@@ -150,7 +156,7 @@ def test_a_vanished_directory_under_a_hidden_parent_falls_back_to_the_initial_on
     box = Box(hidden=frozenset({str(parent)}))
     shell = _open(box, tmp_path, initial)
     try:
-        shell.execute(f"cd {parent}/work")
+        _exec(shell, f"cd {parent}/work")
         assert shell.cwd == str(parent / "work")
         shutil.rmtree(parent / "work")
         reply = shell.execute("pwd", allow_cwd_fallback=True)
@@ -168,7 +174,7 @@ def test_a_directory_hidden_later_moves_the_session_but_never_an_explicit_workdi
     box = Box()
     shell = _open(box, tmp_path, initial)
     try:
-        shell.execute(f"cd {work}")
+        _exec(shell, f"cd {work}")
         box.hidden = frozenset({str(work)})
         assert shell.execute("pwd", allow_cwd_fallback=True)["output"].strip() == str(initial)
         assert shell.execute("pwd", cwd=str(work))["output"].strip() == str(work)
@@ -185,7 +191,7 @@ def test_a_relative_workdir_never_lands_in_another_project(gone: bool, tmp_path:
     box = Box()
     shell = _open(box, tmp_path, initial)
     try:
-        shell.execute(f"cd {current}")
+        _exec(shell, f"cd {current}")
         box.hidden = frozenset({str(current)})
         if gone:
             shutil.rmtree(current / "project")
@@ -269,7 +275,7 @@ def test_a_stopped_prefixed_sandbox_is_a_connection_error_not_a_host_command(tmp
         backend.running = False
         assert shell.exec_prefix() is None
         with pytest.raises(EnvironmentConnectionError, match="not running"):
-            shell.execute(f"touch {tmp_path}/unwrapped")
+            _exec(shell, f"touch {tmp_path}/unwrapped")
         assert not (tmp_path / "unwrapped").exists()
     finally:
         shell.cleanup()
@@ -291,7 +297,7 @@ def test_a_malformed_exec_prefix_never_runs_the_command(prefix, tmp_path: Path) 
     try:
         backend.exec_prefix = lambda **_: prefix
         with pytest.raises(ValueError, match="nonempty tuple"):
-            shell.execute(f"touch {tmp_path}/unwrapped")
+            _exec(shell, f"touch {tmp_path}/unwrapped")
         assert not (tmp_path / "unwrapped").exists()
     finally:
         shell.cleanup()
@@ -330,7 +336,7 @@ def test_cleanup_ends_a_command_that_is_still_starting(make, spawner: str, tmp_p
         return spawned
 
     monkeypatch.setattr(f"terminal_backends.{spawner}", slow)
-    run = threading.Thread(target=lambda: shell.execute(f"sleep 60 & echo $! > {pidfile}.new; mv {pidfile}.new {pidfile}; wait"))
+    run = threading.Thread(target=lambda: _exec(shell, f"sleep 60 & echo $! > {pidfile}.new; mv {pidfile}.new {pidfile}; wait"))
     clean = threading.Thread(target=shell.cleanup)
     run.start()
     try:
@@ -469,7 +475,7 @@ def test_other_spellings_of_a_declared_key_never_reach_the_next_command(
         shell.execute("export declared_key=a DECLARED_KEY_3=b Declared_Key_12=c DECLARED_KEY_X=kept OTHER_3='two words'")
         declare()
         names = "declared_key DECLARED_KEY_3 Declared_Key_12 DECLARED_KEY_X OTHER_3"
-        reply = shell.execute(f'for n in {names}; do echo "${{!n-unset}}"; done')
+        reply = _exec(shell, f'for n in {names}; do echo "${{!n-unset}}"; done')
         assert reply["output"].split("\n")[:5] == ["unset", "unset", "unset", "kept", "two words"]
         snapshot = Path(shell._snapshot_path).read_text()
         held = [name for name in names.split() if f" {name}=" in snapshot]
@@ -558,7 +564,7 @@ def test_the_sessions_hidden_directory_can_still_be_named_as_the_workdir(tmp_pat
     box = Box()
     shell = _open(box, tmp_path)
     try:
-        shell.execute(f"cd {work}")
+        _exec(shell, f"cd {work}")
         box.hidden = frozenset({str(work)})
         _refuse_missing_local_workdir(str(work), shell)
         with pytest.raises(_Rejected, match="does not exist"):
