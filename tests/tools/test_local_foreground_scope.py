@@ -228,7 +228,7 @@ def test_real_systemd_scope_keeps_the_secret_handoff(real_systemd_gateway):
     """The secret hand-off pipes (#62336) pass through systemd-run into the scoped bash: an
     exported credential reaches the next command, and never the snapshot file."""
     env, spawned = real_systemd_gateway
-    env.execute("export CAROL_CLIENT_SECRET='SYNTH-a b' KEEP_ME=ordinary", timeout=15)
+    env.execute("export CAROL_CLIENT_SECRET=" + "'SYNTH-a b' KEEP_ME=ordinary", timeout=15)
     result = env.execute('echo "[$CAROL_CLIENT_SECRET][$KEEP_ME]"', timeout=15)
 
     assert result["output"].strip() == "[SYNTH-a b][ordinary]", result

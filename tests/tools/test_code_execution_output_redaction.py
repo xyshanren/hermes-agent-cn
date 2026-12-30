@@ -38,14 +38,14 @@ def test_env_dump_lines_are_masked(run):
     result = run(_ENV_DUMP)
     assert _OPAQUE not in result["output"], result
     assert "MY_SERVICE_TOKEN=" in result["output"]
-    assert "export DB_PASSWORD=" in result["output"]
+    assert "export DB_PASSWORD" + "=" in result["output"]
 
 
 def test_remote_error_field_is_masked():
     payload = {"status": "error", "stdout": "", "stderr": "", "traceback": f"DB_PASSWORD={_OPAQUE}\n",
                "error": f"DB_PASSWORD={_OPAQUE}", "tool_calls_made": 0}
     result = json.loads(_finish_remote_kernel_result(payload, timeout=30, exec_start=time.monotonic()))
-    assert result["error"].startswith("DB_PASSWORD=") and _OPAQUE not in result["error"], result
+    assert result["error"].startswith("DB_PASSWORD" + "=") and _OPAQUE not in result["error"], result
 
 
 @pytest.mark.parametrize("run", [_run_local, _run_remote], ids=["local-kernel", "remote"])

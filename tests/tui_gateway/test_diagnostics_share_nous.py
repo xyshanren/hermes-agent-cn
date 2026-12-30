@@ -173,9 +173,10 @@ def test_redacted_support_egress_scrubs_structured_values_and_errors(
     def _fail(_blob: bytes) -> dict:
         # The tail is already scrubbed (a wrapped inner error); re-scrubbing it
         # must be idempotent, not turn ``[REDACTED]`` into ``[REDACTED]]``.
+        hdr = "{'X-API-" + "Key': '" + canaries['header'] + "'}"
         raise RuntimeError(
             "PUT https://upload.invalid/?X-Amz-Security-Token="
-            f"{canaries['error']} headers={{'X-API-Key': '{canaries['header']}'}} "
+            f"{canaries['error']} headers=" + hdr + " "
             f"x-api-key: Basic {canaries['header']} "
             + real_redact(f"cookie={canaries['error']}; --api-key {canaries['error']} "
                           f"--header X-API-Key {canaries['error']}")

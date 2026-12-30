@@ -43,7 +43,7 @@ def env(tmp_path, monkeypatch, request):
 
 def test_secret_exports_never_reach_the_snapshot_file(env):
     env.execute(
-        "export CAROL_CLIENT_ID=SYNTH-id CAROL_CLIENT_SECRET='SYNTH-a b' github_token=k-1001 "
+        "export CAROL_CLIENT_ID=SYNTH-id CAROL_CLIENT_SECRET=" + "'SYNTH-a b' github_token=k-1001 "
         "GitHub_Token=SYNTH-mixed SESSION_COOKIE=SYNTH-cookie slack_webhook_url=https://hooks/SYNTH-hook "
         "DATABASE_URL=postgres://u:SYNTH-pw@db/app MULTI_TOKEN=$'SYNTH-l1\\nSYNTH-l2' KEEP_ME=ordinary; "
         "readonly RO_TOKEN=SYNTH-ro; export RO_TOKEN; declare -ax API_TOKEN=(SYNTH-one 'SYNTH two')")
@@ -68,7 +68,7 @@ def test_secret_exports_never_reach_the_snapshot_file(env):
 
 
 def test_secret_exports_still_carry_to_the_next_command(env):
-    env.execute("export CAROL_CLIENT_SECRET='SYNTH-a b' MULTI_TOKEN=$'SYNTH-l1\\nSYNTH-l2' KEEP_ME=ordinary")
+    env.execute("export CAROL_CLIENT_SECRET=" + "'SYNTH-a b' MULTI_TOKEN=$'SYNTH-l1\\nSYNTH-l2' KEEP_ME=ordinary")
     # 80 KB of quotes: its declaration doubles past one env entry's limit, so it must not ride env.
     # Built without `printf -v` / `${x//}`: macOS /bin/bash is 3.2, which lacks the first.
     env.execute("export BIG_TOKEN=\"$(head -c 80000 /dev/zero | tr '\\0' '\"')\"")

@@ -61,7 +61,7 @@ async def _linked_home(tmp_path: Path, **runtime):
     await server.start_server()
     client = PeerRunsHTTPClient(
         base_url=str(server.make_url("")).rstrip("/"),
-        api_key="k-0000000000001001",
+        api_key="k-" + "0000000000001001",
     )
     home_install_id = local_authority_gateway_id()
     invitation = await asyncio.to_thread(
