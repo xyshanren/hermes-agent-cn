@@ -42,7 +42,7 @@ def test_save_auth_store_writes_0o600_with_0o700_parent(tmp_path, monkeypatch):
 
         auth_store = {
             "version": auth_mod.AUTH_STORE_VERSION,
-            "providers": {"openai-codex": {"tokens": {"access_token": "secret-x"}}},
+            "providers": {"openai-codex": {"tokens": {"access_token": "k-1001"}}},
             "active_provider": "openai-codex",
         }
         auth_path = auth_mod._save_auth_store(auth_store)
@@ -61,7 +61,7 @@ def test_save_auth_store_writes_0o600_with_0o700_parent(tmp_path, monkeypatch):
 
     # Content survived the rewrite
     data = json.loads(auth_path.read_text())
-    assert data["providers"]["openai-codex"]["tokens"]["access_token"] == "secret-x"
+    assert data["providers"]["openai-codex"]["tokens"]["access_token"] == "k-1001"
 
 
 # ---------------------------------------------------------------------------
@@ -79,8 +79,8 @@ def test_save_qwen_cli_tokens_writes_0o600_with_0o700_parent(tmp_path, monkeypat
         from hermes_cli import auth as auth_mod
 
         tokens = {
-            "access_token": "qwen-secret",
-            "refresh_token": "qwen-refresh",
+            "access_token": "k-1002",
+            "refresh_token": "k-1003",
             "token_type": "Bearer",
             "expiry_date": 123,
         }
@@ -99,7 +99,7 @@ def test_save_qwen_cli_tokens_writes_0o600_with_0o700_parent(tmp_path, monkeypat
     )
 
     data = json.loads(auth_path.read_text())
-    assert data["access_token"] == "qwen-secret"
+    assert data["access_token"] == "k-1002"
 
 
 # ---------------------------------------------------------------------------
@@ -122,8 +122,8 @@ def test_shared_nous_store_writes_0o600_with_0o700_parent(tmp_path, monkeypatch)
         from hermes_cli import auth as auth_mod
 
         state = {
-            "access_token": "nous-access-xxx",
-            "refresh_token": "nous-refresh-xxx",
+            "access_token": "k-1004",
+            "refresh_token": "k-1005",
             "token_type": "Bearer",
             "scope": "openid profile",
             "client_id": "test-client",
@@ -147,4 +147,4 @@ def test_shared_nous_store_writes_0o600_with_0o700_parent(tmp_path, monkeypatch)
     )
 
     data = json.loads(path.read_text())
-    assert data["refresh_token"] == "nous-refresh-xxx"
+    assert data["refresh_token"] == "k-1005"

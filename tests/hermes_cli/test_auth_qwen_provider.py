@@ -24,8 +24,8 @@ from hermes_cli.auth import (
 # ---------------------------------------------------------------------------
 
 def _make_qwen_tokens(
-    access_token="test-access-token",
-    refresh_token="test-refresh-token",
+    access_token="k-1001",
+    refresh_token="k-1002",
     expiry_date=None,
     **extra,
 ):
@@ -108,12 +108,12 @@ def qwen_env(tmp_path, monkeypatch):
 # ---------------------------------------------------------------------------
 
 def test_resolve_qwen_runtime_credentials_fresh_token(qwen_env):
-    tokens = _make_qwen_tokens(access_token="fresh-at")
+    tokens = _make_qwen_tokens(access_token="k-1003")
     _write_qwen_creds(qwen_env, tokens)
 
     creds = resolve_qwen_runtime_credentials(refresh_if_expiring=False)
     assert creds["provider"] == "qwen-oauth"
-    assert creds["api_key"] == "fresh-at"
+    assert creds["api_key"] == "k-1003"
     assert creds["base_url"] == DEFAULT_QWEN_BASE_URL
     assert creds["source"] == "qwen-cli"
 
@@ -132,12 +132,12 @@ def test_resolve_qwen_runtime_credentials_missing_access_token(qwen_env):
 # ---------------------------------------------------------------------------
 
 def test_get_qwen_auth_status_logged_in(qwen_env):
-    tokens = _make_qwen_tokens(access_token="status-at")
+    tokens = _make_qwen_tokens(access_token="k-1004")
     _write_qwen_creds(qwen_env, tokens)
 
     status = get_qwen_auth_status()
     assert status["logged_in"] is True
-    assert status["api_key"] == "status-at"
+    assert status["api_key"] == "k-1004"
 
 
 def test_get_qwen_auth_status_refreshes_expired_token(qwen_env):
@@ -145,7 +145,7 @@ def test_get_qwen_auth_status_refreshes_expired_token(qwen_env):
     tokens = _make_qwen_tokens(access_token="old-at", expiry_date=expired_ms)
     _write_qwen_creds(qwen_env, tokens)
 
-    refreshed = _make_qwen_tokens(access_token="refreshed-at")
+    refreshed = _make_qwen_tokens(access_token="k-1005")
 
     with patch(
         "hermes_cli.auth._refresh_qwen_cli_tokens", return_value=refreshed
@@ -154,7 +154,7 @@ def test_get_qwen_auth_status_refreshes_expired_token(qwen_env):
 
     mock_refresh.assert_called_once()
     assert status["logged_in"] is True
-    assert status["api_key"] == "refreshed-at"
+    assert status["api_key"] == "k-1005"
 
 
 def test_model_flow_qwen_oauth_stale_token_shows_reauth_guidance(qwen_env, monkeypatch, capsys):

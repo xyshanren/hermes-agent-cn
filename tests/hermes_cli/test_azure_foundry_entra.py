@@ -137,9 +137,9 @@ class TestResolveAzureFoundryRuntimeEntra:
                 "api_mode": "chat_completions",
                 "auth_mode": "entra_id",
             },
-            explicit_api_key="explicit-string-key",
+            explicit_api_key="k-1001",
         )
-        assert runtime["api_key"] == "explicit-string-key"
+        assert runtime["api_key"] == "k-1001"
         assert runtime["auth_mode"] == "api_key"
         assert runtime["source"] == "explicit"
 

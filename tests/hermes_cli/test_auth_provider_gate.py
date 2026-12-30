@@ -43,7 +43,7 @@ def test_ambient_pool_source_does_not_count_as_explicit(tmp_path, monkeypatch):
                 "id": "abc123",
                 "source": "gh_cli",
                 "auth_type": "api_key",
-                "access_token": "ghu_sometoken",
+                "access_token": "k-1001",
             }],
         },
     })

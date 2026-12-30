@@ -286,7 +286,7 @@ def test_dashboard_config_form_delegation_url_change_never_runs_on_parent_key(ho
     _delegation_form_change(home, {"base_url": "https://b.example/v1"})
     load_hermes_dotenv(hermes_home=home)
     parent = SimpleNamespace(model="p", provider="anthropic", base_url="https://api.anthropic.com",
-                             api_key="parent-key", api_mode="anthropic_messages", acp_command=None, acp_args=[])
+                             api_key="k-1001", api_mode="anthropic_messages", acp_command=None, acp_args=[])
     creds = _resolve_delegation_credentials(_load_config(), parent)
 
     runtime = _resolve_child_runtime(
@@ -294,7 +294,7 @@ def test_dashboard_config_form_delegation_url_change_never_runs_on_parent_key(ho
         override_base_url=creds["base_url"], override_api_key=creds["api_key"],
         override_api_mode=creds["api_mode"], override_acp_command=None, override_acp_args=None)
 
-    assert (runtime["base_url"], runtime["api_key"]) != ("https://b.example/v1", "parent-key")
+    assert (runtime["base_url"], runtime["api_key"]) != ("https://b.example/v1", "k-1001")
 
 
 @pytest.mark.parametrize("new_url, kept", [("https://a.example/v2", True), ("http://a.example/v1", False),

@@ -28,11 +28,11 @@ def _resolve(tmp_path, monkeypatch, model_key, providers):
     return resolved["api_key"]
 
 
-@pytest.mark.parametrize("model_key", [{"api_key": "own-inline-key"}, {"key_env": "MY_OR_KEY"}])
+@pytest.mark.parametrize("model_key", [{"api_key": "k-1001"}, {"key_env": "MY_OR_KEY"}])
 def test_bare_custom_beside_another_account_on_openrouter_sends_its_own_key(tmp_path, monkeypatch, model_key):
     second = {"second": {"name": "Second", "base_url": OPENROUTER, "api_key": "second-account-key"}}
     assert _resolve(tmp_path, monkeypatch, model_key, second) == model_key.get("api_key", "own-env-key")
 
 
 def test_bare_custom_alone_on_openrouter_keeps_the_env_key_precedence(tmp_path, monkeypatch):
-    assert _resolve(tmp_path, monkeypatch, {"api_key": "own-inline-key"}, {}) == "openrouter-env-key"
+    assert _resolve(tmp_path, monkeypatch, {"api_key": "k-1001"}, {}) == "openrouter-env-key"

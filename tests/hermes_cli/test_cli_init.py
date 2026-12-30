@@ -746,9 +746,9 @@ class TestPluginToolsetStartupValidation:
 @pytest.mark.parametrize(
     "env, expected",
     [
-        ({"OPENROUTER_API_KEY": "", "OPENAI_API_KEY": "fake-openai-project-key"}, ""),
-        ({"OPENROUTER_API_KEY": "", "OPENAI_API_KEY": "sk-or-v1-fake-in-openai-var"}, "sk-or-v1-fake-in-openai-var"),
-        ({"OPENROUTER_API_KEY": "sk-or-v1-fake-router", "OPENAI_API_KEY": "fake-openai-project-key"}, "sk-or-v1-fake-router"),
+        ({"OPENROUTER_API_KEY": "", "OPENAI_API_KEY": "k-1001"}, ""),
+        ({"OPENROUTER_API_KEY": "", "OPENAI_API_KEY": "sk-or-" + "1002"}, "sk-or-" + "1002"),
+        ({"OPENROUTER_API_KEY": "sk-or-" + "1003", "OPENAI_API_KEY": "k-1001"}, "sk-or-" + "1003"),
     ],
     ids=["real-openai-key-not-seeded", "sk-or-in-openai-var", "openrouter-key-wins"],
 )

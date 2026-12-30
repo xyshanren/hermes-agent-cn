@@ -44,7 +44,7 @@ def hermes_auth_only_env(tmp_path, monkeypatch):
             "openai-codex": {
                 "tokens": {
                     "access_token": _make_fake_jwt(),
-                    "refresh_token": "fake-refresh",
+                    "refresh_token": "k-1001",
                 },
                 "last_refresh": "2026-04-12T00:00:00Z",
             }
@@ -96,7 +96,7 @@ def claude_code_only_env(tmp_path, monkeypatch):
     (claude_dir / ".credentials.json").write_text(json.dumps({
         "claudeAiOauth": {
             "accessToken": _make_fake_jwt(),
-            "refreshToken": "fake-refresh",
+            "refreshToken": "k-1001",
             "expiresAt": int(time.time() * 1000) + 3_600_000,
         }
     }))

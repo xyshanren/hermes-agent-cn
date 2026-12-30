@@ -335,8 +335,8 @@ def test_resolve_xai_runtime_credentials_skips_dead_pool_rows(tmp_path, monkeypa
 
 _STALE_XAI_OAUTH_STATE = {
     "tokens": {
-        "access_token": "dead-access-token",
-        "refresh_token": "dead-refresh-token",
+        "access_token": "k-1001",
+        "refresh_token": "k-1002",
         "id_token": "",
         "expires_in": 3600,
         "token_type": "Bearer",
@@ -692,7 +692,7 @@ def test_login_xai_oauth_relogin_clears_suppression_and_reseeds(tmp_path, monkey
         lambda **kwargs: {
             "tokens": {
                 "access_token": new_access,
-                "refresh_token": "rt-relogin",
+                "refresh_token": "k-1003",
                 "id_token": "",
                 "token_type": "Bearer",
             },
@@ -769,7 +769,7 @@ def test_pool_refresh_recovers_when_other_process_already_refreshed(tmp_path, mo
 
     hermes_home = tmp_path / "hermes"
     in_memory_at = _jwt_with_exp(int(time.time()) + 30)
-    _setup_hermes_auth(hermes_home, access_token=in_memory_at, refresh_token="rt-shared")
+    _setup_hermes_auth(hermes_home, access_token=in_memory_at, refresh_token="k-1004")
     monkeypatch.setenv("HERMES_HOME", str(hermes_home))
 
     pool = load_pool("xai-oauth")
@@ -779,11 +779,11 @@ def test_pool_refresh_recovers_when_other_process_already_refreshed(tmp_path, mo
     def _fake_refresh(access_token, refresh_token, **kwargs):
         # Simulate the racing process winning at the auth server right
         # before our POST: by the time we reach this call, auth.json
-        # already holds the fresher pair, but we POSTed with rt-shared.
+        # already holds the fresher pair, but we POSTed with k-1004.
         raw = json.loads((hermes_home / "auth.json").read_text())
         raw["providers"]["xai-oauth"]["tokens"] = {
             "access_token": other_process_at,
-            "refresh_token": "rt-rotated",
+            "refresh_token": "k-1005",
             "id_token": "",
             "expires_in": 3600,
             "token_type": "Bearer",
@@ -803,7 +803,7 @@ def test_pool_refresh_recovers_when_other_process_already_refreshed(tmp_path, mo
     # recovery path should adopt the fresher singleton tokens.
     assert selected is not None
     assert selected.access_token == other_process_at
-    assert selected.refresh_token == "rt-rotated"
+    assert selected.refresh_token == "k-1005"
 
 
 def test_pool_manual_entry_does_not_sync_back_to_singleton(tmp_path, monkeypatch):
@@ -817,17 +817,17 @@ def test_pool_manual_entry_does_not_sync_back_to_singleton(tmp_path, monkeypatch
     hermes_home = tmp_path / "hermes"
     # Singleton has its own tokens (separate login).
     singleton_at = _jwt_with_exp(int(time.time()) + 2 * 60 * 60)
-    _setup_hermes_auth(hermes_home, access_token=singleton_at, refresh_token="rt-singleton")
+    _setup_hermes_auth(hermes_home, access_token=singleton_at, refresh_token="k-1006")
     monkeypatch.setenv("HERMES_HOME", str(hermes_home))
 
     manual_at_old = _jwt_with_exp(int(time.time()) + 30)
     manual_at_new = _jwt_with_exp(int(time.time()) + 7200)
 
     def _fake_refresh(access_token, refresh_token, **kwargs):
-        assert refresh_token == "rt-manual"
+        assert refresh_token == "k-1008"
         return {
             "access_token": manual_at_new,
-            "refresh_token": "rt-manual-new",
+            "refresh_token": "k-1007",
             "id_token": "",
             "expires_in": 3600,
             "token_type": "Bearer",
@@ -846,7 +846,7 @@ def test_pool_manual_entry_does_not_sync_back_to_singleton(tmp_path, monkeypatch
             priority=0,
             source="manual:xai_pkce",
             access_token=manual_at_old,
-            refresh_token="rt-manual",
+            refresh_token="k-1008",
             base_url=DEFAULT_XAI_OAUTH_BASE_URL,
         )
     )
@@ -859,7 +859,7 @@ def test_pool_manual_entry_does_not_sync_back_to_singleton(tmp_path, monkeypatch
     tokens = raw["providers"]["xai-oauth"]["tokens"]
     # Singleton must be untouched — manual refresh shouldn't leak across.
     assert tokens["access_token"] == singleton_at
-    assert tokens["refresh_token"] == "rt-singleton"
+    assert tokens["refresh_token"] == "k-1006"
 
 
 # ---------------------------------------------------------------------------
@@ -953,7 +953,7 @@ def test_pool_sync_back_preserves_active_provider(tmp_path, monkeypatch):
     def _fake_refresh(access_token, refresh_token, **kwargs):
         return {
             "access_token": new_access,
-            "refresh_token": "rt-rotated",
+            "refresh_token": "k-1005",
             "id_token": "",
             "expires_in": 3600,
             "token_type": "Bearer",
@@ -979,4 +979,4 @@ def test_pool_sync_back_preserves_active_provider(tmp_path, monkeypatch):
     # consumed refresh_token (preserves the original sync-back fix).
     state = raw_after["providers"]["xai-oauth"]["tokens"]
     assert state["access_token"] == new_access
-    assert state["refresh_token"] == "rt-rotated"
+    assert state["refresh_token"] == "k-1005"

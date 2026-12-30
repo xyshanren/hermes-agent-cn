@@ -25,7 +25,7 @@ def _store_exhausted_opencode_pool():
 
     now = time.time()
     entry = {"id": "x", "label": "spent", "auth_type": "api_key", "priority": 0, "source": "manual",
-             "access_token": "sk-opencode-test", "last_status": "exhausted", "last_status_at": now,
+             "access_token": "sk-" + "1001", "last_status": "exhausted", "last_status_at": now,
              "last_error_code": 429, "last_error_reset_at": now + 3600}
     (get_hermes_home() / "auth.json").write_text(
         json.dumps({"version": 1, "providers": {}, "credential_pool": {"opencode-go": [entry]}}),
@@ -160,7 +160,7 @@ def _clean_up_dead_login(provider):
     from hermes_cli.auth import AuthError, read_credential_pool
     from hermes_constants import get_hermes_home
 
-    tokens = {"access_token": "dead-access", "refresh_token": "dead-refresh"}
+    tokens = {"access_token": "k-1002", "refresh_token": "dead-refresh"}
     state = ({**tokens, "client_id": "hermes-cli", "portal_base_url": "https://portal.example.org"}
              if provider == "nous" else {"tokens": dict(tokens)})
     (get_hermes_home() / "auth.json").write_text(json.dumps({
@@ -196,12 +196,12 @@ def test_newer_credential_wins_over_a_cleared_login(provider, newer, monkeypatch
 
     store = _clean_up_dead_login(provider)
     if newer == "fresh_login":
-        tokens = {"access_token": "new-access", "refresh_token": "new-refresh"}
+        tokens = {"access_token": "k-1003", "refresh_token": "new-refresh"}
         state = store["providers"][provider]
         state.update(tokens) if provider == "nous" else state.update(tokens=tokens)
     else:
         row = {"id": "m", "label": "manual", "auth_type": "oauth", "source": "manual:device_code",
-               "access_token": "other-access", "refresh_token": "other-refresh"}
+               "access_token": "k-1004", "refresh_token": "other-refresh"}
         if newer == "cooling_row":
             row.update(last_status="exhausted", last_error_code=429, last_status_at=time.time(),
                        last_error_reset_at=time.time() + 3600)

@@ -456,14 +456,14 @@ def test_usage_forced_refresh_keeps_the_refreshed_pool_key_on_the_gateway(monkey
 
     class Pool:
         def try_refresh_matching(self, api_key_hint=None, credential_id=None):
-            return SimpleNamespace(runtime_api_key="fresh-gw-key", runtime_base_url=CHATGPT)
+            return SimpleNamespace(runtime_api_key="k-1001", runtime_base_url=CHATGPT)
 
     monkeypatch.setattr("agent.credential_pool.load_pool", lambda provider: Pool())
 
     token, base_url, _acct = account_usage._resolve_codex_usage_credentials(
         GW, "stale-gw-key", force_refresh=True)
 
-    assert (token, base_url) == ("fresh-gw-key", GW)
+    assert (token, base_url) == ("k-1001", GW)
 
 
 def test_route_fallback_reads_the_profile_scoped_override_not_a_sibling_process_env(monkeypatch):

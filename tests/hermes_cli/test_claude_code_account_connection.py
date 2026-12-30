@@ -14,7 +14,7 @@ def test_expired_claude_code_token_is_not_connected(monkeypatch):
     monkeypatch.setattr(
         anthropic_credentials,
         "read_claude_code_credentials",
-        lambda: {"accessToken": "stale-token", "expiresAt": 1},
+        lambda: {"accessToken": "k-1001", "expiresAt": 1},
     )
 
     resp = client.get("/api/providers/oauth", headers=HEADERS)

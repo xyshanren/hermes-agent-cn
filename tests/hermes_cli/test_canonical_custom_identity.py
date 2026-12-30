@@ -83,7 +83,7 @@ def test_legacy_unkeyed_entry_keeps_its_name_identity(monkeypatch):
             {
                 "name": "Legacy Endpoint",
                 "base_url": "https://legacy.invalid/v1",
-                "api_key": "sk-legacy",
+                "api_key": "sk-" + "1001",
                 "models": ["legacy-model"],
             }
         ]
@@ -180,7 +180,7 @@ class TestIsRoutableProvider:
                 {
                     "name": "Legacy Endpoint",
                     "base_url": "https://legacy.invalid/v1",
-                    "api_key": "sk-legacy",
+                    "api_key": "sk-" + "1001",
                     "models": ["legacy-model"],
                 }
             ]

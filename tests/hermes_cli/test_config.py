@@ -951,7 +951,7 @@ class TestCustomProviderCompatibility:
                         {
                             "name": "OpenAI Direct",
                             "base_url": "https://api.openai.com/v1",
-                            "api_key": "test-key",
+                            "api_key": "k-1001",
                             "api_mode": "codex_responses",
                             "model": "gpt-5-mini",
                         }
@@ -968,7 +968,7 @@ class TestCustomProviderCompatibility:
 
         assert raw["providers"]["openai-direct"] == {
             "api": "https://api.openai.com/v1",
-            "api_key": "test-key",
+            "api_key": "k-1001",
             "default_model": "gpt-5-mini",
             "name": "OpenAI Direct",
             "transport": "codex_responses",
@@ -1052,7 +1052,7 @@ class TestCustomProviderCompatibility:
                     "providers": {
                         "openai-direct": {
                             "api": "https://api.openai.com/v1",
-                            "api_key": "test-key",
+                            "api_key": "k-1001",
                             "default_model": "gpt-5-mini",
                             "name": "OpenAI Direct",
                             "transport": "codex_responses",
@@ -1682,7 +1682,7 @@ class TestProviderEnabledRuntimeGate:
                 "my-fork": {
                     "name": "my-fork",
                     "base_url": "http://127.0.0.1:9999",
-                    "api_key": "not-needed",
+                    "api_key": "k-1002",
                     "enabled": False,
                 },
             },

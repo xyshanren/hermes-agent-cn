@@ -46,7 +46,7 @@ def _make_background_cli_stub():
     cli._resolve_turn_agent_config = MagicMock(return_value={
         "model": "test-model",
         "runtime": {
-            "api_key": "test-key",
+            "api_key": "k-1001",
             "base_url": "https://example.test/v1",
             "provider": "test",
             "api_mode": "chat_completions",

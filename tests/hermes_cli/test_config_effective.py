@@ -23,7 +23,7 @@ def homes(tmp_path, monkeypatch):
     managed.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_MANAGED_DIR", str(managed))
-    monkeypatch.setenv("FIXTURE_USER_KEY", "user-secret")
+    monkeypatch.setenv("FIXTURE_USER_KEY", "k-1001")
     monkeypatch.setenv("FIXTURE_MANAGED_URL", "https://managed.example")
     _reset_caches()
     return home, managed
@@ -80,7 +80,7 @@ def test_effective_is_user_plus_managed_plus_env_with_no_defaults(homes):
         "model": {
             "default": "user/model",
             "provider": "custom",
-            "api_key": "user-secret",
+            "api_key": "k-1001",
             "base_url": "https://managed.example",
         },
         "display": {"skin": "managed-skin"},
@@ -128,7 +128,7 @@ def test_backup_false_does_not_suppress_good_backup_after_env_change(homes, monk
     home, _ = homes
     _write(home / "config.yaml", USER_YAML)
 
-    assert load_user_config_effective(home / "config.yaml", backup=False)["model"]["api_key"] == "user-secret"
+    assert load_user_config_effective(home / "config.yaml", backup=False)["model"]["api_key"] == "k-1001"
     assert not (home / "backups").exists()
 
     monkeypatch.setenv("FIXTURE_USER_KEY", "rotated-secret")

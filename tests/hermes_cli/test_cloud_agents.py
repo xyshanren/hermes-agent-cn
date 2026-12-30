@@ -150,12 +150,12 @@ def test_signed_out_install_is_told_to_sign_in_not_a_server_error(client, portal
 def test_token_exchange_sends_the_rfc8693_form_and_is_never_http_cached_or_logged(client, portal, caplog):
     http, token = client
     portal[0].answers[("POST", "/api/oauth/token")] = (200, {
-        "access_token": "minted-agent-token", "expires_in": 300, "scope": "agent:connect",
+        "access_token": "k-1001", "expires_in": 300, "scope": "agent:connect",
         "issued_token_type": "urn:ietf:params:oauth:token-type:access_token"}, None)
     with caplog.at_level(logging.DEBUG):
         response = http.post("/api/cloud/agents/ag1/token")
     assert response.status_code == 200, response.text
-    assert response.json() == {"access_token": "minted-agent-token", "expires_in": 300,
+    assert response.json() == {"access_token": "k-1001", "expires_in": 300,
                                "scope": "agent:connect", "token_type": "Bearer"}
     assert response.headers["cache-control"] == "no-store"
     sent = portal[1][-1]
@@ -164,7 +164,7 @@ def test_token_exchange_sends_the_rfc8693_form_and_is_never_http_cached_or_logge
         "grant_type": ["urn:ietf:params:oauth:grant-type:token-exchange"], "client_id": ["hermes-cli"],
         "subject_token": [token], "subject_token_type": ["urn:ietf:params:oauth:token-type:access_token"],
         "audience": ["agent:ag1"]}
-    assert token not in caplog.text and "minted-agent-token" not in caplog.text
+    assert token not in caplog.text and "k-1001" not in caplog.text
 
 
 def test_a_portal_without_the_hermes_cli_exchange_answers_exchange_unsupported(client, portal):

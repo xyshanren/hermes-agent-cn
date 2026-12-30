@@ -44,7 +44,7 @@ def _write_singleton(home: Path) -> None:
     (home / "auth.json").write_text(json.dumps({
         "version": 1, "active_provider": "openai-codex",
         "providers": {"openai-codex": {
-            "tokens": {"access_token": KEY, "refresh_token": "sentinel-refresh"},
+            "tokens": {"access_token": KEY, "refresh_token": "k-1001"},
             "last_refresh": "2026-09-24T00:00:00Z", "auth_mode": "chatgpt"}},
     }))
 

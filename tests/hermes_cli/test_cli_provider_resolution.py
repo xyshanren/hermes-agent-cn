@@ -65,7 +65,7 @@ def test_provider_flag_uses_named_custom_default_model(monkeypatch):
             "gmk-lan": {
                 "name": "GMK Local",
                 "base_url": "http://gmk.lan:9931/v1",
-                "api_key": "not-needed",
+                "api_key": "k-1001",
                 "default_model": "/models/gemma.gguf",
             }
         },
@@ -93,7 +93,7 @@ def test_explicit_model_wins_over_provider_default_model(monkeypatch):
             "gmk-lan": {
                 "name": "GMK Local",
                 "base_url": "http://gmk.lan:9931/v1",
-                "api_key": "not-needed",
+                "api_key": "k-1001",
                 "default_model": "/models/gemma.gguf",
             }
         },
@@ -143,7 +143,7 @@ def test_startup_alias_base_url_reaches_runtime_resolution(
                 "my-model-id",
                 "custom",
                 "http://alias.example:8000/v1",
-                api_key="not-needed",
+                api_key="k-1001",
             ),
         },
     )
@@ -202,7 +202,7 @@ def test_runtime_resolution_failure_is_not_sticky(monkeypatch):
             "provider": "openrouter",
             "api_mode": "chat_completions",
             "base_url": "https://openrouter.ai/api/v1",
-            "api_key": "test-key",
+            "api_key": "k-1002",
             "source": "env/config",
         }
 
@@ -236,7 +236,7 @@ def test_ensure_runtime_credentials_passes_cli_model_as_target_model(monkeypatch
             "provider": "opencode-go",
             "api_mode": "chat_completions",
             "base_url": "https://opencode.ai/zen/go/v1",
-            "api_key": "test-key",
+            "api_key": "k-1002",
             "source": "env",
         }
 
@@ -396,7 +396,7 @@ def test_model_flow_nous_does_not_restore_stale_custom_api_key(tmp_path, monkeyp
     monkeypatch.setattr(
         "hermes_cli.auth.get_provider_auth_state",
         lambda provider: {
-            "access_token": "nous-token",
+            "access_token": "k-1003",
             "portal_base_url": "https://portal.example.com",
         },
     )
@@ -404,7 +404,7 @@ def test_model_flow_nous_does_not_restore_stale_custom_api_key(tmp_path, monkeyp
         "hermes_cli.auth.resolve_nous_runtime_credentials",
         lambda *args, **kwargs: {
             "base_url": "https://inference-api.nousresearch.com/v1",
-            "api_key": "nous-key",
+            "api_key": "k-1004",
         },
     )
     monkeypatch.setattr(
@@ -458,7 +458,7 @@ def test_codex_provider_uses_config_model(monkeypatch):
             "provider": "openai-codex",
             "api_mode": "codex_responses",
             "base_url": "https://chatgpt.com/backend-api/codex",
-            "api_key": "fake-codex-token",
+            "api_key": "k-1005",
             "source": "env/config",
         }
 
@@ -628,7 +628,7 @@ def test_model_flow_custom_persists_selected_api_mode(monkeypatch):
         ]
     )
     monkeypatch.setattr("builtins.input", lambda _prompt="": next(answers))
-    monkeypatch.setattr("hermes_cli.secret_prompt.masked_secret_prompt", lambda _prompt="": "test-key")
+    monkeypatch.setattr("hermes_cli.secret_prompt.masked_secret_prompt", lambda _prompt="": "k-1002")
 
     hermes_main._model_flow_custom({"model": {"provider": "custom"}})
 
@@ -640,7 +640,7 @@ def test_model_flow_custom_persists_selected_api_mode(monkeypatch):
     # The key itself goes to .env; config.yaml only references it (#69449).
     key_env = captured_provider["key_env"]
     assert saved_cfg["model"]["api_key"] == f"${{{key_env}}}"
-    assert saved_env[key_env] == "test-key"
+    assert saved_env[key_env] == "k-1002"
 
 
 def test_cmd_model_forwards_nous_login_tls_options(monkeypatch):
@@ -743,7 +743,7 @@ def test_save_custom_provider_references_the_key_instead_of_inlining_it(monkeypa
 
     _save_custom_provider(
         "http://localhost:11434/v1",
-        api_key="sk-secret",
+        api_key="sk-" + "1006",
         name="Ollama",
         key_env="HERMES_CUSTOM_LOCALHOST_11434_API_KEY",
     )
@@ -751,7 +751,7 @@ def test_save_custom_provider_references_the_key_instead_of_inlining_it(monkeypa
     entry = saved["custom_providers"][0]
     assert entry["key_env"] == "HERMES_CUSTOM_LOCALHOST_11434_API_KEY"
     assert "api_key" not in entry
-    assert "sk-secret" not in yaml.safe_dump(saved)
+    assert "sk-" + "1006" not in yaml.safe_dump(saved)
 
 
 

@@ -178,7 +178,7 @@ def test_offer_first_run_setup_routes_into_shared_picker(monkeypatch):
         "hermes_cli.runtime_provider.resolve_runtime_provider",
         lambda **kw: {
             "provider": "nous",
-            "api_key": "portal-token",
+            "api_key": "k-1001",
             "base_url": "https://inference-api.nousresearch.com/v1",
             "source": "oauth",
         },

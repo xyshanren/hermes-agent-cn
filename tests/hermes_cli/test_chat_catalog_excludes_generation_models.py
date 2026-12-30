@@ -34,7 +34,7 @@ def test_live_catalog_drops_capability_typed_and_name_shaped_generation_models()
     ]
 
     with patch("hermes_cli.urllib_security.open_credentialed_url", return_value=_models_response(items)):
-        assert profile.fetch_models(api_key="test-key") == [
+        assert profile.fetch_models(api_key="k-1001") == [
             "qwen3.7-plus",
             "qwen-vl-max",
             "missing-capabilities",
@@ -99,7 +99,7 @@ def test_capability_typed_id_is_rejected_once_the_catalog_has_seen_it():
         "hermes_cli.urllib_security.open_credentialed_url",
         return_value=_models_response([{"id": "gen-1", "capabilities": {"type": "image"}}]),
     ):
-        assert profile.fetch_models(api_key="test-key") == []
+        assert profile.fetch_models(api_key="k-1001") == []
 
     state = _Switch(
         raw_input="gen-1",

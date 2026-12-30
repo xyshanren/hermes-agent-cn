@@ -64,7 +64,7 @@ def test_codex_catalog_never_offers_chatgpt_rejected_pro_slugs(monkeypatch, tmp_
     monkeypatch.setattr(
         "hermes_cli.codex_models._fetch_models_from_api", lambda access_token, **_kw: templates
     )
-    live = get_codex_model_ids(access_token="codex-access-token")
+    live = get_codex_model_ids(access_token="k-1001")
     assert {synthetic for synthetic, _ in _FORWARD_COMPAT_TEMPLATE_MODELS} <= set(live)
     assert _pro_slugs(live) == []
 
@@ -147,7 +147,7 @@ def test_catalog_identity_stays_stable_for_rotation_but_changes_with_route(monke
     from hermes_cli import auth, codex_models
     import agent.credential_pool as pool
 
-    credentials = {"api_key": "first-token", "base_url": "https://first.example/codex/"}
+    credentials = {"api_key": "k-1002", "base_url": "https://first.example/codex/"}
     monkeypatch.setattr(auth, "resolve_codex_runtime_credentials", lambda **_: dict(credentials))
     monkeypatch.setattr(auth, "_codex_access_token_is_expiring", lambda *_: False)
     monkeypatch.setattr(pool, "_codex_principal_identity", lambda _: ("account", "subject"))
@@ -220,17 +220,17 @@ def test_astra_requires_live_codex_account_discovery(monkeypatch, tmp_path):
     monkeypatch.setenv("CODEX_HOME", str(tmp_path))
     monkeypatch.setattr(codex_models, "_fetch_models_from_api", lambda _token, **_kw: [])
 
-    assert "gpt-6-astra" not in get_codex_model_ids(access_token="stale-token")
-    assert "openai/gpt-6-astra" not in get_codex_model_ids(access_token="stale-token")
-    assert "gpt-6-astra-900k" not in get_codex_model_ids(access_token="stale-token")
-    assert "openai/gpt-6-astra-900k" not in get_codex_model_ids(access_token="stale-token")
+    assert "gpt-6-astra" not in get_codex_model_ids(access_token="k-1003")
+    assert "openai/gpt-6-astra" not in get_codex_model_ids(access_token="k-1003")
+    assert "gpt-6-astra-900k" not in get_codex_model_ids(access_token="k-1003")
+    assert "openai/gpt-6-astra-900k" not in get_codex_model_ids(access_token="k-1003")
 
     monkeypatch.setattr(
         codex_models,
         "_fetch_models_from_api",
         lambda _token, **_kw: codex_models._finalize_codex_models(["gpt-6-astra"]),
     )
-    entitled = get_codex_model_ids(access_token="entitled-token")
+    entitled = get_codex_model_ids(access_token="k-1004")
     assert entitled[entitled.index("gpt-6-astra") + 1] == "gpt-6-astra-900k"
 
 
@@ -251,7 +251,7 @@ def test_model_command_prompts_to_reuse_or_reauthenticate_codex_session(monkeypa
     )
     monkeypatch.setattr(
         "hermes_cli.auth.resolve_codex_runtime_credentials",
-        lambda *args, **kwargs: {"api_key": "fresh-codex-token"},
+        lambda *args, **kwargs: {"api_key": "k-1005"},
     )
 
     def _fake_login(*args, force_new_login=False, **kwargs):

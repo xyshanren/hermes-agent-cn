@@ -239,7 +239,7 @@ def test_a_same_name_replacement_never_answers_to_the_departed_rows_id(gateway, 
     server.listings[INSTALL] = (200, {"org": TEAM_A, "agents": [_machine("old", "https://one.example.test", name="box")]})
     _refresh(http)
     [departed] = _rows(home)
-    store.write_tokens(departed, {"accessToken": "signed-in-to-old"})
+    store.write_tokens(departed, {"accessToken": "k-1001"})
     server.listings[INSTALL] = (200, {"org": TEAM_A, "agents": [_machine("new", new_url, name="box")]})
     _refresh(http)
     [(replacement, row)] = _rows(home).items()
@@ -1208,7 +1208,7 @@ def test_persist_nous_credentials_clears_resolve_token_cache_before_background_l
     assert auth.resolve_nous_access_token() == INSTALL  # populates _RESOLVE_TOKEN_CACHE
     exp = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
     auth_nous.persist_nous_credentials({
-        "access_token": fresh, "refresh_token": "rt-fresh", "expires_at": exp, "portal_base_url": portal_url,
+        "access_token": fresh, "refresh_token": "k-1002", "expires_at": exp, "portal_base_url": portal_url,
     })
     machines.list_in_background()
     state.store.wait_relists(5.0)
@@ -1395,14 +1395,14 @@ def test_only_a_cloud_machine_names_the_viewer(monkeypatch):
     from hermes_cli import hosting
     from hermes_cli.cloud_agents.passes import actor_of
 
-    session = SimpleNamespace(access_token="viewer-token", provider="nous")
+    session = SimpleNamespace(access_token="k-1003", provider="nous")
     monkeypatch.setattr(hosting, "on_hermes_cloud_machine", lambda: False)
     assert actor_of(session) == ""
     monkeypatch.setattr(hosting, "on_hermes_cloud_machine", lambda: True)
-    assert actor_of(session) == "viewer-token"
+    assert actor_of(session) == "k-1003"
     assert actor_of(None) == ""
     # Only a Portal sign-in: a deployment session token stays on the machine.
-    assert actor_of(SimpleNamespace(access_token="deploy-secret", provider="session_token")) == ""
+    assert actor_of(SimpleNamespace(access_token="k-1004", provider="session_token")) == ""
 
 
 def test_a_relay_socket_ticket_keeps_the_viewer_server_side():
@@ -1411,8 +1411,8 @@ def test_a_relay_socket_ticket_keeps_the_viewer_server_side():
     from hermes_cli.web_session_sockets import RELAY_SOCKET
 
     identity = {"user_id": "user-1", "provider": "nous"}
-    ticket = mint_socket_ticket(identity, RELAY_SOCKET, sign_in="g1", portal_token="viewer-token")
-    assert consume_ticket(ticket)["portal_token"] == "viewer-token"
+    ticket = mint_socket_ticket(identity, RELAY_SOCKET, sign_in="g1", portal_token="k-1003")
+    assert consume_ticket(ticket)["portal_token"] == "k-1003"
     assert "portal_token" not in consume_ticket(mint_socket_ticket(identity, RELAY_SOCKET, sign_in="g1"))
 
 

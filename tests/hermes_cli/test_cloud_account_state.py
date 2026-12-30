@@ -76,7 +76,7 @@ def test_an_in_flight_token_mint_finishing_after_sign_out_is_not_reused_after_re
         if calls == 1:
             mint_entered.set()
             assert release_mint.wait(15)
-            return {"access_token": "stale-pass-from-before-signout", "expires_in": 300, "scope": "agent:connect"}
+            return {"access_token": "k-1001", "expires_in": 300, "scope": "agent:connect"}
         return real_mint(session, agent_id, actor_token)
 
     monkeypatch.setattr(nous, "mint_agent_token", gated_mint)
@@ -97,13 +97,13 @@ def test_an_in_flight_token_mint_finishing_after_sign_out_is_not_reused_after_re
 
     release_mint.set()
     worker.join(15)
-    assert in_flight_tokens == ["stale-pass-from-before-signout"]
+    assert in_flight_tokens == ["k-1001"]
 
     # Sign back in and mint again: must contact Portal for a fresh pass, never reuse the forgotten one.
     _install_login(home, INSTALL)
     _refresh(http)
     fresh = http.post("/api/cloud/agents/m1/token?account=user-1:o1").json()["access_token"]
-    assert fresh != "stale-pass-from-before-signout"
+    assert fresh != "k-1001"
     assert calls == 2
 
 
