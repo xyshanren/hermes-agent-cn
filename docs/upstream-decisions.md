@@ -785,3 +785,9 @@ CN `model_manager.py` = **资产层**（`hermes local-models` CLI 下载/登记 
 - **失败文件复跑（修复后）**：对全量基线中所有仍存在的失败文件执行 non-root 复跑：`51 files / 578 passed / 0 failed / 11 skipped`，exit 0（159.0s，8 workers）；此前全量日志中 3 个无测试运行文件亦在对应失败文件复跑中覆盖通过。
 - **静态检查**：WSL non-root `scripts/check --only health,ruff`：health `305 files vs a252d3805ec8: 0 blocking, 0 advisory`，ruff ok。
 - **状态**：K-87 关闭；后续 bump 的直接验证入口为标准 non-root `k87test` 环境 + 失败文件复跑清单，不再使用 root 测试环境。
+
+### 2026-12-30 — tray 对齐遗留 hermes 侧三件挂账（来源 `docs/tray-protocol-alignment.md` 12-30 节）
+
+- **K-5 / K-6：维持 blocked（暂不立项）** — tray ROADMAP 跟踪标签（源自 CAND-080）：K-5 = `/learn` `/journey` 5 个 SSE event，K-6 = artifact SSE schema + WSL→Windows 路径映射。12-30 复核 `api_server*.py` 对 `/learn` `/journey` `artifact` `wslpath` `/mnt/` 仍 0 命中。tray 无需求则不动；若 tray 要解锁，需在 hermes 侧立项实现路由/事件与路径映射后再谈协议。
+- **hosted rooms / room-members 权限模型：待跨项目确认** — `gateway/platforms/api_server_room_grants.py:88-92` 5 路由 + `gateway/hosted_rooms.py` 均在，tray K 项预研依据不变；但成员权限/auth 模型需 hermes 与 tray 跨项目对齐确认后才能推进。
+- **`agent/peer.py` dead code 收尾（11-29 对齐清单 #5 延期项）** — A2A 插件已由 K-72 恢复（`1a8059f444`+`cb698c408d`），但 `register_peer_tools` 仍 0 生产调用点、`hermes-peer` toolset 未注册，5 个 `peer_*` 工具实际不存在。二选一：接线（注册进 toolset）或删除；tray 的 A2A Peer DM 走 9900 JSON-RPC 不依赖它，**非阻塞**。
