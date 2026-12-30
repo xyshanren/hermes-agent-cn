@@ -76,7 +76,7 @@ def test_missing_global_auth_file_is_safe(profile_env):
             "auth_type": "api_key",
             "priority": 0,
             "source": "manual",
-            "access_token": "sk-profile",
+            "access_token": "k-1",
         }],
     }))
 
@@ -93,7 +93,7 @@ def test_malformed_global_auth_file_does_not_break_profile_read(profile_env):
             "auth_type": "api_key",
             "priority": 0,
             "source": "manual",
-            "access_token": "sk-profile",
+            "access_token": "k-1",
         }],
     }))
 
@@ -119,13 +119,13 @@ def test_provider_auth_state_falls_back_to_global_when_profile_has_none(profile_
     from hermes_cli.auth import get_provider_auth_state
 
     _write(profile_env["global"] / "auth.json", _make_auth_store(providers={
-        "nous": {"access_token": "nous-global", "refresh_token": "rt-global"},
+        "nous": {"access_token": "at-1", "refresh_token": "rt-1"},
     }))
     _write(profile_env["profile"] / "auth.json", _make_auth_store(providers={}))
 
     state = get_provider_auth_state("nous")
     assert state is not None
-    assert state["access_token"] == "nous-global"
+    assert state["access_token"] == "at-1"
 
 
 def test_provider_auth_state_returns_none_when_neither_has_it(profile_env):
@@ -161,8 +161,8 @@ def test_codex_runtime_uses_global_pool_when_profile_singleton_is_empty(profile_
             "auth_type": "oauth",
             "priority": 0,
             "source": "manual:device_code",
-            "access_token": "global-codex-access-token",
-            "refresh_token": "global-codex-refresh-token",
+            "access_token": "at-2",
+            "refresh_token": "rt-2",
         }],
     }))
     _write(profile_env["profile"] / "auth.json", _make_auth_store(
@@ -178,14 +178,14 @@ def test_codex_runtime_uses_global_pool_when_profile_singleton_is_empty(profile_
     creds = resolve_codex_runtime_credentials(refresh_if_expiring=False)
 
     assert creds["source"] == "credential_pool"
-    assert creds["api_key"] == "global-codex-access-token"
+    assert creds["api_key"] == "at-2"
 
     # Profile rows shadow the root the moment they exist (read_credential_pool precedence).
     _write(profile_env["profile"] / "auth.json", _make_auth_store(pool={
         "openai-codex": [{"id": "prof", "auth_type": "oauth", "priority": 0,
-                          "access_token": "profile-codex-access-token", "refresh_token": "r"}],
+                          "access_token": "at-3", "refresh_token": "r"}],
     }))
-    assert resolve_codex_runtime_credentials(refresh_if_expiring=False)["api_key"] == "profile-codex-access-token"
+    assert resolve_codex_runtime_credentials(refresh_if_expiring=False)["api_key"] == "at-3"
 
 
 def test_codex_cooldown_clear_writes_to_the_store_that_owns_the_borrowed_pool(profile_env):
@@ -195,7 +195,7 @@ def test_codex_cooldown_clear_writes_to_the_store_that_owns_the_borrowed_pool(pr
 
     _write(profile_env["global"] / "auth.json", _make_auth_store(pool={
         "openai-codex": [{"id": "glob", "auth_type": "oauth", "priority": 0,
-                          "access_token": "global-codex-access-token", "refresh_token": "r",
+                          "access_token": "at-2", "refresh_token": "r",
                           "last_status": "exhausted", "last_error_reason": "rate_limit",
                           "last_error_reset_at": 4_102_444_800}],
     }))
@@ -214,13 +214,13 @@ def test_codex_cooldown_clear_never_touches_root_when_profile_owns_rows(profile_
     root_file = profile_env["global"] / "auth.json"
     _write(root_file, _make_auth_store(pool={
         "openai-codex": [{"id": "glob", "auth_type": "oauth", "priority": 0,
-                          "access_token": "global-codex-access-token", "refresh_token": "r",
+                          "access_token": "at-2", "refresh_token": "r",
                           "last_status": "exhausted", "last_error_reason": "rate_limit",
                           "last_error_reset_at": 4_102_444_800}],
     }))
     _write(profile_env["profile"] / "auth.json", _make_auth_store(pool={
         "openai-codex": [{"id": "prof", "auth_type": "oauth", "priority": 0,
-                          "access_token": "profile-codex-access-token", "refresh_token": "r"}],
+                          "access_token": "at-3", "refresh_token": "r"}],
     }))
     before = root_file.read_bytes()
 
@@ -269,7 +269,7 @@ def test_write_credential_pool_targets_profile_not_global(profile_env):
             "auth_type": "api_key",
             "priority": 0,
             "source": "manual",
-            "access_token": "sk-global",
+            "access_token": "k-2",
         }],
     }))
 
@@ -279,7 +279,7 @@ def test_write_credential_pool_targets_profile_not_global(profile_env):
         "auth_type": "api_key",
         "priority": 0,
         "source": "manual",
-        "access_token": "sk-profile-new",
+        "access_token": "k-3",
     }])
 
     # Global auth.json unchanged.
@@ -422,11 +422,11 @@ def classic_env(tmp_path, monkeypatch):
 def _pool_entry(**overrides) -> dict:
     entry = {
         "id": "cred-x",
-        "label": "key-x",
+        "label": "label-x",
         "auth_type": "api_key",
         "priority": 0,
         "source": "manual",
-        "access_token": "sk-x",
+        "access_token": "k-4",
     }
     entry.update(overrides)
     return entry
@@ -444,7 +444,7 @@ def test_write_pool_never_merges_cooldown_onto_reauthed_entry(classic_env):
 
     _write(classic_env / "auth.json", _make_auth_store(pool={
         "openrouter": [_pool_entry(
-            access_token="sk-old",
+            access_token="k-5",
             last_status="exhausted",
             last_status_at=time.time() - 60,  # newer AND unexpired
             last_error_code=429,
@@ -452,10 +452,10 @@ def test_write_pool_never_merges_cooldown_onto_reauthed_entry(classic_env):
     }))
 
     # Same entry id, freshly re-authed with a new token and cleared status.
-    write_credential_pool("openrouter", [_pool_entry(access_token="sk-new")])
+    write_credential_pool("openrouter", [_pool_entry(access_token="k-6")])
 
     data = json.loads((classic_env / "auth.json").read_text())
     persisted = data["credential_pool"]["openrouter"][0]
-    assert persisted["access_token"] == "sk-new"
+    assert persisted["access_token"] == "k-6"
     assert persisted.get("last_status") != "exhausted"
     assert persisted.get("last_error_code") is None
