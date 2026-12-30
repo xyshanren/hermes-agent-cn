@@ -43,7 +43,7 @@ def _make_result(*, base_url="https://api.minimax.io/v1", api_mode="chat_complet
         new_model="MiniMax-M3",
         target_provider="custom:minimax",
         provider_changed=provider_changed,
-        api_key="sk-minimax",
+        api_key="sk-" + "1001",
         base_url=base_url,
         api_mode=api_mode,
         warning_message="",

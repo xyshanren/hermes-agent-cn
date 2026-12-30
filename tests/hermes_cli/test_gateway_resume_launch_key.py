@@ -218,9 +218,9 @@ async def test_resume_with_a_different_explicit_key_is_refused_not_dropped(tmp_p
     conn = GatewayConnection(connect=owners.dial)
     try:
         store = GatewaySessionStore(conn)
-        wrong = {**LAUNCH, 'api_key': 'A-DIFFERENT-KEY'}
+        wrong = {**LAUNCH, 'api_key': 'k-1001'}
         with pytest.raises(GatewayClientError) as refused:
-            await asyncio.to_thread(store.open_session, _typed(owners.keyed, 'A-DIFFERENT-KEY'), wrong)
+            await asyncio.to_thread(store.open_session, _typed(owners.keyed, 'k-1001'), wrong)
         assert str(refused.value) == RESUME_KEY_MISMATCH
         assert owners.keyed not in store.snapshots  # nothing attached
         # A typed key on a session launched without one: the same refusal (the thin client's too).

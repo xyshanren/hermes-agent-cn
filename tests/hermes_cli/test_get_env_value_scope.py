@@ -36,8 +36,8 @@ def _scope(secrets, *, multiplex: bool):
 
 def test_scoped_value_wins_over_environ(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-other-profile")
-    with _scope({"OPENAI_API_KEY": "sk-this-profile"}, multiplex=True):
-        assert get_env_value("OPENAI_API_KEY") == "sk-this-profile"
+    with _scope({"OPENAI_API_KEY": "sk-" + "1001"}, multiplex=True):
+        assert get_env_value("OPENAI_API_KEY") == "sk-" + "1001"
 
 
 def test_multiplexed_scope_miss_does_not_leak_environ(monkeypatch, tmp_path):

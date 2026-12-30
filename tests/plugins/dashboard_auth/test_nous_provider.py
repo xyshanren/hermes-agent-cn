@@ -349,7 +349,7 @@ class TestCompleteLogin:
             {
                 "access_token": access_token,
                 "token_type": "Bearer",
-                "refresh_token": "rt_initial_value",
+                "refresh_token": "k-1001",
             },
         )
         with patch("plugins.dashboard_auth._shared.httpx.post", return_value=mock_resp):
@@ -365,7 +365,7 @@ class TestCompleteLogin:
         assert session.access_token == access_token
         # The dashboard auth-code grant now issues a refresh token (NAS #293);
         # complete_login must surface it so the middleware persists it.
-        assert session.refresh_token == "rt_initial_value"
+        assert session.refresh_token == "k-1001"
         assert session.org_id == "org_xyz"
         assert session.email == ""
         assert session.display_name == ""
@@ -511,19 +511,19 @@ class TestRefreshAndRevoke:
             {
                 "access_token": access_token,
                 "token_type": "Bearer",
-                "refresh_token": "rt_rotated_value",
+                "refresh_token": "k-1002",
             },
         )
         with patch(
             "plugins.dashboard_auth._shared.httpx.post", return_value=mock_resp
         ) as mock_post:
-            session = provider.refresh_session(refresh_token="rt_old_value")
+            session = provider.refresh_session(refresh_token="k-1003")
 
         assert isinstance(session, Session)
         assert session.access_token == access_token
         # The ROTATED refresh token must be surfaced so the middleware can
         # persist it back to the cookie.
-        assert session.refresh_token == "rt_rotated_value"
+        assert session.refresh_token == "k-1002"
         assert session.provider == "nous"
 
         # Posts grant_type=refresh_token with the RT in BOTH the body (Portal's
@@ -532,8 +532,8 @@ class TestRefreshAndRevoke:
         _, kwargs = mock_post.call_args
         assert kwargs["data"]["grant_type"] == "refresh_token"
         assert kwargs["data"]["client_id"] == "agent:inst123"
-        assert kwargs["data"]["refresh_token"] == "rt_old_value"
-        assert kwargs["headers"]["x-nous-refresh-token"] == "rt_old_value"
+        assert kwargs["data"]["refresh_token"] == "k-1003"
+        assert kwargs["headers"]["x-nous-refresh-token"] == "k-1003"
 
     def test_refresh_verify_denial_maps_to_refresh_expired(self, provider, rsa_keypair):
         """A verify-stage denial inside the refresh grant (exchange OK, but the granted

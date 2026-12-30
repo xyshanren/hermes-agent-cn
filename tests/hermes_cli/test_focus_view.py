@@ -231,7 +231,7 @@ def _make_agent(tool_progress_mode: str):
         patch("agent.process_bootstrap.OpenAI"),
     ):
         agent = AIAgent(
-            api_key="test-key-1234567890",
+            api_key="k-1001",
             base_url="https://openrouter.ai/api/v1",
             # quiet_mode False so the display gate is genuinely exercised —
             # with quiet_mode True the tool_progress gate would be moot.

@@ -19,9 +19,9 @@ _IMAGES = [{'type': 'text', 'text': 'compare these'},
 
 
 def _rotating_agent(store, monkeypatch, tail):
-    monkeypatch.setenv('OPENROUTER_API_KEY', 'test-key')
+    monkeypatch.setenv('OPENROUTER_API_KEY', 'k-1001')
     from run_agent import AIAgent
-    agent = AIAgent(api_key='test-key', base_url='https://openrouter.ai/api/v1', model='test/model', quiet_mode=True,
+    agent = AIAgent(api_key='k-1001', base_url='https://openrouter.ai/api/v1', model='test/model', quiet_mode=True,
                     session_db=store, session_id='owned', skip_context_files=True, skip_memory=True)
     agent._session_db_created = True  # the owner created the worker's session
     agent.compression_in_place = False

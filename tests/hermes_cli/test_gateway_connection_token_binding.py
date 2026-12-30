@@ -57,16 +57,16 @@ def test_a_machine_pass_requires_its_original_link_even_if_detach_missed_the_tok
 
 def test_a_re_pointed_or_re_added_connection_never_carries_the_old_gateways_sign_in(home):
     saved = _oauth("Mac mini", "https://a.example")
-    store.write_tokens(saved["id"], {"accessToken": "AT-for-A", "refreshToken": "RT-for-A",
+    store.write_tokens(saved["id"], {"accessToken": "k-1001", "refreshToken": "RT-for-A",
                                      "expiresAt": int(time.time()) + 3600})
     _oauth("Mac mini renamed", "https://a.example", id=saved["id"])
-    assert reach.resolve_target(saved["id"])[1]["Authorization"] == "Bearer AT-for-A"
+    assert reach.resolve_target(saved["id"])[1]["Authorization"] == "Bearer k-1001"
 
     _oauth("Mac mini renamed", "https://b.example", id=saved["id"])
     with pytest.raises(oauth.NotSignedIn):
         reach.resolve_target(saved["id"])
 
-    store.write_tokens(saved["id"], {"accessToken": "AT-for-B", "refreshToken": "RT-for-B",
+    store.write_tokens(saved["id"], {"accessToken": "k-1002", "refreshToken": "RT-for-B",
                                      "expiresAt": int(time.time()) + 3600})
     store.remove_connection(saved["id"])
     again = _oauth("Mac mini", "https://c.example")
@@ -101,7 +101,7 @@ def test_a_refresh_answered_after_the_entry_was_re_pointed_is_not_bound_to_the_n
 
         @staticmethod
         def json():
-            return {"access_token": "AT-A-rotated", "refresh_token": "RT-A2", "expires_at": time.time() + 3600}
+            return {"access_token": "k-1003", "refresh_token": "RT-A2", "expires_at": time.time() + 3600}
 
     monkeypatch.setattr(oauth, "_post_json", lambda *_args, **_kw: Rotated)
     real_read, reads = store.dial_snapshot, []
@@ -119,7 +119,7 @@ def test_a_refresh_answered_after_the_entry_was_re_pointed_is_not_bound_to_the_n
         oauth.ensure_access_token(saved["id"])
     monkeypatch.setattr(store, "dial_snapshot", real_read)
     assert store.read_tokens(saved["id"]) is None
-    assert "AT-A-rotated" not in store.tokens_path().read_text()
+    assert "k-1003" not in store.tokens_path().read_text()
 
 
 @pytest.fixture

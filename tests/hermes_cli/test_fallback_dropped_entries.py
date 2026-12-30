@@ -12,7 +12,7 @@ from hermes_cli import fallback_config
 from hermes_cli.fallback_config import get_fallback_chain
 
 _SECRET = "sk-dropped-secret-" + "x" * 24
-_PASSWORD = "hunter2passwordvalue"
+_PASSWORD = "k-1001"
 _NUMERIC_KEY = 918273645546372819  # an unquoted YAML api_key loads as an int: no redactor's token shape
 _MISSING_PROVIDER = {"model": "fb", "base_url": f"https://svc:{_PASSWORD}@example.invalid/v1", "api_key": _NUMERIC_KEY}
 _MISSING_MODEL = {"provider": "custom", "base_url": f"https://example.invalid/v1?key={_SECRET}", "api_key": _SECRET}

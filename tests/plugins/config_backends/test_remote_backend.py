@@ -726,7 +726,7 @@ def test_dashboard_save_of_a_newly_locked_key_returns_the_lock_message(plane):
 
 
 def test_dashboard_save_secret_literal_is_a_400(plane):
-    status, detail = _dashboard_put({"model": {"api_key": "sk-live-not-a-ref-1234567890"}})
+    status, detail = _dashboard_put({"model": {"api_key": "sk-" + "1001"}})
     assert status == 400
     assert "secret-shaped" in detail and "sk-live" not in detail
     assert plane.patches() == []

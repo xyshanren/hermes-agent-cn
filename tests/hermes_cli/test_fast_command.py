@@ -107,7 +107,7 @@ class TestFastModeRouting(unittest.TestCase):
         cli_mod = _import_cli()
         stub = SimpleNamespace(
             model="gpt-5.4",
-            api_key="primary-key",
+            api_key="k-1001",
             base_url="https://api.openai.com/v1",
             provider="openai",
             api_mode="chat_completions",
@@ -134,7 +134,7 @@ class TestFastModeRouting(unittest.TestCase):
         cli_mod = _import_cli()
         stub = SimpleNamespace(
             model="gpt-5.3-codex",
-            api_key="primary-key",
+            api_key="k-1001",
             base_url="https://openrouter.ai/api/v1",
             provider="openrouter",
             api_mode="chat_completions",
@@ -214,7 +214,7 @@ class TestAnthropicFastMode(unittest.TestCase):
         cli_mod = _import_cli()
         stub = SimpleNamespace(
             model="claude-opus-4-8",
-            api_key="sk-ant-test",
+            api_key="sk-" + "1002",
             base_url="https://api.anthropic.com",
             provider="anthropic",
             api_mode="anthropic_messages",

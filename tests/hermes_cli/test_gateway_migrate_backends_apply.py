@@ -31,7 +31,7 @@ def _standard_root(monkeypatch):
     pin for any other root is tested in test_gateway_migrate_backends_root_pin.py."""
     monkeypatch.setattr("hermes_cli.gateway_migrate_backends_plan._is_standard_root", lambda root: True)
 
-_PASSWORD = "pw-never-printed-7d1c"
+_PASSWORD = "k-1001"
 _SECRET = "secret-never-printed-91aa"
 _BACKEND_PID = 4242
 _GATEWAY_PID = 5151

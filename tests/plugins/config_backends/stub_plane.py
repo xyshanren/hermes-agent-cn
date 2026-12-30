@@ -29,7 +29,7 @@ TOKEN = "plane-token-1"
 # refresh route (``/api/oauth/token``), which hands out NOUS_TOKEN.
 NOUS_TOKEN = "nous-access-token-1"
 CLIENT_ID = "agent-client"
-CLIENT_SECRET = "agent-secret"
+CLIENT_SECRET = "k-1001"
 INSTANCE = "inst-0001"
 
 
@@ -138,7 +138,7 @@ class StubPlane:
                     self.rfile.read(int(self.headers.get("Content-Length") or 0))  # a form body
                     with plane.lock:
                         plane.nous_refreshes += 1
-                    return self._send(200, {"access_token": NOUS_TOKEN, "refresh_token": "nous-refresh-2",
+                    return self._send(200, {"access_token": NOUS_TOKEN, "refresh_token": "k-1002",
                                             "token_type": "Bearer", "expires_in": 3600})
                 if self.path != "/token":
                     return self._send(404, {"error": "not_found"})

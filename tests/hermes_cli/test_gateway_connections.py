@@ -200,11 +200,11 @@ def test_the_route_speaks_the_ipc_shapes_behind_the_gate_and_never_returns_a_sec
 
     saved = tab.post("/api/gateway-connections", json={
         "kind": "remote", "label": "Homelab", "url": "http://h:1", "token": "secret-token-value",
-        "headers": {"CF-Access-Client-Secret": "header-secret"}})
+        "headers": {"CF-Access-Client-Secret": "k-1001"}})
     body = saved.json()
     assert saved.status_code == 200 and body["ok"] is True
     assert body["connection"]["headerNames"] == ["CF-Access-Client-Secret"]
-    assert "secret-token-value" not in saved.text and "header-secret" not in saved.text
+    assert "secret-token-value" not in saved.text and "k-1001" not in saved.text
 
     dup = tab.post("/api/gateway-connections", json={"kind": "remote", "label": "homelab", "url": "http://x:1", "token": "t"})
     assert dup.status_code == 400 and "Homelab" in dup.json()["detail"]

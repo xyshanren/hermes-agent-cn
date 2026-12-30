@@ -223,7 +223,7 @@ def test_existing_env_is_private_before_the_first_secret_is_written(tmp_path, mo
     monkeypatch.setattr(config, "save_env_value", spy)
 
     SystemHost(tmp_path).set_env({"HERMES_DASHBOARD_BASIC_AUTH_USERNAME": "u",
-                                  "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "t2-throwaway-pw"})
+                                  "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "k-1001"})
 
     assert modes == [0o600, 0o600] and stat.S_IMODE(env.stat().st_mode) == 0o600
 
@@ -252,13 +252,13 @@ def test_the_staged_env_copy_is_private_from_creation_to_rename_over_a_world_rea
 
     monkeypatch.setattr(config, "save_env_value", save)
     monkeypatch.setattr(host_module, "_publish", publish)
-    SystemHost(tmp_path).set_env({"HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "t2-throwaway-pw"},
+    SystemHost(tmp_path).set_env({"HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "k-1001"},
                                  expect=hashlib.sha256(env.read_bytes()).hexdigest())
 
     assert [label for label, _ in seen] == ["before HERMES_DASHBOARD_BASIC_AUTH_PASSWORD",
                                             "after HERMES_DASHBOARD_BASIC_AUTH_PASSWORD", "rename"]
     assert all(mode & 0o077 == 0 for _, mode in seen), seen
-    assert stat.S_IMODE(env.stat().st_mode) == 0o600 and "t2-throwaway-pw" in env.read_text(encoding="utf-8")
+    assert stat.S_IMODE(env.stat().st_mode) == 0o600 and "k-1001" in env.read_text(encoding="utf-8")
 
 
 def test_a_live_hand_started_backend_is_found_only_by_a_backend_command_line_on_the_port(tmp_path, monkeypatch):
@@ -528,7 +528,7 @@ def test_the_staged_copy_is_made_in_the_guarded_backup_folder_and_renamed_into_p
     expect = hashlib.sha256(target.read_bytes()).hexdigest()
     host = SystemHost(tmp_path)
     if name == ".env":
-        host.set_env({"HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "t2-throwaway-pw"}, expect=expect)
+        host.set_env({"HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "k-1001"}, expect=expect)
     else:
         host.set_config({"webapp.enabled": True}, expect=expect)
 

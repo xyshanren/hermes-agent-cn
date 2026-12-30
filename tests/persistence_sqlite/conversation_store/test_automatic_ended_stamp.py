@@ -120,11 +120,11 @@ class TestPublishHealsAutomaticStamp:
 
 class TestRotationEndToEnd:
     def _build_agent(self, persistence, session_id: str):
-        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-key"}):
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "k-1001"}):
             from run_agent import AIAgent
 
             agent = AIAgent(
-                api_key="test-key",
+                api_key="k-1001",
                 base_url="https://openrouter.ai/api/v1",
                 model="test/model",
                 platform="tui",

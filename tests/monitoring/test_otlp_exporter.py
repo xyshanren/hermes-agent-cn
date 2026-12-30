@@ -47,9 +47,9 @@ def test_gateway_health_event_maps_to_span_with_attrs():
 
 
 def test_headers_resolve_from_env_not_value(monkeypatch):
-    monkeypatch.setenv("DD_KEY_ENV", "secret-value")
-    resolved = OE._resolve_headers({"DD-API-KEY": "DD_KEY_ENV", "X-Missing": "NOPE_ENV"})
-    assert resolved == {"DD-API-KEY": "secret-value"}
+    monkeypatch.setenv("k-1001", "k-1002")
+    resolved = OE._resolve_headers({"DD-API-KEY": "k-1001", "X-Missing": "NOPE_ENV"})
+    assert resolved == {"DD-API-KEY": "k-1002"}
 
 
 

@@ -230,7 +230,7 @@ class TestDiscovery:
         provider = self._provider()
         doc = dict(_DISCOVERY_DOC, revocation_endpoint=endpoint)
         with patch.object(httpx, "get", return_value=self._mock_get(200, doc)), patch.object(httpx, "post") as post:
-            provider.revoke_session(refresh_token="test-refresh")
+            provider.revoke_session(refresh_token="k-1001")
         if expected:
             post.assert_called_once()
             assert post.call_args.args[0] == endpoint
@@ -452,10 +452,10 @@ class TestCompleteLogin:
         mock_resp = _mock_post(
             200,
             {
-                "access_token": "opaque-at",
+                "access_token": "k-1002",
                 "id_token": id_token,
                 "token_type": "Bearer",
-                "refresh_token": "rt_initial",
+                "refresh_token": "k-1003",
             },
         )
         with patch(
@@ -474,7 +474,7 @@ class TestCompleteLogin:
         assert session.display_name == "Alice Example"
         # The verified ID token is stored in the access_token slot.
         assert session.access_token == id_token
-        assert session.refresh_token == "rt_initial"
+        assert session.refresh_token == "k-1003"
 
     def test_tolerates_missing_refresh_token(self, provider, rsa_keypair):
         id_token = _mint_id_token(rsa_keypair)
@@ -526,7 +526,7 @@ class TestCompleteLogin:
 # ---------------------------------------------------------------------------
 
 
-_GOOD_TOKEN_RESP_KEYS = {"token_type": "Bearer", "refresh_token": "rt_initial"}
+_GOOD_TOKEN_RESP_KEYS = {"token_type": "Bearer", "refresh_token": "k-1003"}
 
 
 def _decode_basic(header_value: str) -> tuple[str, str]:
@@ -638,11 +638,11 @@ class TestConfidentialClient:
 
         with caplog.at_level(logging.INFO):
             provider = _make_provider(
-                rsa_keypair, client_secret="sup3r-s3cr3t", auth_methods=None
+                rsa_keypair, client_secret="k-1004", auth_methods=None
             )
         # The provider object's repr must not leak the secret.
-        assert "sup3r-s3cr3t" not in repr(provider)
-        assert "sup3r-s3cr3t" not in caplog.text
+        assert "k-1004" not in repr(provider)
+        assert "k-1004" not in caplog.text
 
 
 # ---------------------------------------------------------------------------
@@ -802,7 +802,7 @@ class TestPluginRegister:
                 "self_hosted": {
                     "issuer": _ISSUER,
                     "client_id": _CLIENT_ID,
-                    "client_secret": "cfg-secret",
+                    "client_secret": "k-1005",
                 }
             }
         )
@@ -818,7 +818,7 @@ class TestPluginRegister:
                 "self_hosted": {
                     "issuer": _ISSUER,
                     "client_id": _CLIENT_ID,
-                    "client_secret": "cfg-secret",
+                    "client_secret": "k-1005",
                 }
             }
         )
@@ -826,7 +826,7 @@ class TestPluginRegister:
         ctx = MagicMock()
         oidc_plugin.register(ctx)
         registered = ctx.register_dashboard_auth_provider.call_args.args[0]
-        assert registered._client_secret == "cfg-secret"
+        assert registered._client_secret == "k-1005"
 
 
 

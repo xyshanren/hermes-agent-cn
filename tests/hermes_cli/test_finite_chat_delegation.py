@@ -112,7 +112,7 @@ def test_finite_chat_joins_parallel_children_before_final_response(tmp_path, mod
         "memory:\n  memory_enabled: false\n  user_profile_enabled: false\n"
         "terminal:\n  env: local\n  oneshot_completion_wait_seconds: 1\n"
         f"delegation:\n  max_concurrent_children: 2\n  base_url: {url}\n"
-        "  api_key: local-test-only\n  model: test-model\n",
+        "  api_key: k-1001\n  model: test-model\n",
         encoding="utf-8",
     )
     query = tmp_path / "query.txt"
@@ -124,7 +124,7 @@ def test_finite_chat_joins_parallel_children_before_final_response(tmp_path, mod
     ) if key in os.environ}
     env.update(HOME=str(tmp_path), USERPROFILE=str(tmp_path), HERMES_HOME=str(home),
                HERMES_MANAGED_DIR=str(tmp_path / "managed"), TERMINAL_CWD=str(tmp_path),
-               OPENAI_BASE_URL=url, OPENAI_API_KEY="local-test-only", PYTHONPATH=str(REPO_ROOT),
+               OPENAI_BASE_URL=url, OPENAI_API_KEY="k-1001", PYTHONPATH=str(REPO_ROOT),
                PYTHONDONTWRITEBYTECODE="1", LANG="C.UTF-8")
     mode_flags = {"quiet": ["-Q"], "oneshot": ["--oneshot"], "redirected": [],
                   "resumed": ["-Q"]}

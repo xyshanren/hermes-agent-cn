@@ -38,7 +38,7 @@ def local_gateway(tmp_path, monkeypatch):
     thread = threading.Thread(target=peer.serve_forever, daemon=True)
     thread.start()
     url = f"http://127.0.0.1:{peer.server_port}/v1"
-    for key, value in {"OPENAI_API_KEY": "loopback-only", "OPENAI_BASE_URL": url}.items():
+    for key, value in {"OPENAI_API_KEY": "k-1001", "OPENAI_BASE_URL": url}.items():
         monkeypatch.setenv(key, value)
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: user))
     monkeypatch.delenv("HERMES_TUI_GATEWAY_URL", raising=False)
@@ -48,7 +48,7 @@ def local_gateway(tmp_path, monkeypatch):
     def spawn(home, *, deadline, idle_exit=False):
         env = child_env()
         env.update(HOME=str(user), USERPROFILE=str(user), HERMES_HOME=str(home),
-                   PYTHONPATH=str(root), OPENAI_API_KEY="loopback-only", OPENAI_BASE_URL=url,
+                   PYTHONPATH=str(root), OPENAI_API_KEY="k-1001", OPENAI_BASE_URL=url,
                    # This child owns a disposable default root; it is reaped below.
                    HERMES_STATE_DB_GUARD_BYPASS="1")
         log = (home / f"fixture-gateway-{len(children)}.log").open("w+", encoding="utf-8")
@@ -71,7 +71,7 @@ def local_gateway(tmp_path, monkeypatch):
         for target in homes:
             target.mkdir(parents=True, mode=0o700)
             (target / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
-            (target / ".env").write_text("OPENAI_API_KEY=loopback-only\n", encoding="utf-8")
+            (target / ".env").write_text("OPENAI_API_KEY=k-1001\n", encoding="utf-8")
         monkeypatch.setenv("HERMES_HOME", str(homes[-1]))
         return homes[-1]
 
