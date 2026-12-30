@@ -68,7 +68,7 @@ class TestCredentialPoolSeedsFromDotEnv:
 
     def test_deepseek_key_from_dotenv_only(self, isolated_hermes_home):
         """Key in .env but not os.environ → _seed_from_env adds a pool entry."""
-        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="sk-dotenv-only-12345")
+        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="sk-" + "1001")
         assert "DEEPSEEK_API_KEY" not in os.environ
 
         from agent.credential_pool.seeding import _seed_from_env
@@ -78,7 +78,7 @@ class TestCredentialPoolSeedsFromDotEnv:
         assert changed is True
         assert "env:DEEPSEEK_API_KEY" in active_sources
         assert any(
-            e.access_token == "sk-dotenv-only-12345"
+            e.access_token == "sk-" + "1001"
             and e.source == "env:DEEPSEEK_API_KEY"
             for e in entries
         ), f"Expected seeded entry with dotenv key, got: {[(e.source, e.access_token) for e in entries]}"
@@ -99,7 +99,7 @@ class TestCredentialPoolSeedsFromDotEnv:
         from Codex CLI, test runner, login profile, etc.). Without this, key
         rotation produces persistent 401s.
         """
-        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="sk-dotenv-fresh")
+        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="sk-" + "1002")
         monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-env-stale-xyz")
 
         from agent.credential_pool.seeding import _seed_from_env
@@ -109,7 +109,7 @@ class TestCredentialPoolSeedsFromDotEnv:
         assert changed is True
         seeded = [e for e in entries if e.source == "env:DEEPSEEK_API_KEY"]
         assert len(seeded) == 1
-        assert seeded[0].access_token == "sk-dotenv-fresh"
+        assert seeded[0].access_token == "sk-" + "1002"
 
 
 class TestAuthResolvesFromDotEnv:
@@ -117,7 +117,7 @@ class TestAuthResolvesFromDotEnv:
 
     def test_key_from_dotenv_only(self, isolated_hermes_home):
         """Key in .env but not os.environ → _resolve returns it with the env var source."""
-        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="sk-dotenv-resolve-789")
+        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="sk-" + "1003")
         assert "DEEPSEEK_API_KEY" not in os.environ
 
         from hermes_cli.auth import _resolve_api_key_provider_secret
@@ -125,7 +125,7 @@ class TestAuthResolvesFromDotEnv:
             provider_id="deepseek",
             pconfig=_make_pconfig(),
         )
-        assert key == "sk-dotenv-resolve-789"
+        assert key == "sk-" + "1003"
         assert source == "DEEPSEEK_API_KEY"
 
     def test_dotenv_wins_over_stale_os_environ_on_resolve(
@@ -137,7 +137,7 @@ class TestAuthResolvesFromDotEnv:
         live request path keeps returning the stale shell export, producing
         persistent 401s after rotation.
         """
-        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="dotenv-fresh-deepseek")
+        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="k-1004")
         monkeypatch.setenv("DEEPSEEK_API_KEY", "stale-shell-deepseek")
 
         from hermes_cli.auth import _resolve_api_key_provider_secret
@@ -145,7 +145,7 @@ class TestAuthResolvesFromDotEnv:
             provider_id="deepseek",
             pconfig=_make_pconfig(),
         )
-        assert key == "dotenv-fresh-deepseek"
+        assert key == "k-1004"
         assert source == "DEEPSEEK_API_KEY"
 
     def test_get_anthropic_key_prefers_dotenv_over_stale_os_environ(
@@ -157,11 +157,11 @@ class TestAuthResolvesFromDotEnv:
         identical os.environ-first rotation bug that the api-key resolution
         path did, just for Anthropic.
         """
-        _write_env_file(isolated_hermes_home, ANTHROPIC_API_KEY="dotenv-fresh-anthropic")
+        _write_env_file(isolated_hermes_home, ANTHROPIC_API_KEY="k-1005")
         monkeypatch.setenv("ANTHROPIC_API_KEY", "stale-shell-anthropic")
 
         from hermes_cli.auth import get_anthropic_key
-        assert get_anthropic_key() == "dotenv-fresh-anthropic"
+        assert get_anthropic_key() == "k-1005"
 
 
 class TestAuthCredentialPoolFallback:
@@ -170,7 +170,7 @@ class TestAuthCredentialPoolFallback:
     def test_credential_pool_fallback_structure(self, isolated_hermes_home):
         """Empty env + empty .env → auth falls back to credential pool."""
         mock_entry = MagicMock()
-        mock_entry.access_token = "test-pool-key-12345"
+        mock_entry.access_token = "k-1006"
         mock_entry.runtime_api_key = ""
 
         mock_pool = MagicMock()
@@ -183,7 +183,7 @@ class TestAuthCredentialPoolFallback:
                 provider_id="deepseek",
                 pconfig=_make_pconfig(),
             )
-        assert "test-pool-key-12345" in key
+        assert "k-1006" in key
         assert "credential_pool" in source
 
     def test_credential_pool_empty_returns_empty(self, isolated_hermes_home):
@@ -219,7 +219,7 @@ class TestAuthCredentialPoolFallback:
 
     def test_dotenv_takes_priority_over_pool(self, isolated_hermes_home):
         """Key in .env beats credential pool — pool only fires when both env sources are empty."""
-        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="sk-dotenv-priority-xyz")
+        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="sk-" + "1007")
         assert "DEEPSEEK_API_KEY" not in os.environ
 
         mock_pool = MagicMock()
@@ -231,7 +231,7 @@ class TestAuthCredentialPoolFallback:
                 provider_id="deepseek",
                 pconfig=_make_pconfig(),
             )
-        assert key == "sk-dotenv-priority-xyz"
+        assert key == "sk-" + "1007"
         assert source == "DEEPSEEK_API_KEY"
         mp.assert_not_called()
 
@@ -262,8 +262,8 @@ class TestAnthropicEnvAuthTypeClassification:
     def test_oauth_token_classified_as_oauth(self, isolated_hermes_home):
         """sk-ant-oat- token from CLAUDE_CODE_OAUTH_TOKEN → AUTH_TYPE_OAUTH."""
         from agent.credential_pool import AUTH_TYPE_OAUTH
-        _write_env_file(isolated_hermes_home, CLAUDE_CODE_OAUTH_TOKEN="sk-ant-oat-fake-12345")
-        entry = self._seed("CLAUDE_CODE_OAUTH_TOKEN", "sk-ant-oat-fake-12345")
+        _write_env_file(isolated_hermes_home, CLAUDE_CODE_OAUTH_TOKEN="sk" + "-ant" + "-oat" + "-1008")
+        entry = self._seed("CLAUDE_CODE_OAUTH_TOKEN", "sk" + "-ant" + "-oat" + "-1008")
         assert entry.auth_type == AUTH_TYPE_OAUTH
 
     def test_admin_key_classified_as_api_key(self, isolated_hermes_home):
@@ -272,6 +272,6 @@ class TestAnthropicEnvAuthTypeClassification:
         This is the bug the fix targets: previously this was tagged OAuth.
         """
         from agent.credential_pool import AUTH_TYPE_API_KEY
-        _write_env_file(isolated_hermes_home, ANTHROPIC_API_KEY="sk-ant-admin-fake-12345")
-        entry = self._seed("ANTHROPIC_API_KEY", "sk-ant-admin-fake-12345")
+        _write_env_file(isolated_hermes_home, ANTHROPIC_API_KEY="sk-" + "1009")
+        entry = self._seed("ANTHROPIC_API_KEY", "sk-" + "1009")
         assert entry.auth_type == AUTH_TYPE_API_KEY

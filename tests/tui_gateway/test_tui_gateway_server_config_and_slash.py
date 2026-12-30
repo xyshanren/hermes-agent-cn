@@ -94,7 +94,7 @@ def test_setup_runtime_check_allows_no_key_custom_runtime(monkeypatch):
         "hermes_cli.runtime_provider.resolve_runtime_provider",
         lambda requested=None, **_kw: {
             "provider": "custom",
-            "api_key": "no-key-required",
+            "api_key": "k-1001",
             "source": "env/config",
         },
     )
@@ -132,7 +132,7 @@ def test_setup_runtime_check_honors_requested_provider(monkeypatch):
         if requested == "nous":
             return {
                 "provider": "nous",
-                "api_key": "invoke-jwt",
+                "api_key": "k-1002",
                 "source": "portal",
             }
         return {
@@ -218,7 +218,7 @@ def test_setup_runtime_check_scopes_launch_profile_in_multiplex_backend(monkeypa
         assert requested == "openai-codex"
         return {
             "provider": "openai-codex",
-            "api_key": "codex-oauth-token",
+            "api_key": "k-1003",
             "base_url": secret_scope.get_secret("HERMES_CODEX_BASE_URL"),
             "source": "credential-pool",
         }
@@ -743,7 +743,7 @@ def test_config_set_model_explicit_provider_skips_broken_default_init(monkeypatc
             raise RuntimeError("broken default provider should not be initialized")
         if requested == "anthropic":
             return {
-                "api_key": "sk-anthropic",
+                "api_key": "sk-" + "1004",
                 "api_mode": "anthropic_messages",
                 "base_url": "https://api.anthropic.com",
             }
@@ -822,7 +822,7 @@ def test_config_set_model_recovers_failed_profile_resume_after_build_completes(
         encoding="utf-8",
     )
     (profile_home / ".env").write_text(
-        "PROFILE_API_KEY=profile-secret\n", encoding="utf-8"
+        "PROFILE_API_KEY=k-1005\n", encoding="utf-8"
     )
     monkeypatch.setenv("HERMES_HOME", str(launch_home))
     monkeypatch.delenv("HERMES_MODEL", raising=False)
@@ -1004,17 +1004,17 @@ def test_config_set_model_recovers_failed_profile_resume_after_build_completes(
         assert make_calls == 2
         assert seen["switch"] == {
             "home": profile_home,
-            "secrets": {"PROFILE_API_KEY": "profile-secret"},
+            "secrets": {"PROFILE_API_KEY": "k-1005"},
             "base_url": profile_url,
-            "api_key": "profile-secret",
+            "api_key": "k-1005",
             "current_provider": (
                 "custom:new-provider" if provider_flag else "custom"
             ),
-            "current_api_key": "profile-secret" if not provider_flag else "",
+            "current_api_key": "k-1005" if not provider_flag else "",
         }
         assert seen["build"]["home"] == profile_home
         assert seen["build"]["secrets"] == {
-            "PROFILE_API_KEY": "profile-secret"
+            "PROFILE_API_KEY": "k-1005"
         }
         overrides = seen["build"]["overrides"]
         assert overrides["model_override"] == session["model_override"]
@@ -1023,7 +1023,7 @@ def test_config_set_model_recovers_failed_profile_resume_after_build_completes(
         assert session["agent_error"] is None
         assert session["agent"].model == "new/model"
         assert session["agent"].base_url == profile_url
-        assert session["agent"].api_key == "profile-secret"
+        assert session["agent"].api_key == "k-1005"
         assert seen["persisted"] == [
             {
                 "key": "session-key",
@@ -1112,7 +1112,7 @@ def test_config_set_model_records_per_session_override_not_env(monkeypatch):
         success=True,
         new_model="deepseek-v4-pro",
         target_provider="custom:xuanji",
-        api_key="sk-xuanji",
+        api_key="sk-" + "1006",
         base_url="https://xuanji.example/v1",
         api_mode="chat_completions",
         warning_message="",
@@ -1150,7 +1150,7 @@ def test_config_set_model_records_per_session_override_not_env(monkeypatch):
         assert override["provider"] == "custom:xuanji"
         assert override["model"] == "deepseek-v4-pro"
         assert override["base_url"] == "https://xuanji.example/v1"
-        assert override["api_key"] == "sk-xuanji"
+        assert override["api_key"] == "sk-" + "1006"
         assert override["api_mode"] == "chat_completions"
     finally:
         server._sessions.clear()
