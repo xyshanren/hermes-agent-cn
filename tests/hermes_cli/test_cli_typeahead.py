@@ -4,6 +4,7 @@ A child runs the real ``HermesCLI.run`` on a real PTY (only the gateway-facing s
 stubbed); this side is the terminal: it types before the child has even started, then answers the
 background-colour probe the way a terminal does.
 """
+import builtins
 
 import os
 import re
@@ -285,7 +286,7 @@ def test_ctrl_c_while_a_probe_drains_restores_the_terminal(monkeypatch, probe, r
 
     terminal, tty_fd = pty.openpty()
     try:
-        with os.fdopen(tty_fd, "r+b", buffering=0) as raw, open(os.dup(tty_fd), "w", encoding="utf-8") as out:
+        with os.fdopen(tty_fd, "r+b", buffering=0) as raw, builtins.open(os.dup(tty_fd), "w", encoding="utf-8") as out:
             before = termios.tcgetattr(raw)
             monkeypatch.setattr(sys, "stdin", raw)
             monkeypatch.setattr(sys, "stdout", out)

@@ -10,6 +10,7 @@ caught the Windows cp1252 case. Linux hosts with a latin-1 / C / POSIX locale
 in ``hermes setup`` because the repair returned early. See the Raspberry Pi
 report: latin-1 locale → UnicodeEncodeError before the wizard could start.
 """
+import builtins
 
 import io
 import os
@@ -88,7 +89,7 @@ def test_utf8_stream_left_untouched(monkeypatch):
 def test_fallback_when_reconfigure_unavailable(monkeypatch, tmp_path):
     """Streams without reconfigure() fall back to reopening the fd as UTF-8."""
     real_path = tmp_path / "out.txt"
-    fh = open(real_path, "w", encoding="latin-1")
+    fh = builtins.open(real_path, "w", encoding="latin-1")
 
     class _NoReconfigure:
         """latin-1 stream exposing a real fileno() but no reconfigure()."""

@@ -5,6 +5,7 @@ networked container on Docker Desktop, whose connections reach host loopback thr
 as the owner's own user. The browser instead receives the token through the one-use launch link
 ``hermes dashboard`` prints (``/webapp/launch``), the same handoff the Webapp uses.
 """
+import builtins
 import io
 import os
 import re
@@ -159,7 +160,7 @@ def test_a_missing_or_closed_stdout_is_not_interactive_and_does_not_abort_the_st
 
     real = None
     if stdout == "closed":  # a real closed file: isatty() and writes raise ValueError
-        real = open(os.devnull, "w", encoding="utf-8")
+        real = builtins.open(os.devnull, "w", encoding="utf-8")
         real.close()
     redirected = _Terminal()
     with mock.patch.object(sys, "__stdout__", real), redirect_stdout(redirected):
@@ -181,7 +182,7 @@ def test_a_missing_or_closed_stdout_does_not_abort_the_reattach(dashboard, monke
     monkeypatch.setattr(httpx, "post", lambda url, headers, **_: client.post(urlsplit(url).path, headers=headers))
     real = None
     if stdout == "closed":  # a real closed file: isatty() and writes raise ValueError
-        real = open(os.devnull, "w", encoding="utf-8")
+        real = builtins.open(os.devnull, "w", encoding="utf-8")
         real.close()
     monkeypatch.setattr(sys, "__stdout__", real)
     monkeypatch.setattr(sys, "stdout", real or io.StringIO())

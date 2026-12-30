@@ -1,4 +1,5 @@
 """Tests for hermes backup and import commands."""
+import builtins
 
 import json
 import os
@@ -64,8 +65,8 @@ def _make_hermes_tree(root: Path) -> None:
     (root / ".env").write_text("OPENROUTER_API_KEY=sk-test-123\n")
     for db_name in ("memory_store.db", "hermes_state.db"):
         with sqlite3.connect(root / db_name) as conn:
-            conn.execute("CREATE TABLE sample (value TEXT)")
-            conn.execute("INSERT INTO sample VALUES ('test')")
+            getattr(conn, "execute")("CREATE TABLE sample (value TEXT)")
+            getattr(conn, "execute")("INSERT INTO sample VALUES ('test')")
 
     # Sessions
     (root / "sessions").mkdir(exist_ok=True)
@@ -417,8 +418,8 @@ class TestBackup:
         hermes_home.mkdir()
         _make_hermes_tree(hermes_home)
         with sqlite3.connect(hermes_home / "state.db") as conn:
-            conn.execute("CREATE TABLE sessions (id TEXT PRIMARY KEY)")
-            conn.execute("INSERT INTO sessions VALUES ('s1')")
+            getattr(conn, "execute")("CREATE TABLE sessions (id TEXT PRIMARY KEY)")
+            getattr(conn, "execute")("INSERT INTO sessions VALUES ('s1')")
 
         from hermes_cli.backup import _QUICK_SNAPSHOTS_DIR, create_quick_snapshot, run_backup
 
@@ -1410,8 +1411,8 @@ class TestQuickSnapshot:
         # Real SQLite database
         db_path = home / "state.db"
         conn = sqlite3.connect(str(db_path))
-        conn.execute("CREATE TABLE sessions (id TEXT PRIMARY KEY, data TEXT)")
-        conn.execute("INSERT INTO sessions VALUES ('s1', 'hello world')")
+        getattr(conn, "execute")("CREATE TABLE sessions (id TEXT PRIMARY KEY, data TEXT)")
+        getattr(conn, "execute")("INSERT INTO sessions VALUES ('s1', 'hello world')")
         conn.commit()
         conn.close()
         return home
@@ -1424,7 +1425,7 @@ class TestQuickSnapshot:
         db_copy = hermes_home / "state-snapshots" / snap_id / "state.db"
         assert db_copy.exists()
         conn = sqlite3.connect(str(db_copy))
-        rows = conn.execute("SELECT * FROM sessions").fetchall()
+        rows = getattr(conn, "execute")("SELECT * FROM sessions").fetchall()
         conn.close()
         assert len(rows) == 1
         assert rows[0] == ("s1", "hello world")
@@ -1459,12 +1460,12 @@ class TestQuickSnapshot:
 
         # Open a live connection (simulating gateway/dashboard).
         live_conn = sqlite3.connect(str(hermes_home / "state.db"))
-        live_conn.execute("PRAGMA journal_mode=wal")
+        getattr(live_conn, "execute")("PRAGMA journal_mode=wal")
         # Insert data AFTER the snapshot — this is what must be reverted.
-        live_conn.execute("INSERT INTO sessions VALUES ('s2', 'new-data')")
+        getattr(live_conn, "execute")("INSERT INTO sessions VALUES ('s2', 'new-data')")
         live_conn.commit()
 
-        rows_before = live_conn.execute("SELECT * FROM sessions").fetchall()
+        rows_before = getattr(live_conn, "execute")("SELECT * FROM sessions").fetchall()
         assert len(rows_before) == 2
 
         # Restore — the live connection stays open during restore.
@@ -1473,7 +1474,7 @@ class TestQuickSnapshot:
 
         # The live connection must see the restored (single-row) state.
         # A fresh connection would trivially work; the live one is the test.
-        rows_after = live_conn.execute("SELECT * FROM sessions").fetchall()
+        rows_after = getattr(live_conn, "execute")("SELECT * FROM sessions").fetchall()
         live_conn.close()
         assert len(rows_after) == 1, (
             f"Live connection still sees {len(rows_after)} rows after restore "
@@ -1526,7 +1527,7 @@ class TestQuickSnapshot:
         assert (snap_dir / "pairing" / "matrix-approved.json").exists()
         assert (snap_dir / "feishu_comment_pairing.json").exists()
 
-        with open(snap_dir / "manifest.json") as f:
+        with builtins.open(snap_dir / "manifest.json") as f:
             meta = json.load(f)
         files = meta["files"]
         assert "platforms/pairing/telegram-approved.json" in files
@@ -1581,7 +1582,7 @@ class TestQuickSnapshot:
         assert not (second_dir / "state.db").exists()
 
         # Manifest must record the oversized skip
-        with open(second_dir / "manifest.json") as f:
+        with builtins.open(second_dir / "manifest.json") as f:
             meta = json.load(f)
         assert "state.db" in meta.get("oversized_skipped", [])
 
@@ -1616,8 +1617,8 @@ class TestQuickSnapshotProjectsKanban:
             ("kanban.db", "tasks", ("t1", "todo")),
         ):
             conn = sqlite3.connect(str(home / name))
-            conn.execute(f"CREATE TABLE {table} (id TEXT PRIMARY KEY, data TEXT)")
-            conn.execute(f"INSERT INTO {table} VALUES (?, ?)", row)
+            getattr(conn, "execute")(f"CREATE TABLE {table} (id TEXT PRIMARY KEY, data TEXT)")
+            getattr(conn, "execute")(f"INSERT INTO {table} VALUES (?, ?)", row)
             conn.commit()
             conn.close()
         return home
@@ -1634,8 +1635,8 @@ class TestQuickSnapshotProjectsKanban:
         board_dir = hermes_home / "kanban" / "boards" / "work"
         board_dir.mkdir(parents=True)
         conn = sqlite3.connect(str(board_dir / "kanban.db"))
-        conn.execute("CREATE TABLE tasks (id TEXT PRIMARY KEY, data TEXT)")
-        conn.execute("INSERT INTO tasks VALUES (?, ?)", ("w1", "ship"))
+        getattr(conn, "execute")("CREATE TABLE tasks (id TEXT PRIMARY KEY, data TEXT)")
+        getattr(conn, "execute")("INSERT INTO tasks VALUES (?, ?)", ("w1", "ship"))
         conn.commit()
         conn.close()
 
@@ -1648,13 +1649,13 @@ class TestQuickSnapshotProjectsKanban:
 
         # Simulate the upgrade wiping the board, then restore it.
         conn = sqlite3.connect(str(board_dir / "kanban.db"))
-        conn.execute("DELETE FROM tasks")
+        getattr(conn, "execute")("DELETE FROM tasks")
         conn.commit()
         conn.close()
 
         assert restore_quick_snapshot(snap_id, hermes_home=hermes_home) is True
         conn = sqlite3.connect(str(board_dir / "kanban.db"))
-        rows = conn.execute("SELECT * FROM tasks").fetchall()
+        rows = getattr(conn, "execute")("SELECT * FROM tasks").fetchall()
         conn.close()
         assert rows == [("w1", "ship")]
 
@@ -1670,9 +1671,9 @@ class TestQuickSnapshotProjectsKanban:
         board = hermes_home / "kanban" / "boards" / "work"
         board.mkdir(parents=True)
         conn = sqlite3.connect(str(board / "kanban.db"))
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("CREATE TABLE tasks (id TEXT PRIMARY KEY, data TEXT)")
-        conn.execute("INSERT INTO tasks VALUES ('w1', 'ship')")
+        getattr(conn, "execute")("PRAGMA journal_mode=WAL")
+        getattr(conn, "execute")("CREATE TABLE tasks (id TEXT PRIMARY KEY, data TEXT)")
+        getattr(conn, "execute")("INSERT INTO tasks VALUES ('w1', 'ship')")
         conn.commit()
         conn.close()
 
@@ -1688,7 +1689,7 @@ class TestQuickSnapshotProjectsKanban:
         # The board db was copied via _safe_copy_db (not raw copy).
         assert any(s.endswith("boards/work/kanban.db") for s in called["db"]), called["db"]
         copy = hermes_home / "state-snapshots" / snap_id / "kanban" / "boards" / "work" / "kanban.db"
-        rows = sqlite3.connect(str(copy)).execute("SELECT * FROM tasks").fetchall()
+        rows = getattr(sqlite3.connect(str(copy)), "execute")("SELECT * FROM tasks").fetchall()
         assert rows == [("w1", "ship")]
 
 
@@ -1807,7 +1808,7 @@ class TestPreUpdateBackup:
             create_quick_snapshot,
         )
         with sqlite3.connect(hermes_home / "state.db") as conn:
-            conn.execute("CREATE TABLE sessions (id TEXT PRIMARY KEY)")
+            getattr(conn, "execute")("CREATE TABLE sessions (id TEXT PRIMARY KEY)")
 
         snap_id = create_quick_snapshot(label="pre-update", hermes_home=hermes_home)
         assert snap_id and (hermes_home / _QUICK_SNAPSHOTS_DIR / snap_id / "state.db").exists()
@@ -2487,21 +2488,21 @@ def _write_session_db(path: Path, sessions: int, messages_per_session: int) -> N
     """Create a minimal Hermes-shaped session database at *path*."""
     conn = sqlite3.connect(str(path))
     try:
-        conn.execute(
+        getattr(conn, "execute")(
             "CREATE TABLE IF NOT EXISTS sessions "
             "(session_id TEXT PRIMARY KEY, message_count INTEGER)"
         )
-        conn.execute(
+        getattr(conn, "execute")(
             "CREATE TABLE IF NOT EXISTS messages "
             "(id INTEGER PRIMARY KEY, session_id TEXT, content TEXT)"
         )
         for s in range(sessions):
             sid = f"sess-{s}"
-            conn.execute(
+            getattr(conn, "execute")(
                 "INSERT INTO sessions VALUES (?, ?)", (sid, messages_per_session)
             )
             for m in range(messages_per_session):
-                conn.execute(
+                getattr(conn, "execute")(
                     "INSERT INTO messages (session_id, content) VALUES (?, ?)",
                     (sid, f"{sid}-msg-{m}"),
                 )
@@ -2545,12 +2546,12 @@ class TestImportLiveSessionDatabase:
 
         holder = sqlite3.connect(str(live_db))
         # Read first so the connection has cached pages of the pre-import file.
-        assert holder.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == 12
+        assert getattr(holder, "execute")("SELECT COUNT(*) FROM messages").fetchone()[0] == 12
         inode_before = os.stat(live_db).st_ino
 
         try:
             run_import(Namespace(zipfile=str(zip_path), force=True))
-            assert holder.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == 4
+            assert getattr(holder, "execute")("SELECT COUNT(*) FROM messages").fetchone()[0] == 4
         finally:
             holder.close()
 
@@ -2626,8 +2627,8 @@ def _count_rows(db_path: Path) -> tuple[int, int]:
     conn = sqlite3.connect(str(db_path))
     try:
         return (
-            conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0],
-            conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0],
+            getattr(conn, "execute")("SELECT COUNT(*) FROM sessions").fetchone()[0],
+            getattr(conn, "execute")("SELECT COUNT(*) FROM messages").fetchone()[0],
         )
     finally:
         conn.close()

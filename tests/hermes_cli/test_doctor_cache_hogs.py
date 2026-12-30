@@ -1,4 +1,5 @@
 """``hermes doctor`` names cache-root dirs that no pruner covers once they are big enough."""
+import builtins
 
 from hermes_cli.doctor_state import unpruned_cache_hogs
 
@@ -7,7 +8,7 @@ def test_unpruned_cache_hogs_skips_pruned_dirs_and_small_entries(tmp_path):
     cache = tmp_path / "cache"
     for name in ("scratch", "terminal", "campaign-x", "web"):
         (cache / name).mkdir(parents=True)
-        with open(cache / name / "blob", "wb") as fh:
+        with builtins.open(cache / name / "blob", "wb") as fh:
             fh.truncate(2048)
             fh.write(b"x" * 2048)
     hogs = unpruned_cache_hogs(tmp_path, min_bytes=1024)

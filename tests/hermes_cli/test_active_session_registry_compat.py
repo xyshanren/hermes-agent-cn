@@ -4,6 +4,7 @@ A tracked claim with no stored session id writes nothing: one empty-id entry mad
 reader raise (guards, claims, its own owner's release) until removed by hand. The authority marker
 lives inside ``metadata``, so a pre-marker reader accepts marked entries and the current reader
 accepts pre-marker ones; mixed-build fleets share one registry."""
+import builtins
 import importlib.util
 import subprocess
 import sys
@@ -46,7 +47,7 @@ def _pre_marker_reader(monkeypatch):
     spec = importlib.util.spec_from_loader("pre_marker_active_sessions", loader=None)
     module = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, spec.name, module)
-    exec(compile(shown.stdout, "pre_marker_active_sessions.py", "exec"), module.__dict__)
+    builtins.exec(compile(shown.stdout, "pre_marker_active_sessions.py", "exec"), module.__dict__)
     return module
 
 

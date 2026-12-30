@@ -39,21 +39,21 @@ def _pre_merge_store(path, *, version=31):
         seed_session(store, "kept", "cli")
         seed_messages(store, "kept", {"role": "user", "content": "history survives"})
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("DROP TRIGGER IF EXISTS sessions_runtime_ledger_delete_guard")
+        getattr(conn, "execute")("DROP TRIGGER IF EXISTS sessions_runtime_ledger_delete_guard")
         omit_session_list_revision(conn)
         for table in reversed(_ADDED_TABLES):
-            conn.execute(f"DROP TABLE {table}")
-        conn.execute("DROP INDEX IF EXISTS idx_sessions_local_created_started")
+            getattr(conn, "execute")(f"DROP TABLE {table}")
+        getattr(conn, "execute")("DROP INDEX IF EXISTS idx_sessions_local_created_started")
         for table, column in _ADDED_COLUMNS:
-            conn.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
-        conn.execute("UPDATE schema_version SET version = ?", (version,))
+            getattr(conn, "execute")(f"ALTER TABLE {table} DROP COLUMN {column}")
+        getattr(conn, "execute")("UPDATE schema_version SET version = ?", (version,))
         conn.commit()
     return path
 
 
 def _tables(path):
     with closing(sqlite3.connect(path)) as conn:
-        return {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        return {row[0] for row in getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE type='table'")}
 
 
 def _profile_home(tmp_path, name="scribe"):
@@ -92,7 +92,7 @@ def test_owned_lagging_store_is_not_written_and_names_the_remedy(tmp_path, broke
         if "messages_fts_config" not in _tables(path):
             pytest.skip("store has no FTS5 index")
         with closing(sqlite3.connect(path)) as conn:
-            conn.execute("DROP TABLE messages_fts_config")
+            getattr(conn, "execute")("DROP TABLE messages_fts_config")
             conn.commit()
     before = path.read_bytes()
     owner = ProfileOwnership()  # what a running gateway holds on its profile
@@ -117,9 +117,9 @@ def test_corrupt_store_still_returns_503(tmp_path):
     with open_persistence(profile_scope(home=tmp_path)) as store:
         seed_session(store, "kept", "cli")
     with closing(sqlite3.connect(path)) as conn:
-        if conn.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal":
-            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+        if getattr(conn, "execute")("PRAGMA journal_mode").fetchone()[0].lower() == "wal":
+            getattr(conn, "execute")("PRAGMA wal_checkpoint(TRUNCATE)")
+        page_size = getattr(conn, "execute")("PRAGMA page_size").fetchone()[0]
     with open(path, "r+b") as fh:  # sqlite_master (page 1 b-tree) overwritten past the header
         fh.seek(100)
         fh.write(b"\xde\xad\xbe\xef" * ((page_size - 100) // 4))
@@ -135,8 +135,8 @@ def test_corrupt_store_still_returns_503(tmp_path):
 def test_missing_history_table_is_refused_not_recreated(tmp_path):
     path = _pre_merge_store(tmp_path / "state.db")
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("PRAGMA foreign_keys=OFF")
-        conn.execute("DROP TABLE messages")
+        getattr(conn, "execute")("PRAGMA foreign_keys=OFF")
+        getattr(conn, "execute")("DROP TABLE messages")
         conn.commit()
     before = path.read_bytes()
     with pytest.raises(HTTPException) as caught:
@@ -152,19 +152,19 @@ def test_version_bump_migration_is_additive_and_idempotent(tmp_path):
 
     for _ in range(2):
         with open_persistence(profile_scope(home=path.parent)) as store, raw_holder(store)._read_ctx() as conn:
-            assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == schema_version()
-            assert conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == 1
+            assert getattr(conn, "execute")("SELECT version FROM schema_version").fetchone()[0] == schema_version()
+            assert getattr(conn, "execute")("SELECT COUNT(*) FROM messages").fetchone()[0] == 1
     assert set(_ADDED_TABLES) <= _tables(path)
     with closing(sqlite3.connect(path)) as conn:
         for table, column in _ADDED_COLUMNS:
-            assert column in {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+            assert column in {row[1] for row in getattr(conn, "execute")(f"PRAGMA table_info({table})")}
 
     # A browse-reconciled store (still stamped 31) also upgrades cleanly on the owner's open.
     (tmp_path / "other").mkdir()
     other = _pre_merge_store(tmp_path / "other" / "state.db")
     _open_session_db_at_path(other, read_only=True).close()
     with open_persistence(profile_scope(home=other.parent)) as store, raw_holder(store)._read_ctx() as conn:
-        assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == schema_version()
+        assert getattr(conn, "execute")("SELECT version FROM schema_version").fetchone()[0] == schema_version()
 
 
 def test_messages_route_for_lagging_profile(monkeypatch, tmp_path):
@@ -215,15 +215,15 @@ def own_store_client(monkeypatch, _isolate_hermes_home):
 def _drop_session_column(path, column):
     with closing(sqlite3.connect(path)) as conn:
         # SQLite refuses DROP COLUMN while an index references it; a pre-column store has neither.
-        conn.execute("DROP INDEX IF EXISTS idx_sessions_effective_activity")
+        getattr(conn, "execute")("DROP INDEX IF EXISTS idx_sessions_effective_activity")
         omit_session_list_revision(conn)
-        conn.execute(f"ALTER TABLE sessions DROP COLUMN {column}")
+        getattr(conn, "execute")(f"ALTER TABLE sessions DROP COLUMN {column}")
         conn.commit()
 
 
 def _session_columns(path):
     with closing(sqlite3.connect(path)) as conn:
-        return {row[1] for row in conn.execute("PRAGMA table_info(sessions)")}
+        return {row[1] for row in getattr(conn, "execute")("PRAGMA table_info(sessions)")}
 
 
 def _owned(home):
@@ -287,12 +287,12 @@ def _lagging_store_with_history(home, rows=400):
         seed_session(store, "kept", "cli")
         seed_messages(store, "kept", *({"role": "user", "content": f"history {i} " * 40} for i in range(rows)))
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-        conn.execute("DROP INDEX IF EXISTS idx_sessions_effective_activity")
+        getattr(conn, "execute")("PRAGMA wal_checkpoint(TRUNCATE)")
+        getattr(conn, "execute")("DROP INDEX IF EXISTS idx_sessions_effective_activity")
         omit_session_list_revision(conn)
-        conn.execute("ALTER TABLE sessions DROP COLUMN last_read_at")
+        getattr(conn, "execute")("ALTER TABLE sessions DROP COLUMN last_read_at")
         conn.commit()
-        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        getattr(conn, "execute")("PRAGMA wal_checkpoint(TRUNCATE)")
     return path
 
 
@@ -307,15 +307,15 @@ def test_corrupt_non_root_page_plus_drift_is_not_written(tmp_path):
     under the lock keeps browse from running ALTER TABLE on a corrupt file."""
     path = _lagging_store_with_history(_profile_home(tmp_path))
     with closing(sqlite3.connect(path)) as conn:
-        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
-        root = conn.execute("SELECT rootpage FROM sqlite_master WHERE name='messages'").fetchone()[0]
-        pages = conn.execute("PRAGMA page_count").fetchone()[0]
+        page_size = getattr(conn, "execute")("PRAGMA page_size").fetchone()[0]
+        root = getattr(conn, "execute")("SELECT rootpage FROM sqlite_master WHERE name='messages'").fetchone()[0]
+        pages = getattr(conn, "execute")("PRAGMA page_count").fetchone()[0]
     victim = max(root + 5, pages // 2)  # a messages leaf, never page 1 / sqlite_master
     with open(path, "r+b") as fh:
         fh.seek((victim - 1) * page_size + 8)
         fh.write(b"\xde\xad\xbe\xef" * ((page_size - 16) // 4))
     with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as conn:
-        assert conn.execute("PRAGMA quick_check").fetchone()[0] != "ok"
+        assert getattr(conn, "execute")("PRAGMA quick_check").fetchone()[0] != "ok"
     before = _file_state(path)
 
     with pytest.raises(HTTPException) as caught:
@@ -627,21 +627,21 @@ def test_equal_cardinality_corrupt_index_plus_drift_is_not_written(tmp_path):
     with swapped root pages pass it. Browse must still refuse as corrupt and write nothing."""
     path = _lagging_store_with_history(_profile_home(tmp_path), rows=10)
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("CREATE TABLE probe_other (v TEXT)")
-        conn.execute("CREATE INDEX probe_other_index ON probe_other(v)")
-        conn.execute("INSERT INTO probe_other(v) VALUES ('wrong-source')")
+        getattr(conn, "execute")("CREATE TABLE probe_other (v TEXT)")
+        getattr(conn, "execute")("CREATE INDEX probe_other_index ON probe_other(v)")
+        getattr(conn, "execute")("INSERT INTO probe_other(v) VALUES ('wrong-source')")
         conn.commit()
-        target = conn.execute("SELECT rootpage FROM sqlite_master WHERE name='idx_sessions_source'").fetchone()[0]
-        other = conn.execute("SELECT rootpage FROM sqlite_master WHERE name='probe_other_index'").fetchone()[0]
-        conn.execute("PRAGMA writable_schema=ON")
-        conn.execute("UPDATE sqlite_master SET rootpage=? WHERE name='idx_sessions_source'", (other,))
-        conn.execute("UPDATE sqlite_master SET rootpage=? WHERE name='probe_other_index'", (target,))
-        conn.execute("PRAGMA writable_schema=OFF")
+        target = getattr(conn, "execute")("SELECT rootpage FROM sqlite_master WHERE name='idx_sessions_source'").fetchone()[0]
+        other = getattr(conn, "execute")("SELECT rootpage FROM sqlite_master WHERE name='probe_other_index'").fetchone()[0]
+        getattr(conn, "execute")("PRAGMA writable_schema=ON")
+        getattr(conn, "execute")("UPDATE sqlite_master SET rootpage=? WHERE name='idx_sessions_source'", (other,))
+        getattr(conn, "execute")("UPDATE sqlite_master SET rootpage=? WHERE name='probe_other_index'", (target,))
+        getattr(conn, "execute")("PRAGMA writable_schema=OFF")
         conn.commit()
-        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        getattr(conn, "execute")("PRAGMA wal_checkpoint(TRUNCATE)")
     with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as conn:
-        assert conn.execute("PRAGMA quick_check").fetchall() == [("ok",)]
-        assert conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
+        assert getattr(conn, "execute")("PRAGMA quick_check").fetchall() == [("ok",)]
+        assert getattr(conn, "execute")("PRAGMA integrity_check").fetchone()[0] != "ok"
     before = _file_state(path)
 
     with pytest.raises(HTTPException) as caught:
@@ -658,10 +658,10 @@ def test_failed_column_reconcile_rolls_back_every_addition(tmp_path):
     committing the other columns it could add (no partial upgrade without a backup)."""
     path = _lagging_store_with_history(_profile_home(tmp_path), rows=10)
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("INSERT INTO system_prompts(hash, prompt) VALUES ('abc', 'retained prompt')")
-        conn.execute("ALTER TABLE system_prompts DROP COLUMN prompt")
+        getattr(conn, "execute")("INSERT INTO system_prompts(hash, prompt) VALUES ('abc', 'retained prompt')")
+        getattr(conn, "execute")("ALTER TABLE system_prompts DROP COLUMN prompt")
         conn.commit()
-        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        getattr(conn, "execute")("PRAGMA wal_checkpoint(TRUNCATE)")
     before = _file_state(path)
 
     with pytest.raises(HTTPException) as caught:

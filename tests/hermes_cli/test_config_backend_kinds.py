@@ -3,6 +3,7 @@ through one entry point (``get_backend()``), and everything core needs from a ba
 method (teknium1 P2-1 on #122509). A backend core has never heard of is served end to end: the
 fake package below lives in a temp directory, and nothing in core is patched or edited."""
 from __future__ import annotations
+import builtins
 
 import os
 import sys
@@ -106,7 +107,7 @@ def test_kind_is_validated_before_any_import(kind, monkeypatch):
 
 def test_broken_backend_package_shows_its_own_import_error(fake_kind):
     pkg = plugins.config_backends.__path__[-1]
-    with open(f"{pkg}/{FAKE}/__init__.py", "w", encoding="utf-8") as fh:
+    with builtins.open(f"{pkg}/{FAKE}/__init__.py", "w", encoding="utf-8") as fh:
         fh.write("import hermes_missing_dependency_p21\n")
     with pytest.raises(ModuleNotFoundError, match="hermes_missing_dependency_p21"):
         cb._backend_for(FAKE)

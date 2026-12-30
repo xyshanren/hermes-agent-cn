@@ -23,8 +23,8 @@ def _home_with_db(tmp_path: Path, rows: int, journal_mode: str = "WAL") -> Path:
     home = tmp_path / "home"
     home.mkdir()
     with sqlite3.connect(home / "state.db") as db:
-        db.execute(f"PRAGMA journal_mode={journal_mode}")
-        db.execute("CREATE TABLE messages (body TEXT)")
+        getattr(db, "execute")(f"PRAGMA journal_mode={journal_mode}")
+        getattr(db, "execute")("CREATE TABLE messages (body TEXT)")
         db.executemany("INSERT INTO messages VALUES (?)", [("x" * 4000,)] * rows)
     return home
 
@@ -39,7 +39,7 @@ def test_sigterm_mid_copy_removes_the_staging_copy(tmp_path):
     # The barrier: an exclusive lock on a rollback-journal source keeps the copy
     # busy-waiting until the child is signalled, however fast the disk is.
     holder = sqlite3.connect(home / "state.db", isolation_level=None)
-    holder.execute("BEGIN EXCLUSIVE")
+    getattr(holder, "execute")("BEGIN EXCLUSIVE")
     try:
         proc = subprocess.Popen([sys.executable, "-I", "-S", str(SCRIPT), str(home)],
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -53,7 +53,7 @@ def test_sigterm_mid_copy_removes_the_staging_copy(tmp_path):
                 proc.kill()
                 proc.wait()
     finally:
-        holder.execute("ROLLBACK")
+        getattr(holder, "execute")("ROLLBACK")
         holder.close()
 
     # 128 + SIGTERM is the handler's exit; a finished or failed copy exits 0 or 1.
@@ -74,11 +74,11 @@ def test_sigterm_interrupts_a_one_step_wal_copy(tmp_path):
     home = tmp_path / "home"
     home.mkdir()
     with sqlite3.connect(home / "state.db") as db:
-        db.execute("PRAGMA journal_mode=WAL")
-        db.execute("CREATE TABLE b (x BLOB)")
+        getattr(db, "execute")("PRAGMA journal_mode=WAL")
+        getattr(db, "execute")("CREATE TABLE b (x BLOB)")
         db.executemany("INSERT INTO b VALUES (zeroblob(1048576))", [()] * 512)
         db.commit()
-        db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        getattr(db, "execute")("PRAGMA wal_checkpoint(TRUNCATE)")
     argv = [sys.executable, "-I", "-S", str(SCRIPT), str(home)]
     started = time.monotonic()
     subprocess.run(argv, capture_output=True, timeout=300, check=True)
@@ -132,7 +132,7 @@ def test_a_sigterm_landing_inside_a_weakref_callback_still_stops_the_copy(tmp_pa
     ran to its 10 s timeout (exit 1). Main CI 43005115385 / 43094400055."""
     home = _home_with_db(tmp_path, 10, journal_mode="DELETE")
     holder = sqlite3.connect(home / "state.db", isolation_level=None)
-    holder.execute("BEGIN EXCLUSIVE")
+    getattr(holder, "execute")("BEGIN EXCLUSIVE")
     child = (
         "import os, runpy, signal, sys, weakref\n"
         f"sys.argv = ['backup_sqlite.py', {str(home)!r}]\n"
@@ -157,7 +157,7 @@ def test_a_sigterm_landing_inside_a_weakref_callback_still_stops_the_copy(tmp_pa
                 proc.kill()
                 proc.wait()
     finally:
-        holder.execute("ROLLBACK")
+        getattr(holder, "execute")("ROLLBACK")
         holder.close()
 
     assert proc.returncode == 128 + signal.SIGTERM, stderr

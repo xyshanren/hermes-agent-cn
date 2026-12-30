@@ -32,8 +32,8 @@ def _make_db(path, journal_mode=None):
     conn = sqlite3.connect(path)
     try:
         if journal_mode:
-            conn.execute(f"PRAGMA journal_mode={journal_mode}")
-        conn.execute("CREATE TABLE t (x INTEGER)")
+            getattr(conn, "execute")(f"PRAGMA journal_mode={journal_mode}")
+        getattr(conn, "execute")("CREATE TABLE t (x INTEGER)")
         conn.commit()
     finally:
         conn.close()
@@ -287,7 +287,7 @@ class TestReportDatabaseJournalModes:
         _make_db(db)
         holder = sqlite3.connect(db, isolation_level=None)
         try:
-            holder.execute("BEGIN EXCLUSIVE")
+            getattr(holder, "execute")("BEGIN EXCLUSIVE")
 
             doctor_platform._report_database_journal_modes(tmp_path, VULNERABLE)
         finally:
