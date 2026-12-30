@@ -116,7 +116,7 @@ def test_a_rebuilt_pick_takes_the_entrys_key_with_the_entrys_address(monkeypatch
     the entry's pair: the pick's key belongs to the address the pick no longer decides."""
     model, entry_url = _alias_served_by_an_entry(monkeypatch)
     pick = {"model": model, "provider": "llamacpp", "base_url": "http://llama.earlier:18434/v1",
-            "api_key": "earlier-key", "api_mode": "chat_completions"}
+            "api_key": "k-1001", "api_mode": "chat_completions"}
 
     restored_model, restored = server._resolve_agent_model_runtime(pick, None)
 

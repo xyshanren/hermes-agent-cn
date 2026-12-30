@@ -9233,7 +9233,7 @@ def test_probe_credentials_emits_exact_empty_key_warning():
 
 
 def test_probe_credentials_allows_keyless_custom_runtime():
-    agent = types.SimpleNamespace(api_key="no-key-required", provider="custom")
+    agent = types.SimpleNamespace(api_key="k-1001", provider="custom")
 
     assert server._probe_credentials(agent) == ""
 

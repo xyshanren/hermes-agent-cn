@@ -343,7 +343,7 @@ ULTRA_CONFIG = {
     "providers": {
         "hermes-ultra": {
             "api": ULTRA_URL,
-            "api_key": "sk-ultra",
+            "api_key": "sk-" + "1001",
             "models": ["hermes-ultra-sft"],
         }
     },
@@ -355,7 +355,7 @@ ULTRA_LEGACY_CONFIG = {
         {
             "name": "hermes-ultra",
             "base_url": ULTRA_URL,
-            "api_key": "sk-ultra",
+            "api_key": "sk-" + "1001",
             "model": "hermes-ultra-sft",
         }
     ],

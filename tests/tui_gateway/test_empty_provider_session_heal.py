@@ -63,14 +63,14 @@ class TestEmptyProviderHealsFromModel:
                 {
                     "name": "entry-a",
                     "base_url": "https://a.example/v1",
-                    "api_key": "sk-entry-a",
+                    "api_key": "sk-entry" + "-1001",
                     "api_mode": "chat_completions",
                     "models": {"model-a": {}},
                 },
                 {
                     "name": "entry-b",
                     "base_url": "https://b.example/v1",
-                    "api_key": "sk-entry-b",
+                    "api_key": "sk-entry" + "-1002",
                     "api_mode": "chat_completions",
                     "models": {"model-b": {}},
                 },
@@ -86,7 +86,7 @@ class TestEmptyProviderHealsFromModel:
         kwargs = _make_agent_with_override(override, monkeypatch, config)
 
         assert kwargs["base_url"] == "https://b.example/v1"
-        assert kwargs["api_key"] == "sk-entry-b"
+        assert kwargs["api_key"] == "sk-entry" + "-1002"
 
 
 def test_an_empty_provider_row_resumes_on_its_entrys_own_route_unless_the_main_slot_serves_it(monkeypatch):

@@ -13,7 +13,7 @@ import pytest
 
 import tui_gateway.server as srv
 
-PASSWORD = "synthetic-key-button-pw"
+PASSWORD = "k-1001"
 ORIGIN = "https://login.example.test"
 CONTROLS = [
     {"index": 0, "formIndex": 0, "type": "email", "autocomplete": "username", "name": "user", "label": ""},

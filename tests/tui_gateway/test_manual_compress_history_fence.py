@@ -24,7 +24,7 @@ def _agent_with_history(tmp_path, monkeypatch, in_place=False):
         seed_messages(db, parent, {"role": "user", "content": f"question {i} " + "x" * 80},
                       {"role": "assistant", "content": f"answer {i} " + "y" * 80})
     before = conversation(db, parent)
-    agent = AIAgent(api_key="fixture-only", base_url="http://127.0.0.1:9/v1",
+    agent = AIAgent(api_key="k-1001", base_url="http://127.0.0.1:9/v1",
                     model="test/model", platform="cli", quiet_mode=True,
                     persistence=db, session_id=parent, skip_context_files=True,
                     skip_memory=True, enabled_toolsets=[])

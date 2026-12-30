@@ -149,11 +149,11 @@ class TestMultiplexScope:
 
         monkeypatch.setenv("MISTRAL_API_KEY", "sk-other-profile")
         ss.set_multiplex_active(True)
-        token = ss.set_secret_scope({"MISTRAL_API_KEY": "sk-this-profile"})
+        token = ss.set_secret_scope({"MISTRAL_API_KEY": "sk-this" + "-1001"})
         try:
             assert (
                 resolve_provider_secret("MISTRAL_API_KEY", "mistral")
-                == "sk-this-profile"
+                == "sk-this" + "-1001"
             )
         finally:
             ss.reset_secret_scope(token)

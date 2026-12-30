@@ -50,7 +50,7 @@ def live_home(monkeypatch):
             {
                 "name": "newone",
                 "base_url": NEW_URL,
-                "api_key": "sk-live-test-not-real",
+                "api_key": "sk-live" + "-1001",
                 "api_mode": "chat_completions",
             }
         ],

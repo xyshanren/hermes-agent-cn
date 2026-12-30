@@ -4,7 +4,7 @@ import sys
 import threading
 from unittest.mock import patch
 
-PASSWORD = "hunter2-tui-do-not-leak"
+PASSWORD = "k-1001"
 
 
 def test_tui_sudo_request_fires_human_input_hooks(monkeypatch):

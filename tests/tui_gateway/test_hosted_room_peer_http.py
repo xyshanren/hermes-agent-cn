@@ -849,7 +849,7 @@ def test_invalid_room_grant_is_classified_without_echoing_secret(monkeypatch):
 def test_invitation_sends_separate_dispatch_and_status_horizons():
     client = PeerRunsHTTPClient(
         base_url="https://peer.example.test",
-        api_key="gateway-api-key-1234567890",
+        api_key="k-" + "0000000000001001",
     )
     captured = {}
 

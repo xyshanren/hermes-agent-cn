@@ -243,7 +243,7 @@ class TestResolveRuntimeWithFallback:
                 "model": "gpt-5.5",
                 "provider": "openai-codex",
                 "base_url": "https://chatgpt.com/backend-api/codex",
-                "api_key": "stale-codex-token",
+                "api_key": "k-1001",
             },
         )
 

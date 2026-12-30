@@ -78,7 +78,7 @@ def runtime(request, tmp_path, monkeypatch):
         if request.url.path.endswith("/token"):
             return httpx.Response(200, json={
                 # Nous deliberately mirrors refreshed OAuth tokens across profiles.
-                "access_token": _jwt("shared-account"), "refresh_token": "shared-rotated",
+                "access_token": _jwt("shared-account"), "refresh_token": "k-1001",
                 "expires_in": 3600, "scope": "inference:invoke",
                 "inference_base_url": f"https://{label}-inference.invalid/v1",
             })

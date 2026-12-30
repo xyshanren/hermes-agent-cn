@@ -68,7 +68,7 @@ def test_overlapping_runtime_checks_share_one_probe_and_keep_pool_responsive(mon
         calls.append(requested)
         started.set()
         release.wait(timeout=10)
-        return {"provider": "custom", "api_key": "no-key-required", "source": "config"}
+        return {"provider": "custom", "api_key": "k-1001", "source": "config"}
 
     _patch_fast_probe_env(monkeypatch, slow_resolve)
     transport = _RecordingTransport()
@@ -128,7 +128,7 @@ def test_blocked_provider_does_not_serialize_a_healthy_provider_check(monkeypatc
         if requested == "provider-a":
             provider_a_started.set()
             release_a.wait(timeout=10)
-        return {"provider": requested, "api_key": "no-key-required", "source": "config"}
+        return {"provider": requested, "api_key": "k-1001", "source": "config"}
 
     _patch_fast_probe_env(monkeypatch, resolve_by_provider)
     transport = _RecordingTransport()
@@ -165,7 +165,7 @@ def test_probe_outliving_its_budget_answers_retryable_unknown_then_reprobes(monk
         calls.append(requested)
         started.set()
         release.wait(timeout=10)
-        return {"provider": "custom", "api_key": "no-key-required", "source": "config"}
+        return {"provider": "custom", "api_key": "k-1001", "source": "config"}
 
     _patch_fast_probe_env(monkeypatch, slow_resolve)
     transport = _RecordingTransport()
@@ -201,7 +201,7 @@ def test_fast_probe_cannot_deadlock_the_share_lock(monkeypatch):
     the callback inline on the RPC worker thread, freezing every later
     readiness call and hanging the desktop at "Gateway checking")."""
     def instant_resolve(requested=None, **kwargs):
-        return {"provider": "custom", "api_key": "no-key-required", "source": "config"}
+        return {"provider": "custom", "api_key": "k-1001", "source": "config"}
 
     _patch_fast_probe_env(monkeypatch, instant_resolve)
     transport = _RecordingTransport()
@@ -238,7 +238,7 @@ def test_overlapping_poll_joins_a_fast_probe_instead_of_erroring(monkeypatch):
 
     def brief_resolve(requested=None, **kwargs):
         release.wait(timeout=10)
-        return {"provider": "custom", "api_key": "no-key-required", "source": "config"}
+        return {"provider": "custom", "api_key": "k-1001", "source": "config"}
 
     _patch_fast_probe_env(monkeypatch, brief_resolve)
     transport = _RecordingTransport()

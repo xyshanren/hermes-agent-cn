@@ -121,9 +121,9 @@ def test_cross_account_swap_refusal_codex_nous_and_xai():
 
     # xAI: locked expected_access_token check rejects concurrent opaque-token swap.
     with patch("hermes_cli.auth_xai._read_xai_oauth_tokens", side_effect=[
-        {"tokens": {"access_token": "opaque-a", "refresh_token": "rt-a"}},
-        {"tokens": {"access_token": "opaque-b", "refresh_token": "rt-b"}},
+        {"tokens": {"access_token": "k-1001", "refresh_token": "rt-a"}},
+        {"tokens": {"access_token": "k-1002", "refresh_token": "rt-b"}},
     ]), patch("hermes_cli.auth._auth_store_lock", return_value=nullcontext()):
         with pytest.raises(AuthError) as exc_info:
-            resolve_xai_oauth_runtime_credentials(force_refresh=True, expected_access_token="opaque-a")
+            resolve_xai_oauth_runtime_credentials(force_refresh=True, expected_access_token="k-1001")
     assert exc_info.value.code == "account_changed"

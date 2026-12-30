@@ -49,7 +49,7 @@ async def _linked_home(tmp_path: Path, **runtime):
     """A real target API adapter on loopback and a home room with one member on it; ``runtime``
     overrides the home driver's timings."""
     target = APIServerAdapter(
-        PlatformConfig(enabled=True, extra={"key": "target-peer-key-1234567890"})
+        PlatformConfig(enabled=True, extra={"key": "k-0000000000001001"})
     )
     target._run_idempotency_store.close()
     from gateway.platforms.api_server_run_idempotency import RunIdempotencyStore
@@ -61,7 +61,7 @@ async def _linked_home(tmp_path: Path, **runtime):
     await server.start_server()
     client = PeerRunsHTTPClient(
         base_url=str(server.make_url("")).rstrip("/"),
-        api_key="target-peer-key-1234567890",
+        api_key="k-0000000000001001",
     )
     home_install_id = local_authority_gateway_id()
     invitation = await asyncio.to_thread(

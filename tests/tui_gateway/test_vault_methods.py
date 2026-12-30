@@ -43,7 +43,7 @@ _LOGIN_PARAMS = {
     "secret": {
         "identifier_type": "email",
         "identifier": "user@example.com",
-        "password": "s3cret-pw-9000",
+        "password": "k-1001",
     },
 }
 
@@ -52,7 +52,7 @@ def test_add_then_list_is_password_free(home):
     out = _result(srv._methods["vault.add"](1, dict(_LOGIN_PARAMS)))
     assert out["id"].startswith("vault_")
     # add's own envelope must not echo the secret back
-    assert "s3cret-pw-9000" not in json.dumps(out)
+    assert "k-1001" not in json.dumps(out)
 
     listed = _result(srv._methods["vault.list"](2, {}))
     assert len(listed["items"]) == 1
@@ -66,7 +66,7 @@ def test_add_then_list_is_password_free(home):
     assert item["identifier"] == "user@example.com"
     assert item["identifier_type"] == "email"
     dumped = json.dumps(listed)
-    assert "s3cret-pw-9000" not in dumped
+    assert "k-1001" not in dumped
     assert "password" not in dumped
 
 
@@ -90,24 +90,24 @@ def test_add_validation_errors_are_clean(home):
                 "secret": {
                     "identifier_type": "email",
                     "identifier": "user@example.com",
-                    "password": "s3cret-pw-9000",
+                    "password": "k-1001",
                 },
             },
         )
     )
     assert err["code"] == 5095
-    assert "s3cret-pw-9000" not in json.dumps(err)
+    assert "k-1001" not in json.dumps(err)
 
     err = _error(srv._methods["vault.add"](2, {"kind": "login", "label": "x"}))
     assert err["code"] == 5095
 
     err = _error(
         srv._methods["vault.add"](
-            3, {"kind": "wat", "label": "x", "secret": {"password": "s3cret-pw-9000"}}
+            3, {"kind": "wat", "label": "x", "secret": {"password": "k-1001"}}
         )
     )
     assert err["code"] == 5095
-    assert "s3cret-pw-9000" not in json.dumps(err)
+    assert "k-1001" not in json.dumps(err)
 
 
 def _sources_rows(home):
@@ -215,7 +215,7 @@ def test_update_edits_metadata_and_keeps_a_blank_password(home):
     assert item["origin"] == "https://login.example.com"
     assert item["identifier"] == "renamed"
     assert item["identifier_type"] == "username"
-    assert _secret_of(item_id) == {"password": "s3cret-pw-9000"}
+    assert _secret_of(item_id) == {"password": "k-1001"}
 
 
 def test_stale_rename_preserves_newer_login_binding(home):
@@ -247,12 +247,12 @@ def test_stale_rename_preserves_newer_login_binding(home):
 def test_update_replaces_password_and_otp_without_echoing_them(home):
     item_id = _result(srv._methods["vault.add"](1, dict(_LOGIN_PARAMS)))["id"]
     out = srv._methods["vault.update"](
-        2, {"id": item_id, "secret": {"password": "n3w-pw-4242", "otp_secret": "JBSWY3DPEHPK3PXP"}}
+        2, {"id": item_id, "secret": {"password": "k-1002", "otp_secret": "JBSWY3DPEHPK3PXP"}}
     )
-    assert "n3w-pw-4242" not in json.dumps(out)
+    assert "k-1002" not in json.dumps(out)
     assert "JBSWY3DPEHPK3PXP" not in json.dumps(out)
     _result(out)
-    assert _secret_of(item_id) == {"password": "n3w-pw-4242", "otp_secret": "JBSWY3DPEHPK3PXP"}
+    assert _secret_of(item_id) == {"password": "k-1002", "otp_secret": "JBSWY3DPEHPK3PXP"}
     listed = _result(srv._methods["vault.list"](3, {}))["items"][0]
     assert listed["has_otp"] is True
     assert listed["label"] == "Example login"  # untouched metadata stays
@@ -264,7 +264,7 @@ def test_update_keeps_a_non_default_totp_on_a_metadata_only_edit(home):
     params["secret"] = {
         "identifier_type": "email",
         "identifier": "user@example.com",
-        "password": "s3cret-pw-9000",
+        "password": "k-1001",
         "otp_secret": "otpauth://totp/Ex:me?secret=JBSWY3DPEHPK3PXP&digits=8&period=60&algorithm=SHA256",
     }
     item_id = _result(srv._methods["vault.add"](1, params))["id"]
@@ -320,18 +320,18 @@ def test_update_validation_errors_are_clean_and_change_nothing(home):
             {"id": item_id, "label": "   "},  # blank label
             {"id": item_id, "origin": ""},  # a login needs an origin
             {"id": item_id, "origin": "not a url"},
-            {"id": item_id, "secret": {"identifier": "", "password": "n3w-pw-4242"}},
-            {"id": item_id, "secret": "n3w-pw-4242"},  # malformed payload
+            {"id": item_id, "secret": {"identifier": "", "password": "k-1002"}},
+            {"id": item_id, "secret": "k-1002"},  # malformed payload
         ],
         start=10,
     ):
         err = _error(srv._methods["vault.update"](rid, params))
         assert err["code"] == 5095, params
-        assert "n3w-pw-4242" not in json.dumps(err)
-        assert "s3cret-pw-9000" not in json.dumps(err)
+        assert "k-1002" not in json.dumps(err)
+        assert "k-1001" not in json.dumps(err)
 
     assert _result(srv._methods["vault.list"](3, {}))["items"] == before
-    assert _secret_of(item_id) == {"password": "s3cret-pw-9000"}
+    assert _secret_of(item_id) == {"password": "k-1001"}
 
 
 def test_launch_profile_vault_rpcs_stay_scoped_once_the_process_multiplexes(home, monkeypatch):

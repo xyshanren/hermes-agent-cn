@@ -216,16 +216,16 @@ def test_a_model_driving_child_of_the_launch_profile_keeps_its_keys_and_no_vault
     from terminal_backends.local import served_model_cli_env
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    monkeypatch.setenv("OPENAI_API_KEY", "from-systemd")
+    monkeypatch.setenv("OPENAI_API_KEY", "k-1001")
     monkeypatch.setenv("OP_SERVICE_ACCOUNT_TOKEN", "ops-token")
-    token = set_secret_scope({"OPENAI_API_KEY": "from-systemd"}) if bound else None
+    token = set_secret_scope({"OPENAI_API_KEY": "k-1001"}) if bound else None
     try:
         env = served_model_cli_env()
     finally:
         if token is not None:
             reset_secret_scope(token)
 
-    assert (env.get("OPENAI_API_KEY"), env.get("OP_SERVICE_ACCOUNT_TOKEN")) == ("from-systemd", None)
+    assert (env.get("OPENAI_API_KEY"), env.get("OP_SERVICE_ACCOUNT_TOKEN")) == ("k-1001", None)
 
 
 def test_an_unscoped_model_driving_child_under_multiplex_is_the_launch_profiles(mux_homes):
