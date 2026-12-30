@@ -892,7 +892,7 @@ class TestSpawnEnvSanitization:
             "HOME": "/home/user",
             "USER": "tester",
             "TELEGRAM_BOT_TOKEN": "bot-secret",
-            "FIRECRAWL_API_KEY": "fc-secret",
+            "FIRECRAWL_API_KEY": "k-1001",
         }, clear=True), \
             patch("terminal_backends.process_registry._find_shell", return_value="/bin/bash"), \
             patch("subprocess.Popen", side_effect=fake_popen), \

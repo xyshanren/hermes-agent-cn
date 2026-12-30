@@ -198,7 +198,7 @@ class TestExecuteCodeIntegration:
         from tools.code_execution_env import _scrub_child_env
 
         buzz_vars = {
-            "BUZZ_PRIVATE_KEY": "nsec1fake",
+            "BUZZ_PRIVATE_KEY": "k-1001",
             "BUZZ_AUTH_TAG": '["tag","data","kind","sig"]',
             "BUZZ_RELAY_URL": "https://mycommunity.communities.buzz.xyz",
             "PATH": "/usr/bin",
@@ -515,8 +515,8 @@ class TestTerminalIntegration:
         # And the credential never reaches the execute_code child.
         child_env = _scrub_child_env(
             {
-                "OPENAI_API_KEY": "synthetic-secret",
-                "ANTHROPIC_API_KEY": "synthetic-secret",
+                "OPENAI_API_KEY": "k-1002",
+                "ANTHROPIC_API_KEY": "k-1002",
                 "PATH": "/usr/bin",
             },
             is_passthrough=is_env_passthrough,

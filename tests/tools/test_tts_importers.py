@@ -75,11 +75,11 @@ def test_mistral_stt_fallback_reads_audio_and_requires_key(tmp_path, monkeypatch
     monkeypatch.setitem(sys.modules, "mistralai.client", module)
     ensure = MagicMock(side_effect=pm.InstallError("mistral", "fixture refusal"))
     monkeypatch.setattr(pm, "ensure_import", ensure)
-    monkeypatch.setattr(transcription_tools, "_resolve_provider_key", lambda *a: "test-key")
+    monkeypatch.setattr(transcription_tools, "_resolve_provider_key", lambda *a: "k-1001")
     result = transcription_tools._transcribe_mistral(str(audio), "fixture-model")
     assert result["success"] and result["transcript"] == "hello"
     assert calls == [("fixture-model", b"fixture-audio")]
-    client.assert_called_once_with(api_key="test-key")
+    client.assert_called_once_with(api_key="k-1001")
     ensure.assert_called_once_with("mistral")
     monkeypatch.setattr(transcription_tools, "_resolve_provider_key", lambda *a: "")
     assert "MISTRAL_API_KEY not set" in transcription_tools._transcribe_mistral(str(audio), "fixture-model")["error"]

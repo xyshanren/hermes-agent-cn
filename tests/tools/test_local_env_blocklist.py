@@ -459,8 +459,8 @@ def test_force_prefix_is_not_plugin_passthrough(child_env, monkeypatch, builder,
     monkeypatch.setenv("OPENAI_API_KEY", "fake-parent")
     monkeypatch.setenv("_HERMES_FORCE_OPENAI_API_KEY", "base-forced")
     extra = {"_HERMES_FORCE_OPENAI_BASE_URL": "extra-forced",
-             "_HERMES_FORCE_AUXILIARY_VISION_API_KEY": "never-forward",
-             "AUXILIARY_VISION_API_KEY": "never-forward", "MY_CUSTOM_VAR": "caller-value"}
+             "_HERMES_FORCE_AUXILIARY_VISION_API_KEY": "k-1001",
+             "AUXILIARY_VISION_API_KEY": "k-1001", "MY_CUSTOM_VAR": "caller-value"}
     factories = {
         "foreground": lambda: local._make_run_env(extra),
         "background": lambda: local._sanitize_subprocess_env(dict(os.environ), extra),

@@ -256,9 +256,9 @@ class TestResolveOpenaiAudioApiKeyIsProfileScoped:
         monkeypatch.delenv("VOICE_TOOLS_OPENAI_KEY", raising=False)
         monkeypatch.setenv("OPENAI_API_KEY", "sk-other-profile")
         ss.set_multiplex_active(True)
-        token = ss.set_secret_scope({"OPENAI_API_KEY": "sk-this-profile"})
+        token = ss.set_secret_scope({"OPENAI_API_KEY": "sk-this" + "-1001"})
         try:
-            assert resolve_openai_audio_api_key() == "sk-this-profile", (
+            assert resolve_openai_audio_api_key() == "sk-this" + "-1001", (
                 "voice/STT authenticated with another profile's OpenAI key"
             )
         finally:

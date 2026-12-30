@@ -118,7 +118,7 @@ def test_generate_xai_tts_uses_oauth_pinned_base_url(tmp_path, monkeypatch):
         "hermes_cli.auth_xai.resolve_xai_http_credentials",
         lambda **_kwargs: {
             "provider": "xai-oauth",
-            "api_key": "oauth-bearer-token",
+            "api_key": "k-1001",
             "base_url": "https://api.x.ai/v1",
         },
     )
@@ -137,7 +137,7 @@ def test_generate_xai_tts_uses_oauth_pinned_base_url(tmp_path, monkeypatch):
     )
 
     assert captured["url"] == "https://api.x.ai/v1/tts"
-    assert captured["headers"]["Authorization"] == "Bearer oauth-bearer-token"
+    assert captured["headers"]["Authorization"] == "Bearer k-1001"
 
 def test_generate_xai_tts_prefers_explicit_api_key_over_oauth(tmp_path, monkeypatch):
     """TTS requires API billing even when chat OAuth is configured (#87045).
@@ -163,7 +163,7 @@ def test_generate_xai_tts_prefers_explicit_api_key_over_oauth(tmp_path, monkeypa
     from types import SimpleNamespace
 
     entry = SimpleNamespace(
-        access_token="oauth-token",
+        access_token="k-1002",
         runtime_api_key=None,
         runtime_base_url=None,
         base_url="https://api.x.ai/v1",
@@ -184,7 +184,7 @@ def test_generate_xai_tts_prefers_explicit_api_key_over_oauth(tmp_path, monkeypa
     monkeypatch.setattr(
         "hermes_cli.config.get_env_value",
         lambda name, default=None: {
-            "XAI_API_KEY": "paid-api-key",
+            "XAI_API_KEY": "k-1003",
             "XAI_BASE_URL": "https://staging.x.ai/v1/",
         }.get(name, default),
     )
@@ -194,7 +194,7 @@ def test_generate_xai_tts_prefers_explicit_api_key_over_oauth(tmp_path, monkeypa
         "hello", str(tmp_path / "out.mp3"), {"xai": {"auto_speech_tags": False}}
     )
 
-    assert captured["headers"]["Authorization"] == "Bearer paid-api-key"
+    assert captured["headers"]["Authorization"] == "Bearer k-1003"
     assert captured["url"] == "https://staging.x.ai/v1/tts"
 
 def test_auto_speech_tags_calls_auxiliary_rewriter_with_tts_audio_tags_task():

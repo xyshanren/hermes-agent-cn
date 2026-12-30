@@ -29,7 +29,7 @@ def test_dispatched_child_prompt_matches_depth_capability(
     parent.request_overrides = {}
     parent.provider = "custom"
     parent.base_url = "https://fixture.invalid/v1"
-    parent.api_key = "fixture-only"
+    parent.api_key = "k-1001"
     parent.api_mode = "chat_completions"
     parent.model = "fixture"
     parent.platform = "cli"

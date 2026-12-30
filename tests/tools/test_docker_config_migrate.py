@@ -85,7 +85,7 @@ def test_docker_config_migrate_skips_below_floor_config_untouched(tmp_path: Path
                     {
                         "name": "Local API",
                         "base_url": "http://localhost:8080/v1",
-                        "api_key": "test-key",
+                        "api_key": "k-1001",
                     }
                 ],
             }

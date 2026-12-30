@@ -40,14 +40,14 @@ class TestResolveActiveContextLengthProviderAware:
         with patch("hermes_cli.config.load_config", return_value=_model_cfg()), \
              patch("hermes_cli.runtime_provider.resolve_runtime_provider",
                    return_value={"base_url": "https://chatgpt.com/backend-api/codex",
-                                 "api_key": "tok-live"}) as mock_rt, \
+                                 "api_key": "k-1001"}) as mock_rt, \
              patch("agent.model_metadata.get_model_context_length", side_effect=fake_get_ctx):
             ctx = deferral._resolve_active_context_length()
 
         assert ctx == 272_000
         assert captured["provider"] == "openai-codex"
         assert captured["base_url"] == "https://chatgpt.com/backend-api/codex"
-        assert captured["api_key"] == "tok-live"
+        assert captured["api_key"] == "k-1001"
         mock_rt.assert_called_once_with(
             requested="openai-codex", target_model="gpt-5.6-sol"
         )

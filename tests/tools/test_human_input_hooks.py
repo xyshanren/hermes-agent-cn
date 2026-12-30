@@ -18,7 +18,7 @@ from terminal_backends import sudo as terminal_tool_sudo
 from approval.prompt import prompt_dangerous_approval
 from tools.clarify_tool import clarify_tool
 
-PASSWORD = "hunter2-do-not-leak"
+PASSWORD = "k-1001"
 TOKEN = "ghp_" + "Z" * 36
 SECRET_COMMAND = f"sudo env GITHUB_TOKEN={TOKEN} apt-get install -y jq"
 HOOKS = ("on_human_input_request", "on_human_input_resolved")

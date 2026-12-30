@@ -45,7 +45,7 @@ class TestDotenvFallbackPerProvider:
     def test_elevenlabs_reads_dotenv_key(self, tmp_path):
         from tools import tts_tool
 
-        with patch("hermes_cli.config.get_env_value", return_value="el-dotenv-key"), \
+        with patch("hermes_cli.config.get_env_value", return_value="k-1001"), \
              patch.object(tts_tool, "_import_elevenlabs") as mock_import:
             mock_client = MagicMock()
             mock_client.text_to_speech.convert.return_value = iter([b"audio"])
@@ -54,7 +54,7 @@ class TestDotenvFallbackPerProvider:
             output = str(tmp_path / "out.mp3")
             tts_tool._generate_elevenlabs("hi", output, {})
 
-            mock_import.return_value.assert_called_once_with(api_key="el-dotenv-key")
+            mock_import.return_value.assert_called_once_with(api_key="k-1001")
 
     def test_xai_reads_dotenv_key(self, tmp_path):
         """xAI TTS resolves credentials through ``hermes_cli.auth_xai``, which reads the
@@ -146,12 +146,12 @@ class TestRegressionGuard:
         # ignores this entirely and raises ValueError.
         with patch(
             "hermes_cli.config.load_env",
-            return_value={"MINIMAX_API_KEY": "dotenv-secret"},
+            return_value={"MINIMAX_API_KEY": "k-1002"},
         ):
             # Sanity-check: get_env_value resolves through load_env when
             # os.environ is empty.
             from hermes_cli.config import get_env_value as live_get
-            assert live_get("MINIMAX_API_KEY") == "dotenv-secret"
+            assert live_get("MINIMAX_API_KEY") == "k-1002"
 
             # And the production code path now consumes the resolved value
             # instead of raising "MINIMAX_API_KEY not set".
@@ -172,7 +172,7 @@ class TestRegressionGuard:
                     "hi", str(tmp_path / "out.mp3"), {}
                 )
 
-            assert captured["headers"]["Authorization"] == "Bearer dotenv-secret"
+            assert captured["headers"]["Authorization"] == "Bearer k-1002"
 
     def test_check_tts_requirements_sees_dotenv_minimax(self, monkeypatch):
         """``check_tts_requirements`` is the gate that decides whether
@@ -186,7 +186,7 @@ class TestRegressionGuard:
 
         with patch(
             "hermes_cli.config.load_env",
-            return_value={"MINIMAX_API_KEY": "dotenv-secret"},
+            return_value={"MINIMAX_API_KEY": "k-1002"},
         ), patch.object(
             tts_tool, "_load_tts_config", return_value={"provider": "minimax"}
         ), patch.object(tts_tool, "_import_edge_tts", side_effect=ImportError), \

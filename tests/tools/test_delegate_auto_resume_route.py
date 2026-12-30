@@ -12,9 +12,9 @@ from tests.tools.test_delegate_resumable import _db_rows
 
 KEY = "agent:main:telegram:dm:42"
 SESSION_ROUTE = {"model": "parent-model", "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1",
-                 "api_key": "session-key", "api_mode": "chat_completions"}
+                 "api_key": "k-1001", "api_mode": "chat_completions"}
 DEFAULT_ROUTE = {"model": "default-model", "provider": "custom", "base_url": "https://default.invalid/v1",
-                 "api_key": "test-key"}
+                 "api_key": "k-1002"}
 
 
 def _limited_child_of_session(tmp_path):

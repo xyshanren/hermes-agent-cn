@@ -171,7 +171,7 @@ class TestSttStrictSelection:
     def test_nous_selection_beats_direct_openai_key(self):
         from speech.transcription import transcriber as tt
 
-        with patch.object(tt, "_load_stt_config", return_value={"openai": {"api_key": "sk-direct"}}), \
+        with patch.object(tt, "_load_stt_config", return_value={"openai": {"api_key": "sk-" + "1001"}}), \
              patch("tools.tool_backend_helpers.read_selection", return_value="nous"), \
              patch("tools.managed_tool_gateway.resolve_managed_tool_gateway", return_value=MANAGED):
             api_key, base_url = tt._resolve_openai_audio_client_config()

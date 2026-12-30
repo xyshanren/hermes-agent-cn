@@ -57,8 +57,8 @@ _FRESH_SEED = json.dumps({
         "nous": {
             "portal_base_url": "https://portal.example.com",
             "client_id": "hermes-cli-vps",
-            "access_token": "FRESH-at",
-            "refresh_token": "FRESH-rt",
+            "access_token": "k-1001",
+            "refresh_token": "k-1002",
         }
     },
 })
@@ -71,7 +71,7 @@ def test_reseeds_terminal_entry(tmp_path):
     result = mod.reseed_if_terminal(auth, _FRESH_SEED)
     assert result == "reseeded"
     store = json.loads(Path(auth).read_text())
-    assert store["providers"]["nous"]["refresh_token"] == "FRESH-rt"
+    assert store["providers"]["nous"]["refresh_token"] == "k-1002"
     assert "last_auth_error" not in store["providers"]["nous"]
 
 
@@ -102,8 +102,8 @@ def test_timezone_less_local_timestamp_is_incomparable(tmp_path):
         "providers": {
             "nous": {
                 "client_id": "hermes-cli-vps",
-                "access_token": "FRESH-at",
-                "refresh_token": "FRESH-rt",
+                "access_token": "k-1001",
+                "refresh_token": "k-1002",
                 "obtained_at": "2026-07-14T19:05:00Z",
             }
         },
@@ -131,7 +131,7 @@ def test_stale_temp_from_a_killed_prior_run_does_not_block_reseed(tmp_path):
 
     assert mod.reseed_if_terminal(auth, _FRESH_SEED) == "reseeded"
     store = json.loads(Path(auth).read_text())
-    assert store["providers"]["nous"]["refresh_token"] == "FRESH-rt"
+    assert store["providers"]["nous"]["refresh_token"] == "k-1002"
     # auth.lock is the store's lock file, which every locked writer leaves in place (not a temp).
     assert sorted(p.name for p in home.iterdir()) == sorted(["auth.json", "auth.lock", stale.name]), "no new temp survives"
 
@@ -173,7 +173,7 @@ def test_existing_lock_uncontended_still_reseeds(tmp_path):
     auth = _write_auth(tmp_path, {"nous": _terminal_nous_state()})
     Path(auth).with_suffix(".lock").write_text("")
     assert mod.reseed_if_terminal(auth, _FRESH_SEED) == "reseeded"
-    assert json.loads(Path(auth).read_text())["providers"]["nous"]["refresh_token"] == "FRESH-rt"
+    assert json.loads(Path(auth).read_text())["providers"]["nous"]["refresh_token"] == "k-1002"
 
 
 def test_declines_against_the_real_hermes_cli_auth_lock(tmp_path, monkeypatch):
@@ -222,7 +222,7 @@ _HERMES_WRITER = """
 from hermes_cli import auth
 with auth._auth_store_lock():
     store = auth._load_auth_store()
-    store["providers"]["other"] = {"api_key": "writer-row"}
+    store["providers"]["other"] = {"api_key": "k-1003"}
     auth._save_auth_store(store)
 print("committed")
 """
@@ -264,8 +264,8 @@ def test_first_writer_race_keeps_the_concurrent_hermes_write(tmp_path):
     assert reseed_out.strip() == "reseeded"
     assert writer_out.strip() == "committed"
     providers = json.loads(Path(auth).read_text())["providers"]
-    assert providers.get("other") == {"api_key": "writer-row"}, "the re-seed erased a concurrent commit"
-    assert providers["nous"]["refresh_token"] == "FRESH-rt"
+    assert providers.get("other") == {"api_key": "k-1003"}, "the re-seed erased a concurrent commit"
+    assert providers["nous"]["refresh_token"] == "k-1002"
 
 
 @pytest.mark.platforms("posix")  # file mode bits; root bypasses them
@@ -306,7 +306,7 @@ def test_symlinked_home_reseed_writes_the_shared_store_and_keeps_the_link(tmp_pa
     store, (_, link) = _symlinked_homes(tmp_path)
     assert mod.reseed_if_terminal(str(link), _FRESH_SEED) == "reseeded"
     assert link.is_symlink(), "replacing the link would detach this home from the shared store"
-    assert json.loads(store.read_text())["providers"]["nous"]["refresh_token"] == "FRESH-rt"
+    assert json.loads(store.read_text())["providers"]["nous"]["refresh_token"] == "k-1002"
 
 
 def test_symlinked_home_takes_the_lock_another_home_holds(tmp_path, monkeypatch):

@@ -34,7 +34,7 @@ _TIER1_SAMPLE = {
 
 _PROVIDER_SAMPLE = {
     "OPENAI_API_KEY": "sk-fake",
-    "ANTHROPIC_API_KEY": "ant-fake",
+    "ANTHROPIC_API_KEY": "k-1001",
     "OPENROUTER_API_KEY": "or-fake",
 }
 
@@ -129,7 +129,7 @@ class TestTierInvariants:
 
 _DASHBOARD_LOGIN = {
     "HERMES_DASHBOARD_BASIC_AUTH_USERNAME": "admin",
-    "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "fake-password",
+    "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "k-1002",
     "HERMES_DASHBOARD_BASIC_AUTH_SECRET": "fake-signing-secret-0123456789abcdef",
 }
 _BASIC_AUTH_PROBE = """
@@ -180,7 +180,7 @@ class TestBrowserPassthroughPattern:
         leaked = {
             "BROWSER_USE_API_KEY": "bu-key",
             "BROWSERBASE_API_KEY": "bb-key",
-            "ANTHROPIC_API_KEY": "ant-should-go",
+            "ANTHROPIC_API_KEY": "k-1003",
             "TELEGRAM_BOT_TOKEN": "bot-should-go",
         }
         with patch.dict(os.environ, {**_SAFE_SAMPLE, **leaked}, clear=True):
@@ -226,7 +226,7 @@ class TestDelegatedChildMarker:
 
 
 _INTERNAL_DYNAMIC_SAMPLE = {
-    "AUXILIARY_VISION_API_KEY": "sk-vision",
+    "AUXILIARY_VISION_API_KEY": "sk-" + "1004",
     "AUXILIARY_VISION_BASE_URL": "http://internal:1234/v1",
     "AUXILIARY_WEB_EXTRACT_API_KEY": "sk-webx",
     "GATEWAY_RELAY_SECRET": "relay-secret",

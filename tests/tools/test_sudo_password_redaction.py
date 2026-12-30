@@ -210,10 +210,10 @@ def test_background_output_split_anywhere_reads_as_the_whole_text_scrub_after_ex
     from terminal_backends.process_registry import ProcessSession
 
     tts._register_piped_sudo_password("hunter2")
-    publish_secret_source_values(get_hermes_home(), {"DB_PASSWORD": "hunter2-Prod-DB!"})
+    publish_secret_source_values(get_hermes_home(), {"DB_PASSWORD": "k-1001"})
     rng = random.Random(7)
     for _ in range(300):
-        text = "".join(rng.choice(["conn=", "hunter2", "hunter2-Prod-DB!", "hunter2-Pro", " ", "h", "-"])
+        text = "".join(rng.choice(["conn=", "hunter2", "k-1001", "hunter2-Pro", " ", "h", "-"])
                        for _ in range(rng.randint(1, 8)))
         cuts = sorted(rng.sample(range(1, len(text)), min(3, len(text) - 1)))
         session = ProcessSession(id="proc_split", command="split")
@@ -230,7 +230,7 @@ def test_background_output_split_anywhere_reads_as_the_whole_text_scrub_after_ex
     for _ in range(100):
         session.append_output_if_running("1234")
         carried.append(len(session._scrubber.held_back()))
-    assert max(carried) < 2 * len("hunter2-Prod-DB!"), carried
+    assert max(carried) < 2 * len("k-1001"), carried
 
 
 @pytest.mark.platforms("posix")

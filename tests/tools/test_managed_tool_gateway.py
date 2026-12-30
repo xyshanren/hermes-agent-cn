@@ -93,8 +93,8 @@ def test_read_nous_access_token_refreshes_expiring_cached_token(tmp_path, monkey
     (tmp_path / "auth.json").write_text(json.dumps({
         "providers": {
             "nous": {
-                "access_token": "stale-token",
-                "refresh_token": "refresh-token",
+                "access_token": "k-1001",
+                "refresh_token": "k-1002",
                 "expires_at": expires_at,
             }
         }
@@ -134,7 +134,7 @@ def test_a_dead_bearer_is_never_returned(tmp_path, monkeypatch, held, expires_in
     if held:
         expires_at = (datetime.now(UTC) + timedelta(seconds=expires_in)).isoformat()
         (tmp_path / "auth.json").write_text(json.dumps({"providers": {"nous": {
-            "access_token": held, "refresh_token": "refresh-token", "expires_at": expires_at}}}))
+            "access_token": held, "refresh_token": "k-1002", "expires_at": expires_at}}}))
     if resolver:
         monkeypatch.setattr("hermes_cli.auth.resolve_nous_access_token", resolver)
     if refused:
@@ -150,8 +150,8 @@ def test_is_managed_tool_gateway_ready_skips_refresh_for_expired_cached_token(tm
     (tmp_path / "auth.json").write_text(json.dumps({
         "providers": {
             "nous": {
-                "access_token": "expired-token",
-                "refresh_token": "refresh-token",
+                "access_token": "k-1003",
+                "refresh_token": "k-1002",
                 "expires_at": expired_at,
             }
         }

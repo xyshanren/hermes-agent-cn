@@ -157,7 +157,7 @@ class TestRequiredEnvironmentVariablesNormalization:
         from tools.skills_tool import _is_env_var_persisted
 
         secret_scope.set_multiplex_active(True)
-        token = secret_scope.set_secret_scope({"VAULT_SKILL_API_KEY": "vault-value"})
+        token = secret_scope.set_secret_scope({"VAULT_SKILL_API_KEY": "k-1001"})
         try:
             assert _is_env_var_persisted("VAULT_SKILL_API_KEY", {}) is True
         finally:

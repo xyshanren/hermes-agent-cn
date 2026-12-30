@@ -121,7 +121,7 @@ def _make_agent(tmp_path: Path):
         patch("run_agent._hermes_home", tmp_path),
         patch("agent.model_metadata.fetch_model_metadata", return_value={}),
     ):
-        agent = AIAgent(api_key="test-key", base_url="https://openrouter.ai/api/v1", quiet_mode=True,
+        agent = AIAgent(api_key="k-1001", base_url="https://openrouter.ai/api/v1", quiet_mode=True,
                         skip_context_files=True, skip_memory=True)
     agent._flush_messages_to_session_db = MagicMock(return_value=True)
     agent._tool_result_content_for_active_model = MagicMock(side_effect=lambda _n, result: result)

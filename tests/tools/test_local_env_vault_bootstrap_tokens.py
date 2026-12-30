@@ -50,8 +50,8 @@ def test_sources_still_hand_the_token_to_their_own_cli(monkeypatch):
     _seed(monkeypatch)
     assert onepassword._op_child_env("op-token")["OP_SERVICE_ACCOUNT_TOKEN"] == "op-token"
     bws_env = source_child_env()
-    bws_env["BWS_ACCESS_TOKEN"] = "bws-token"  # what _run_bws_list does
-    assert observe_child(bws_env, ["BWS_ACCESS_TOKEN"]) == {"BWS_ACCESS_TOKEN": "bws-token"}
+    bws_env["BWS_ACCESS_TOKEN"] = "k-1001"  # what _run_bws_list does
+    assert observe_child(bws_env, ["BWS_ACCESS_TOKEN"]) == {"BWS_ACCESS_TOKEN": "k-1001"}
 
 
 @pytest.mark.usefixtures("child_env")
