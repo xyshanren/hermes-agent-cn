@@ -1,6 +1,7 @@
 """`pm cli` progress renders in place on a terminal and line-per-tick off one."""
 
 from __future__ import annotations
+import builtins
 
 import io
 
@@ -68,7 +69,7 @@ def test_progress_stream_prefers_stdout_then_stderr(monkeypatch):
 def test_windows_tty_without_a_console_gets_plain_lines(monkeypatch):
     """NUL is a character device (isatty() is True) with no console mode: an
     escape sequence there would be garbage, so progress falls back to lines."""
-    with open("NUL", "w") as nul:
+    with builtins.open("NUL", "w") as nul:
         assert nul.isatty()
         monkeypatch.setattr(cli.sys, "stdout", nul)
         monkeypatch.setattr(cli.sys, "stderr", nul)

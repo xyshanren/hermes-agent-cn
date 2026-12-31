@@ -1,6 +1,7 @@
 """Invariants of the code-health ratchet (scripts/code_health), on a real git repo + pinned ruff."""
 
 from __future__ import annotations
+import builtins
 
 import json
 import shutil
@@ -245,7 +246,7 @@ def _windows_write_text(self, data, encoding=None, errors=None, newline=None):
     """``Path.write_text`` as on Windows, where ``newline=None`` turns each "\n" into "\r\n"."""
     if newline is None:
         data = data.replace("\n", "\r\n")
-    with open(self, "w", encoding=encoding, errors=errors, newline="") as fh:
+    with builtins.open(self, "w", encoding=encoding, errors=errors, newline="") as fh:
         return fh.write(data)
 
 

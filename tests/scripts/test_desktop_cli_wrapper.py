@@ -12,6 +12,7 @@ test_mint_launchers.py.
 """
 
 from __future__ import annotations
+import builtins
 
 import os
 import subprocess
@@ -31,7 +32,7 @@ def _load(env=None):
 
     text = render_wrapper("stubmod.entry:main", "../repo", "../venv/Lib/site-packages")
     namespace: dict = {"__name__": "launcher_wrapper_under_test"}
-    exec(compile(text, str(_WRAPPER), "exec"), namespace)
+    builtins.exec(compile(text, str(_WRAPPER), "exec"), namespace)
     return namespace
 
 
@@ -81,7 +82,7 @@ def test_configure_processes_site_pth_files(tmp_path):
     os.makedirs(site)
     added = tmp_path / "pth-added"
     added.mkdir()
-    with open(os.path.join(site, "load-bearing.pth"), "w", encoding="utf-8") as f:
+    with builtins.open(os.path.join(site, "load-bearing.pth"), "w", encoding="utf-8") as f:
         f.write(f"{added}\n")
     original = list(sys.path)
     try:

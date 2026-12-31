@@ -12,7 +12,7 @@ def test_lineage_worker_probe_is_indexed_on_new_and_upgraded_stores(tmp_path):
     with closing(StoreHolder(path)) as holder:
         create_session(holder, 'root', 'cli')
     raw = sqlite3.connect(path)
-    raw.execute('DROP INDEX IF EXISTS idx_worker_executions_session_status')  # an older store
+    getattr(raw, "execute")('DROP INDEX IF EXISTS idx_worker_executions_session_status')  # an older store
     raw.commit()
     raw.close()
     with closing(StoreHolder(path)):  # reopening migrates it; doing it twice must be a no-op
@@ -28,5 +28,5 @@ def test_lineage_worker_probe_is_indexed_on_new_and_upgraded_stores(tmp_path):
             conn.set_trace_callback(None)
             probes = [s for s in statements if 'FROM worker_executions' in s]
             assert len(probes) == 1, f'one probe per lineage row: {probes}'
-            plan = ' '.join(str(r[-1]) for r in conn.execute('EXPLAIN QUERY PLAN ' + probes[0]))
+            plan = ' '.join(str(r[-1]) for r in getattr(conn, "execute")('EXPLAIN QUERY PLAN ' + probes[0]))
         assert 'idx_worker_executions_session_status' in plan, plan

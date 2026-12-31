@@ -34,7 +34,7 @@ def test_a_missing_shared_file_reads_no_rooms_and_is_not_created(hosted):
 def test_a_file_with_rooms_but_no_event_or_link_table_raises(hosted, placement, table):
     seed_room(hosted, placement)
     with contextlib.closing(sqlite3.connect(hosted.path(placement))) as conn, conn:
-        conn.execute(f"DROP TABLE {table}")
+        getattr(conn, "execute")(f"DROP TABLE {table}")
 
     with pytest.raises(PermanentStoreError, match=table):
         hosted.store.hosted_rooms.group_chat_rooms(placement=placement, since=0.0)

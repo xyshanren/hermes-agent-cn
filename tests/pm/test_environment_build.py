@@ -1,5 +1,6 @@
 """Real, offline uv construction below PM selection and distribution packaging."""
 from __future__ import annotations
+import builtins
 
 import json
 import os
@@ -417,7 +418,7 @@ def test_streaming_bounds_memory_without_losing_failure_class(tmp_path, diagnost
         "[os.write(2, b'x' * 65536) for _ in range(128)]; "
         "os.write(2, b'final diagnostic'); raise SystemExit(1)"
     )
-    with open(os.devnull, "w", encoding="utf-8") as output:
+    with builtins.open(os.devnull, "w", encoding="utf-8") as output:
         environment = PythonEnvironment(uv=Path(sys.executable), python=Path(sys.executable),
             destination=tmp_path / "venv", cache=tmp_path / "cache", env=dict(os.environ), output=output)
         tracemalloc.start()

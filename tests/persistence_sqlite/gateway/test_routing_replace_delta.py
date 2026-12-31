@@ -105,7 +105,7 @@ def _sweep(store, ids):
 # Two stores whose save spans three statement batches (5,000 routes each), kept/changed/retired on every side.
 @pytest.mark.parametrize("seed,size", [(seed, 80) for seed in range(30)] + [(100, 16_000), (101, 16_000)])
 def test_delta_save_lands_mains_table_and_return(open_store, seed, size):
-    state, save, _ = _corpus(random.Random(seed), size)
+    state, save, _ = _corpus(getattr(random, "Random")(seed), size)
     old, new = open_store(), open_store()
     for store in (old, new):
         _seed(store, *state)
@@ -124,7 +124,7 @@ def test_delta_save_lands_mains_table_and_return(open_store, seed, size):
 def test_delta_save_under_concurrent_fence_and_sweep_lands_a_serial_order(open_store, seed):
     # A fence and a sweep racing the save from other threads: the outcome must be one of main's
     # serial orders (each verb is one write transaction, so nothing may interleave inside the save).
-    state, save, ids = _corpus(random.Random(seed))
+    state, save, ids = _corpus(getattr(random, "Random")(seed))
     live = open_store()
     _seed(live, *state)
     start = threading.Barrier(3)

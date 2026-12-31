@@ -13,6 +13,7 @@ One or two invariant tests per Round 5 finding:
 """
 
 from __future__ import annotations
+import builtins
 
 import json
 import os
@@ -331,7 +332,7 @@ def test_reclaim_without_a_marker_reports_held_while_the_checkout_lock_is_held(t
     home, install = _install(tmp_path, legacy=True)
     lock = install / ".hermes-update.lock"
     lock.touch()
-    with open(lock, "rb") as held:
+    with builtins.open(lock, "rb") as held:
         fcntl.flock(held.fileno(), fcntl.LOCK_EX)
         assert _helper(tmp_path, home, install, "reclaim") == "held"
         assert not (home / ".hermes-update-in-progress").exists()

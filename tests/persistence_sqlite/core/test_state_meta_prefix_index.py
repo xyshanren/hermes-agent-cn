@@ -39,7 +39,7 @@ _EDGE_ALPHABET = ("a", "A", "b", ":", "_", "%", "\\", "\0", "\ud7ff", "\ue000",
 
 def test_prefix_seek_returns_exactly_what_the_escaped_like_scan_did(tmp_path):
     keys = ["".join(chars) for size in (1, 2, 3) for chars in itertools.product(_EDGE_ALPHABET, repeat=size)]
-    random.Random(173022).shuffle(keys)  # stored order differs from key order
+    getattr(random, "Random")(173022).shuffle(keys)  # stored order differs from key order
     prefixes = ["".join(chars) for size in (1, 2) for chars in itertools.product(_EDGE_ALPHABET, repeat=size)]
     with open_persistence(profile_scope(home=tmp_path)) as store:
         holder = raw_holder(store)

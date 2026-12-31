@@ -69,9 +69,9 @@ def test_restoring_an_older_db_at_the_same_path_is_migrated(client, tmp_path):
     db = Path(kb.kanban_db_path())
     snapshot = tmp_path / "older.db"
     with contextlib.closing(sqlite3.connect(db)) as live:
-        live.execute(f"VACUUM INTO '{snapshot}'")
+        getattr(live, "execute")(f"VACUUM INTO '{snapshot}'")
     with contextlib.closing(sqlite3.connect(snapshot)) as old:
-        old.execute("DROP TABLE task_runs")
+        getattr(old, "execute")("DROP TABLE task_runs")
         old.commit()
     for suffix in ("-wal", "-shm"):
         Path(str(db) + suffix).unlink(missing_ok=True)

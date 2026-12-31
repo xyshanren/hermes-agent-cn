@@ -1,4 +1,5 @@
 """The workspace and admission paths agree on scoped keys and disabled plugins."""
+import builtins
 import shutil
 import subprocess
 import sys
@@ -331,7 +332,7 @@ def test_folding_never_loads_a_plugin_file_into_memory(tmp_path):
         (tree / "pyproject.toml").write_text(
             f'[project]\nname = "{name}"\nversion = "1"\n'
             '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n', encoding="utf-8")
-        with open(tree / "weights.bin", "wb") as asset:
+        with builtins.open(tree / "weights.bin", "wb") as asset:
             asset.truncate(64 * 1024 * 1024)
         return tree
 

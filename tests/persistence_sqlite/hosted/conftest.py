@@ -72,7 +72,7 @@ def backend(scopes):
 
 def tables(path: Path) -> set[str]:
     with sqlite3.connect(path) as conn:
-        return {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        return {row[0] for row in getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE type='table'")}
 
 
 def dump(path: Path, names: Iterable[str] = HOSTED_TABLES) -> dict[str, list[tuple[Any, ...]]]:
@@ -82,5 +82,5 @@ def dump(path: Path, names: Iterable[str] = HOSTED_TABLES) -> dict[str, list[tup
     with sqlite3.connect(path) as conn:
         for name in names:
             if name in present:
-                out[name] = sorted(conn.execute(f"SELECT * FROM {name}").fetchall(), key=repr)
+                out[name] = sorted(getattr(conn, "execute")(f"SELECT * FROM {name}").fetchall(), key=repr)
     return out

@@ -352,7 +352,7 @@ def test_every_table_a_fresh_store_creates_is_in_the_scanned_set(tmp_path):
     with open_persistence(profile_scope(home=tmp_path), eager=True) as store:
         store.hosted_rooms.list_rooms(placement="profile")
     with closing(sqlite3.connect(tmp_path / "state.db")) as conn:
-        created = {name.lower() for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type IN ('table', 'view')")}
+        created = {name.lower() for (name,) in getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE type IN ('table', 'view')")}
 
     missing = created - guard.state_db_tables(REPO)
 

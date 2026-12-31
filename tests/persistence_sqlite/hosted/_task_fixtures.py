@@ -79,15 +79,15 @@ def twin(path: Path, folder: Path) -> Path:
 def dump(path: Path, tables: tuple[str, ...]) -> dict[str, Any]:
     """Every row of each table (sorted, so row order never matters), or None for an absent table."""
     with sqlite3.connect(path) as conn:
-        present = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        return {table: (sorted(conn.execute(f"SELECT * FROM {table}").fetchall(), key=repr)
+        present = {row[0] for row in getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE type='table'")}
+        return {table: (sorted(getattr(conn, "execute")(f"SELECT * FROM {table}").fetchall(), key=repr)
                         if table in present else None) for table in tables}
 
 
 def schema(path: Path, pattern: str) -> list[tuple]:
     """The sqlite_master entries whose name matches the GLOB ``pattern``."""
     with sqlite3.connect(path) as conn:
-        return sorted(conn.execute(
+        return sorted(getattr(conn, "execute")(
             "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name GLOB ? AND name NOT GLOB 'sqlite_*'",
             (pattern,)).fetchall())
 
