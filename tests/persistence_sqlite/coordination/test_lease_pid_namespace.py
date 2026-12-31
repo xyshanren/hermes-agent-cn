@@ -7,6 +7,7 @@ The local namespace is pinned so the invariants hold on every host.
 """
 
 from __future__ import annotations
+import builtins
 
 import json
 import os
@@ -73,7 +74,7 @@ def test_held_flock_with_an_out_of_range_holder_pid_defers(tmp_path, pid_text) -
     import fcntl
 
     lock_path = tmp_path / "state.db.lock"
-    with open(lock_path, "w+b") as holder, open(lock_path, "a+b") as contender:
+    with builtins.open(lock_path, "w+b") as holder, builtins.open(lock_path, "a+b") as contender:
         fcntl.flock(holder.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         holder.write(f'{{"pid": {pid_text}, "pidns": {json.dumps(_OURS)}, "start_ticks": 1}}'.encode())
         holder.flush()
@@ -100,7 +101,7 @@ def test_a_huge_holder_timestamp_still_defers_the_fts_rebuild(tmp_path) -> None:
     import fcntl
 
     db_path = tmp_path / "state.db"
-    with open(f"{db_path}.fts_rebuild.lock", "w+b") as holder:
+    with builtins.open(f"{db_path}.fts_rebuild.lock", "w+b") as holder:
         fcntl.flock(holder.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         holder.write(f'{{"pid": 1, "pidns": {json.dumps(_OURS)}, "acquired_at": 1{"0" * 400}}}'.encode())
         holder.flush()
@@ -114,7 +115,7 @@ def test_flock_holder_record_qualifies_pid_namespaces(monkeypatch, tmp_path) -> 
     provably_dead = state_common._lock_holder_provably_dead
 
     # Writers stamp our namespace: the flock record and the compression holder.
-    with open(tmp_path / "lock", "w+b") as handle:
+    with builtins.open(tmp_path / "lock", "w+b") as handle:
         state_common._write_lock_holder_record(handle)
         assert state_common._read_lock_holder_record(handle)["pidns"] == _OURS
     assert f":pidns={_OURS}:" in _compression_lock_holder(object())

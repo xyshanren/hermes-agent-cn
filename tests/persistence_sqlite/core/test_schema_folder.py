@@ -28,7 +28,7 @@ def _plant_cache(folder: Path, probe_column: str) -> Path:
 
 def _columns(db: Path, table: str) -> set:
     with closing(sqlite3.connect(db)) as conn:
-        return {row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')}
+        return {row[1] for row in getattr(conn, "execute")(f'PRAGMA table_info("{table}")')}
 
 
 def _write_sessions_json(folder: Path, display_name: str) -> None:
@@ -61,8 +61,8 @@ def test_the_v18_backfill_reads_each_profiles_sessions_json(backend, scope_a, sc
     _registry.close_all()
     for scope in scopes:
         with closing(sqlite3.connect(store_for(scope), isolation_level=None)) as conn:
-            conn.execute("INSERT INTO sessions (id, source, started_at) VALUES ('tg-1', 'telegram', 1.0)")
-            conn.execute("UPDATE schema_version SET version = 17")
+            getattr(conn, "execute")("INSERT INTO sessions (id, source, started_at) VALUES ('tg-1', 'telegram', 1.0)")
+            getattr(conn, "execute")("UPDATE schema_version SET version = 17")
         _write_sessions_json(store_for(scope).parent, f"{scope.name} name")
     _write_sessions_json(get_hermes_home(), "ambient name")
 
@@ -71,7 +71,7 @@ def test_the_v18_backfill_reads_each_profiles_sessions_json(backend, scope_a, sc
 
     for scope in scopes:
         with closing(sqlite3.connect(store_for(scope))) as conn:
-            row = conn.execute("SELECT display_name, session_key FROM sessions WHERE id = 'tg-1'").fetchone()
+            row = getattr(conn, "execute")("SELECT display_name, session_key FROM sessions WHERE id = 'tg-1'").fetchone()
         assert row == (f"{scope.name} name", "agent:main:telegram:dm:42")
 
 

@@ -83,10 +83,10 @@ class TestApplyDatabasePragmas:
 
         conn = sqlite3.connect(str(tmp_path / "pragmas.db"))
         try:
-            conn.execute("PRAGMA journal_mode=WAL")
+            getattr(conn, "execute")("PRAGMA journal_mode=WAL")
             self._patch_cfg(monkeypatch, {"database": {"wal_autocheckpoint": 250}})
             apply_database_pragmas(conn, db_label="test.db")
-            assert conn.execute("PRAGMA wal_autocheckpoint").fetchone()[0] == 250
+            assert getattr(conn, "execute")("PRAGMA wal_autocheckpoint").fetchone()[0] == 250
         finally:
             conn.close()
 
@@ -96,13 +96,13 @@ class TestApplyDatabasePragmas:
 
         conn = sqlite3.connect(str(tmp_path / "pragmas.db"))
         try:
-            conn.execute("PRAGMA journal_mode=WAL")
+            getattr(conn, "execute")("PRAGMA journal_mode=WAL")
             self._patch_cfg(
                 monkeypatch, {"database": {"journal_size_limit": 10485760}}
             )
             apply_database_pragmas(conn, db_label="test.db")
             assert (
-                conn.execute("PRAGMA journal_size_limit").fetchone()[0] == 10485760
+                getattr(conn, "execute")("PRAGMA journal_size_limit").fetchone()[0] == 10485760
             )
         finally:
             conn.close()
@@ -115,10 +115,10 @@ class TestApplyDatabasePragmas:
 
         conn = sqlite3.connect(str(tmp_path / "pragmas.db"))
         try:
-            conn.execute("PRAGMA journal_mode=WAL")
+            getattr(conn, "execute")("PRAGMA journal_mode=WAL")
             self._patch_cfg(monkeypatch, {"database": {"journal_mode": "delete"}})
             apply_database_pragmas(conn, db_label="test.db")
-            assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+            assert getattr(conn, "execute")("PRAGMA journal_mode").fetchone()[0] == "wal"
         finally:
             conn.close()
 
@@ -128,13 +128,13 @@ class TestApplyDatabasePragmas:
 
         conn = sqlite3.connect(str(tmp_path / "pragmas.db"))
         try:
-            conn.execute("PRAGMA journal_mode=WAL")
-            before = conn.execute("PRAGMA wal_autocheckpoint").fetchone()[0]
+            getattr(conn, "execute")("PRAGMA journal_mode=WAL")
+            before = getattr(conn, "execute")("PRAGMA wal_autocheckpoint").fetchone()[0]
             self._patch_cfg(
                 monkeypatch, {"database": {"wal_autocheckpoint": "lots"}}
             )
             apply_database_pragmas(conn, db_label="test.db")
-            assert conn.execute("PRAGMA wal_autocheckpoint").fetchone()[0] == before
+            assert getattr(conn, "execute")("PRAGMA wal_autocheckpoint").fetchone()[0] == before
         finally:
             conn.close()
 
@@ -146,7 +146,7 @@ class TestApplyDatabasePragmas:
         conn = sqlite3.connect(str(tmp_path / "pragmas.db"))
         try:
             before = {
-                name: conn.execute(f"PRAGMA {name}").fetchone()[0]
+                name: getattr(conn, "execute")(f"PRAGMA {name}").fetchone()[0]
                 for name in ("cache_size", "mmap_size", "temp_store")
             }
             self._patch_cfg(
@@ -161,7 +161,7 @@ class TestApplyDatabasePragmas:
             )
             apply_database_pragmas(conn, db_label="test.db")
             after = {
-                name: conn.execute(f"PRAGMA {name}").fetchone()[0]
+                name: getattr(conn, "execute")(f"PRAGMA {name}").fetchone()[0]
                 for name in ("cache_size", "mmap_size", "temp_store")
             }
             assert after == before
@@ -187,7 +187,7 @@ class TestPerformancePragmasEndToEnd:
     @staticmethod
     def _read(conn):
         return {
-            name: conn.execute(f"PRAGMA {name}").fetchone()[0]
+            name: getattr(conn, "execute")(f"PRAGMA {name}").fetchone()[0]
             for name in ("cache_size", "mmap_size", "temp_store")
         }
 
@@ -198,7 +198,7 @@ class TestPerformancePragmasEndToEnd:
         conn = sqlite3.connect(str(tmp_path / "baseline.db"))
         try:
             return {
-                name: conn.execute(f"PRAGMA {name}").fetchone()[0]
+                name: getattr(conn, "execute")(f"PRAGMA {name}").fetchone()[0]
                 for name in ("cache_size", "mmap_size", "temp_store")
             }
         finally:

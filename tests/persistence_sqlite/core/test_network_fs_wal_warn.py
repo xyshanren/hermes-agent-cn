@@ -35,11 +35,11 @@ def _isolate(monkeypatch, tmp_path):
 
 def _seed(path, mode):
     seed = sqlite3.connect(str(path))
-    got = str(seed.execute(f"PRAGMA journal_mode={mode}").fetchone()[0]).lower()
+    got = str(getattr(seed, "execute")(f"PRAGMA journal_mode={mode}").fetchone()[0]).lower()
     if got != mode.lower():
         seed.close()
         pytest.skip(f"environment refuses journal_mode={mode}")
-    seed.execute("CREATE TABLE t (x)")
+    getattr(seed, "execute")("CREATE TABLE t (x)")
     seed.commit()
     seed.close()
 

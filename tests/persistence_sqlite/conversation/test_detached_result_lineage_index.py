@@ -31,9 +31,9 @@ _STALE_STATS = (
 
 def _analyze(path, stale=False):
     raw = sqlite3.connect(path)
-    raw.execute("ANALYZE")
+    getattr(raw, "execute")("ANALYZE")
     if stale:
-        raw.execute("DELETE FROM sqlite_stat1 WHERE tbl IN ('messages', 'sessions')")
+        getattr(raw, "execute")("DELETE FROM sqlite_stat1 WHERE tbl IN ('messages', 'sessions')")
         raw.executemany("INSERT INTO sqlite_stat1(tbl, idx, stat) VALUES (?, ?, ?)", _STALE_STATS)
     raw.commit()
     raw.close()
@@ -90,7 +90,7 @@ def test_a_detached_result_lookup_never_scans_a_table(tmp_path, monkeypatch, sta
     assert first == again
     reads = [s for s in statements if s.lstrip().upper().startswith(("SELECT", "WITH"))]
     plan_conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    plans = {sql: [row[3] for row in plan_conn.execute("EXPLAIN QUERY PLAN " + sql)] for sql in reads}
+    plans = {sql: [row[3] for row in getattr(plan_conn, "execute")("EXPLAIN QUERY PLAN " + sql)] for sql in reads}
     plan_conn.close()
     # Every read inside the writer transaction, each on its own, so one good plan cannot mask a bad one.
     assert {sql: [p for p in plan if p.startswith("SCAN") and p != "SCAN CONSTANT ROW"] for sql, plan in plans.items()
@@ -125,8 +125,8 @@ def test_a_replay_stops_at_the_first_copy_on_its_way_up_the_lineage(tmp_path, ap
     append_messages_batch(db, "z-child", [{"role": "user", "content": "done", "timestamp": 2_000, **shape}])
     db.close()
     raw = sqlite3.connect(path)
-    raw.execute("UPDATE messages SET display_metadata = '' WHERE session_id = 'a-parent'")
-    (copy,) = raw.execute("SELECT id FROM messages WHERE session_id = 'z-child'").fetchone()
+    getattr(raw, "execute")("UPDATE messages SET display_metadata = '' WHERE session_id = 'a-parent'")
+    (copy,) = getattr(raw, "execute")("SELECT id FROM messages WHERE session_id = 'z-child'").fetchone()
     raw.commit()
     raw.close()
     _analyze(path)

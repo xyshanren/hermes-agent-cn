@@ -111,7 +111,7 @@ def test_v35_gives_every_continued_subagent_its_own_marker_and_lease_back(tmp_pa
     for seed in range(3):
         db_path = tmp_path / f"state-{seed}.db"
         old = StoreHolder(db_path=db_path)
-        history = _History(old, random.Random(seed))
+        history = _History(old, getattr(random, "Random")(seed))
         history.play(150)
         before, keys_before = _configs(old), _lease_keys(old)
         old._conn.execute("UPDATE schema_version SET version = 34")

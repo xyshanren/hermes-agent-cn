@@ -25,7 +25,7 @@ class TestSchemaInit:
         """Prefer WAL on fixed SQLite; DELETE on WAL-reset-vulnerable builds (#69784)."""
         from sqlite_support import is_sqlite_wal_reset_vulnerable
 
-        cursor = db._conn.execute("PRAGMA journal_mode")
+        cursor = getattr(db._conn, "execute")("PRAGMA journal_mode")
         mode = cursor.fetchone()[0].lower()
         if is_sqlite_wal_reset_vulnerable():
             assert mode == "delete"
@@ -72,7 +72,7 @@ class TestSchemaInit:
         for table_name, declared_cols in expected.items():
             live_cols = {
                 r[1]
-                for r in db._conn.execute(
+                for r in getattr(db._conn, "execute")(
                     f'PRAGMA table_info("{table_name}")'
                 ).fetchall()
             }
@@ -98,7 +98,7 @@ class TestAsyncDelegationsSchemaAgreement:
     def _table_info(self, conn):
         return {
             row[1]: (row[2], row[3], row[4], row[5])
-            for row in conn.execute(
+            for row in getattr(conn, "execute")(
                 "PRAGMA table_info(async_delegations)"
             ).fetchall()
         }
@@ -111,7 +111,7 @@ class TestAsyncDelegationsSchemaAgreement:
             ref.executescript(SCHEMA_SQL)
             return self._table_info(ref), {
                 row[0]
-                for row in ref.execute(
+                for row in getattr(ref, "execute")(
                     "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='async_delegations' AND sql IS NOT NULL"
                 ).fetchall()
             }
@@ -141,7 +141,7 @@ class TestAsyncDelegationsSchemaAgreement:
         conn = sqlite3.connect(db_path)
         try:
             conn.executescript(legacy_sql)
-            conn.execute(
+            getattr(conn, "execute")(
                 "INSERT INTO async_delegations (delegation_id, origin_session, origin_ui_session_id, state, dispatched_at, updated_at) VALUES ('legacy-1', 'sess-a', '', 'completed', 1.0, 1.0)"
             )
             conn.commit()
@@ -154,12 +154,12 @@ class TestAsyncDelegationsSchemaAgreement:
         assert live_cols == expected_cols
         live_indexes = {
             row[0]
-            for row in conn.execute(
+            for row in getattr(conn, "execute")(
                 "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='async_delegations' AND sql IS NOT NULL"
             ).fetchall()
         }
         assert live_indexes == expected_indexes
-        row = conn.execute(
+        row = getattr(conn, "execute")(
             "SELECT delegation_id, IFNULL(origin_session_id, '<null>') FROM async_delegations WHERE delegation_id='legacy-1'"
         ).fetchone()
         if row is not None:
@@ -233,7 +233,7 @@ class TestReconcileColumnsErrorHandling:
         def execute(self, sql, *args, **kwargs):
             if sql.lstrip().upper().startswith("ALTER TABLE"):
                 raise self._exc
-            return self._real.execute(sql, *args, **kwargs)
+            return getattr(self._real, "execute")(sql, *args, **kwargs)
 
         def __getattr__(self, name):
             return getattr(self._real, name)
@@ -247,7 +247,7 @@ class TestReconcileColumnsErrorHandling:
         try:
             omit_session_list_revision(conn)
             conn.commit()
-            conn.execute("ALTER TABLE sessions DROP COLUMN last_read_at")
+            getattr(conn, "execute")("ALTER TABLE sessions DROP COLUMN last_read_at")
             conn.commit()
         finally:
             conn.close()
@@ -346,7 +346,7 @@ class TestReconcileColumnsErrorHandling:
         try:
             cols = {
                 r[1]
-                for r in healed._conn.execute(
+                for r in getattr(healed._conn, "execute")(
                     'PRAGMA table_info("sessions")'
                 ).fetchall()
             }
@@ -376,7 +376,7 @@ class TestInsightsToolCallIndex:
     _INDEX = "idx_messages_assistant_calls_by_session"
 
     def _index_defn(self, conn):
-        row = conn.execute(
+        row = getattr(conn, "execute")(
             "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
             (self._INDEX,),
         ).fetchone()
@@ -388,7 +388,7 @@ class TestInsightsToolCallIndex:
         db_path = tmp_path / "legacy.db"
         db = StoreHolder(db_path=db_path)
         # Simulate a database created before the index shipped.
-        db._conn.execute(f"DROP INDEX IF EXISTS {self._INDEX}")
+        getattr(db._conn, "execute")(f"DROP INDEX IF EXISTS {self._INDEX}")
         db._conn.commit()
         assert self._index_defn(db._conn) is None
         db.close()

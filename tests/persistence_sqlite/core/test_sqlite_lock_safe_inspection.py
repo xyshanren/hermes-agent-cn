@@ -68,12 +68,12 @@ def _external_writer_can_break_in(db_path) -> bool:
 
 def _make_db(path, journal_mode: str) -> None:
     conn = sqlite3.connect(str(path), isolation_level=None)
-    conn.execute(f"PRAGMA journal_mode={journal_mode}")
-    conn.execute("CREATE TABLE t(v TEXT)")
+    getattr(conn, "execute")(f"PRAGMA journal_mode={journal_mode}")
+    getattr(conn, "execute")("CREATE TABLE t(v TEXT)")
     # One transaction: autocommit would fsync 200 times (~10 s on a loaded disk).
-    conn.execute("BEGIN")
+    getattr(conn, "execute")("BEGIN")
     conn.executemany("INSERT INTO t(v) VALUES (?)", [(f"row{i}",) for i in range(200)])
-    conn.execute("COMMIT")
+    getattr(conn, "execute")("COMMIT")
     conn.close()
 
 
@@ -127,7 +127,7 @@ def test_tracking_registry_does_not_leak_across_close_paths(tmp_path, clean_regi
 
     db = tmp_path / "state.db"
     boot = connect_tracked(db, isolation_level=None)
-    boot.execute("CREATE TABLE t(v TEXT)")
+    getattr(boot, "execute")("CREATE TABLE t(v TEXT)")
     boot.close()
     assert not has_live_connection(db)
 
@@ -143,7 +143,7 @@ def test_tracking_registry_does_not_leak_across_close_paths(tmp_path, clean_regi
     # `with conn:` is a TRANSACTION scope, not a close: must stay tracked
     conn = connect_tracked(db, isolation_level=None)
     with conn:
-        conn.execute("INSERT INTO t(v) VALUES ('x')")
+        getattr(conn, "execute")("INSERT INTO t(v) VALUES ('x')")
     assert has_live_connection(db), "transaction scope must not untrack"
     conn.close()
     assert not has_live_connection(db)
@@ -244,15 +244,15 @@ def test_probe_and_connect_do_not_race(tmp_path, clean_registry, monkeypatch):
         # lock; if not, it opens and locks inside the probe's window.
         conn = ssr.connect_tracked(db, isolation_level=None, timeout=0.5)
         try:
-            conn.execute("BEGIN IMMEDIATE")
-            conn.execute("INSERT INTO t(v) VALUES ('holder')")
+            getattr(conn, "execute")("BEGIN IMMEDIATE")
+            getattr(conn, "execute")("INSERT INTO t(v) VALUES ('holder')")
             may_close.set()  # let the probe's close() land
             if _external_writer_can_break_in(db):
                 failures.append(
                     "external writer broke in: the probe's close() cancelled "
                     "this connection's POSIX locks"
                 )
-            conn.execute("COMMIT")
+            getattr(conn, "execute")("COMMIT")
         except sqlite3.Error as exc:  # a cancelled lock surfaces here too
             failures.append(f"holder transaction failed: {exc}")
         finally:

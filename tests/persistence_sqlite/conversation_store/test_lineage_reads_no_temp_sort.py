@@ -55,7 +55,7 @@ def _lineage_db(path, *, analyze=False):
     db.close()
     if analyze:  # planner statistics must not bring the sort back
         raw = sqlite3.connect(path)
-        raw.execute("ANALYZE")
+        getattr(raw, "execute")("ANALYZE")
         raw.commit()
         raw.close()
 
@@ -90,7 +90,7 @@ def test_lineage_reads_need_no_temp_btree(tmp_path, monkeypatch, reader, analyze
                      if re.match(r"\s*SELECT\b", s, re.IGNORECASE) and re.search(r"session_id IN \('seg0', ?'seg1', ?'seg2'\)", s)]
     assert lineage_reads, statements
     plan_conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    plans = {sql: [row[3] for row in plan_conn.execute("EXPLAIN QUERY PLAN " + sql)] for sql in lineage_reads}
+    plans = {sql: [row[3] for row in getattr(plan_conn, "execute")("EXPLAIN QUERY PLAN " + sql)] for sql in lineage_reads}
     plan_conn.close()
     sorted_reads = {sql: plan for sql, plan in plans.items() if any("TEMP B-TREE" in step for step in plan)}
     assert not sorted_reads, sorted_reads

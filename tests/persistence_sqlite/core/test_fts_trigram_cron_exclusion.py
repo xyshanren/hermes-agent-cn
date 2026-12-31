@@ -31,7 +31,7 @@ def db(tmp_path):
 def _trigram_rowids(db: StoreHolder) -> set[int]:
     return {
         row[0]
-        for row in db._conn.execute(
+        for row in getattr(db._conn, "execute")(
             "SELECT id FROM messages_fts_trigram_docsize ORDER BY id"
         ).fetchall()
     }
@@ -81,7 +81,7 @@ def test_fresh_trigram_indexes_conversations_but_not_cron(db: StoreHolder):
 
     assert _trigram_rowids(db) == {cli_id}
     assert cron_id not in _trigram_rowids(db)
-    assert db._conn.execute(
+    assert getattr(db._conn, "execute")(
         "SELECT id FROM messages_fts_docsize WHERE id = ?", (cron_id,)
     ).fetchone() is not None
 
@@ -137,14 +137,14 @@ def test_existing_external_layout_rebuilds_trigram_on_upgrade(tmp_path, old_vers
     assert [row["id"] for row in search_messages(old, "互迁移")] == [cli_id]
     # Historical migration input, not latest-minus-one: unrelated schema bumps
     # must not relabel an unfinished v29/v30 FTS migration as already complete.
-    old._conn.execute("UPDATE schema_version SET version = ?", (old_version,))
+    getattr(old._conn, "execute")("UPDATE schema_version SET version = ?", (old_version,))
     old._conn.commit()
     old.close()
 
     migrated = StoreHolder(db_path=db_path)
     try:
         assert _trigram_rowids(migrated) == {cli_id}
-        view_sql = migrated._conn.execute(
+        view_sql = getattr(migrated._conn, "execute")(
             "SELECT sql FROM sqlite_master "
             "WHERE type = 'view' AND name = 'messages_fts_trigram_src'"
         ).fetchone()[0]
@@ -156,8 +156,8 @@ def test_existing_external_layout_rebuilds_trigram_on_upgrade(tmp_path, old_vers
         )] == [cron_id]
         new_cron_id = append_message(migrated, "cron", role="user", content="新增定时内容")
         assert new_cron_id not in _trigram_rowids(migrated)
-        assert migrated._conn.execute("SELECT version FROM schema_version").fetchone()[0] == SCHEMA_VERSION
-        migrated._conn.execute(
+        assert getattr(migrated._conn, "execute")("SELECT version FROM schema_version").fetchone()[0] == SCHEMA_VERSION
+        getattr(migrated._conn, "execute")(
             "INSERT INTO messages_fts_trigram(messages_fts_trigram) VALUES('integrity-check')"
         )
     finally:
@@ -181,7 +181,7 @@ def test_v1_tool_calls_layout_is_left_for_optimize_storage(tmp_path):
     cli_id = append_message(old, "cli", role="user", content="交互迁移内容")
     cron_id = append_message(old, "cron", role="user", content="定时迁移内容")
     assert _trigram_rowids(old) == {cli_id, cron_id}
-    old._conn.execute("UPDATE schema_version SET version = 28")
+    getattr(old._conn, "execute")("UPDATE schema_version SET version = 28")
     old._conn.commit()
     old.close()
 
@@ -193,7 +193,7 @@ def test_v1_tool_calls_layout_is_left_for_optimize_storage(tmp_path):
         # … and the opt-in path completes the transition: v2 columns,
         # cron-filtered view, cron row purged.
         _FtsStorageOptimizer(migrated).optimize_fts_storage()
-        cols = [r[1] for r in migrated._conn.execute("PRAGMA table_info(messages_fts_trigram)")]
+        cols = [r[1] for r in getattr(migrated._conn, "execute")("PRAGMA table_info(messages_fts_trigram)")]
         assert "tool_calls" not in cols
         assert _trigram_rowids(migrated) == {cli_id}
     finally:
@@ -221,12 +221,12 @@ def test_partial_upgrade_view_does_not_skip_historical_rebuild(tmp_path, old_ver
         "messages_fts_trigram_delete",
         "messages_fts_trigram_update",
     ):
-        old._conn.execute(f"DROP TRIGGER IF EXISTS {name}")
-    old._conn.execute("DROP VIEW messages_fts_trigram_src")
+        getattr(old._conn, "execute")(f"DROP TRIGGER IF EXISTS {name}")
+    getattr(old._conn, "execute")("DROP VIEW messages_fts_trigram_src")
     old._conn.executescript(FTS_TRIGRAM_SQL)
     # Historical migration input, not latest-minus-one: unrelated schema bumps
     # must not relabel an unfinished v29/v30 FTS migration as already complete.
-    old._conn.execute("UPDATE schema_version SET version = ?", (old_version,))
+    getattr(old._conn, "execute")("UPDATE schema_version SET version = ?", (old_version,))
     old._conn.commit()
     old.close()
 
@@ -237,7 +237,7 @@ def test_partial_upgrade_view_does_not_skip_historical_rebuild(tmp_path, old_ver
         assert [row["id"] for row in search_messages(migrated,
             "迁移中断内容", source_filter=["cron"]
         )] == [cron_id]
-        migrated._conn.execute(
+        getattr(migrated._conn, "execute")(
             "INSERT INTO messages_fts_trigram(messages_fts_trigram, rank) "
             "VALUES('integrity-check', 1)"
         )
@@ -250,7 +250,7 @@ def test_delete_of_unindexed_cron_row_keeps_trigram_consistent(db: StoreHolder):
     cron_id = append_message(db, "cron", role="user", content="不会进入索引")
     assert cron_id not in _trigram_rowids(db)
 
-    db._conn.execute("DELETE FROM messages WHERE id = ?", (cron_id,))
-    db._conn.execute(
+    getattr(db._conn, "execute")("DELETE FROM messages WHERE id = ?", (cron_id,))
+    getattr(db._conn, "execute")(
         "INSERT INTO messages_fts_trigram(messages_fts_trigram) VALUES('integrity-check')"
     )

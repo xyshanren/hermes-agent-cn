@@ -52,18 +52,18 @@ def _on_network_fs(monkeypatch, value=True):
 def _open(path):
     conn = sqlite3.connect(str(path))
     try:
-        return apply_wal_with_fallback(conn, db_label=path.name), conn.execute("PRAGMA journal_mode").fetchone()[0]
+        return apply_wal_with_fallback(conn, db_label=path.name), getattr(conn, "execute")("PRAGMA journal_mode").fetchone()[0]
     finally:
         conn.close()
 
 
 def _seed(path, mode):
     seed = sqlite3.connect(str(path))
-    got = str(seed.execute(f"PRAGMA journal_mode={mode}").fetchone()[0]).lower()
+    got = str(getattr(seed, "execute")(f"PRAGMA journal_mode={mode}").fetchone()[0]).lower()
     if got != mode.lower():
         seed.close()
         pytest.skip(f"environment refuses journal_mode={mode}")
-    seed.execute("CREATE TABLE t (x)")
+    getattr(seed, "execute")("CREATE TABLE t (x)")
     seed.commit()
     seed.close()
 

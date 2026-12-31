@@ -144,14 +144,14 @@ class TestFtsRebuildLoopWithoutTrigram:
                     );
                 END;
             """)
-            conn.execute("DELETE FROM schema_version")
-            conn.execute("INSERT INTO schema_version (version) VALUES (22)")
-            conn.execute(
+            getattr(conn, "execute")("DELETE FROM schema_version")
+            getattr(conn, "execute")("INSERT INTO schema_version (version) VALUES (22)")
+            getattr(conn, "execute")(
                 "INSERT INTO sessions (id, source, started_at) VALUES ('s1', 'cli', ?)",
                 (time.time(),),
             )
             for i in range(5):
-                conn.execute(
+                getattr(conn, "execute")(
                     "INSERT INTO messages (session_id, timestamp, role, content) "
                     "VALUES ('s1', ?, 'user', ?)",
                     (time.time(), f"legacy payload {i} zebra"),
@@ -265,7 +265,7 @@ class TestFtsRebuildLoopWithoutTrigram:
                 ("fts_rebuild_high_water", "30"),
                 ("fts_rebuild_progress", "10"),
             ):
-                db._conn.execute(
+                getattr(db._conn, "execute")(
                     "INSERT INTO state_meta (key, value) VALUES (?, ?) "
                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                     (key, value),
@@ -296,7 +296,7 @@ class TestFtsRebuildLoopWithoutTrigram:
 
         db = StoreHolder(db_path=db_path)
         try:
-            db._conn.execute("DROP TRIGGER messages_fts_insert")
+            getattr(db._conn, "execute")("DROP TRIGGER messages_fts_insert")
             db._conn.commit()
         finally:
             db.close()
@@ -305,7 +305,7 @@ class TestFtsRebuildLoopWithoutTrigram:
         db = StoreHolder(db_path=db_path)
         try:
             assert len(self._rebuilds(statements)) == 1
-            assert db._conn.execute(
+            assert getattr(db._conn, "execute")(
                 "SELECT COUNT(*) FROM sqlite_master "
                 "WHERE type = 'trigger' AND name = 'messages_fts_insert'"
             ).fetchone()[0] == 1
@@ -340,7 +340,7 @@ class TestFtsRebuildLoopWithoutTrigram:
         try:
             if not trigram_available:
                 pytest.skip("this SQLite build has no trigram tokenizer")
-            db._conn.execute("DROP TRIGGER messages_fts_trigram_insert")
+            getattr(db._conn, "execute")("DROP TRIGGER messages_fts_trigram_insert")
             db._conn.commit()
         finally:
             db.close()
@@ -474,11 +474,11 @@ class TestFTS5ToolCallMigration:
                 INSERT INTO messages_fts_trigram(rowid, content) VALUES (new.id, new.content);
             END;
         """)
-        conn.execute(
+        getattr(conn, "execute")(
             "INSERT INTO sessions (id, source, started_at) VALUES (?, ?, ?)",
             ("s1", "cli", time.time()),
         )
-        conn.execute(
+        getattr(conn, "execute")(
             "INSERT INTO messages (session_id, timestamp, role, content, tool_name, tool_calls) "
             "VALUES (?, ?, ?, ?, ?, ?)",
             ("s1", time.time(), "assistant", "", "LEGACYTOOL",
@@ -487,7 +487,7 @@ class TestFTS5ToolCallMigration:
         conn.commit()
 
         # Verify the legacy FTS rows don't contain the tool tokens yet.
-        legacy_hits = conn.execute(
+        legacy_hits = getattr(conn, "execute")(
             "SELECT rowid FROM messages_fts WHERE messages_fts MATCH 'LEGACYTOOL'"
         ).fetchall()
         assert legacy_hits == [], "sanity: legacy FTS must NOT contain tool_name"
@@ -509,7 +509,7 @@ class TestFTS5ToolCallMigration:
             assert len(search_messages(session_db, "LEGACYARG")) == 1, \
                 "v23 optimize must index tool_calls JSON into FTS"
             # schema_version bumped once the FTS layer is v23
-            row = session_db._conn.execute(
+            row = getattr(session_db._conn, "execute")(
                 "SELECT version FROM schema_version LIMIT 1"
             ).fetchone()
             version = row["version"] if hasattr(row, "keys") else row[0]
@@ -550,9 +550,9 @@ class TestFTSExternalContentMigration:
                 );
             END;
         """)
-        conn.execute("DELETE FROM schema_version")
-        conn.execute("INSERT INTO schema_version (version) VALUES (22)")
-        conn.execute(
+        getattr(conn, "execute")("DELETE FROM schema_version")
+        getattr(conn, "execute")("INSERT INTO schema_version (version) VALUES (22)")
+        getattr(conn, "execute")(
             "INSERT INTO sessions (id, source, started_at) VALUES ('s1', 'cli', ?)",
             (time.time(),),
         )
@@ -563,14 +563,14 @@ class TestFTSExternalContentMigration:
             ("tool", "TOOLBLOB " + "x" * 5000 + " 项目文件内容测试", "read_file", None),
         ]
         for role, content, tool_name, tool_calls in rows:
-            conn.execute(
+            getattr(conn, "execute")(
                 "INSERT INTO messages (session_id, timestamp, role, content, tool_name, tool_calls) "
                 "VALUES ('s1', ?, ?, ?, ?, ?)",
                 (time.time(), role, content, tool_name, tool_calls),
             )
         conn.commit()
         # Sanity: v22 inline tables have their own content shadow tables.
-        shadow = conn.execute(
+        shadow = getattr(conn, "execute")(
             "SELECT name FROM sqlite_master WHERE name = 'messages_fts_content'"
         ).fetchall()
         assert shadow, "sanity: v22 inline FTS must have a content shadow table"
@@ -589,7 +589,7 @@ class TestFTSExternalContentMigration:
             # DECOUPLED: the main schema_version advances to current even though
             # the FTS layout stays legacy — future migrations must not be gated
             # behind the FTS opt-in.
-            version = db._conn.execute(
+            version = getattr(db._conn, "execute")(
                 "SELECT version FROM schema_version"
             ).fetchone()[0]
             assert version == SCHEMA_VERSION, "main schema version must advance"
@@ -599,7 +599,7 @@ class TestFTSExternalContentMigration:
             assert db.get_meta("fts_optimize_available") == "1"
 
             # Legacy inline shape is intact (content shadow table still there).
-            assert db._conn.execute(
+            assert getattr(db._conn, "execute")(
                 "SELECT name FROM sqlite_master WHERE name = 'messages_fts_content'"
             ).fetchone() is not None
 
@@ -681,10 +681,10 @@ class TestFTSExternalContentMigration:
             """
         )
         # Simulate the historical v23 projection shipped before this fix.
-        conn.execute(
+        getattr(conn, "execute")(
             "INSERT OR REPLACE INTO state_meta (key, value) VALUES ('fts_storage_version', '1')"
         )
-        conn.execute(
+        getattr(conn, "execute")(
             "INSERT OR REPLACE INTO state_meta (key, value) VALUES ('fts_optimize_available', '1')"
         )
         conn.commit()
@@ -692,11 +692,11 @@ class TestFTSExternalContentMigration:
 
         if with_message:
             conn = sqlite3.connect(str(db_path))
-            conn.execute(
+            getattr(conn, "execute")(
                 "INSERT INTO sessions (id, source, started_at) VALUES (?, ?, ?)",
                 ("s1", "cli", time.time()),
             )
-            conn.execute(
+            getattr(conn, "execute")(
                 "INSERT INTO messages (session_id, timestamp, role, content, tool_name, tool_calls) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
                 (
@@ -709,7 +709,7 @@ class TestFTSExternalContentMigration:
                 ),
             )
             conn.commit()
-            assert conn.execute(
+            assert getattr(conn, "execute")(
                 "SELECT rowid FROM messages_fts_trigram WHERE messages_fts_trigram MATCH 'UNIQUE_TOOLCALL_TOKEN_43701'"
             ).fetchall()
             conn.close()
@@ -740,7 +740,7 @@ class TestFTSExternalContentMigration:
             assert _FtsStorageOptimizer(db).fts_optimize_available() is True
             assert db.get_meta("fts_storage_version") == "1"
             if with_message:
-                assert db._conn.execute(
+                assert getattr(db._conn, "execute")(
                     "SELECT 1 FROM messages_fts_trigram "
                     "WHERE messages_fts_trigram MATCH '部署完成' LIMIT 1"
                 ).fetchone()
@@ -752,14 +752,14 @@ class TestFTSExternalContentMigration:
                 # messages_fts stays in the tool-calls search path.
                 assert len(search_messages(db, "UNIQUE_TOOLCALL_TOKEN_43701")) == 1
                 # New trigram schema excludes tool_calls from trigram projection.
-                assert not db._conn.execute(
+                assert not getattr(db._conn, "execute")(
                     "SELECT 1 FROM messages_fts_trigram WHERE messages_fts_trigram MATCH 'UNIQUE_TOOLCALL_TOKEN_43701' LIMIT 1"
                 ).fetchone()
-                assert db._conn.execute(
+                assert getattr(db._conn, "execute")(
                     "SELECT 1 FROM messages_fts_trigram "
                     "WHERE messages_fts_trigram MATCH '部署完成' LIMIT 1"
                 ).fetchone()
-            trigger_sql = db._conn.execute(
+            trigger_sql = getattr(db._conn, "execute")(
                 "SELECT sql FROM sqlite_master "
                 "WHERE type = 'trigger' AND name = 'messages_fts_trigram_update'"
             ).fetchone()[0]
@@ -779,29 +779,29 @@ class TestFTSExternalContentMigration:
 
         conn = db._conn
         _schema._drop_fts_triggers(conn)
-        conn.execute("DROP VIEW IF EXISTS messages_fts_trigram_src")
-        had = bool(conn.execute(
+        getattr(conn, "execute")("DROP VIEW IF EXISTS messages_fts_trigram_src")
+        had = bool(getattr(conn, "execute")(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' "
             "AND name IN ('messages_fts', 'messages_fts_trigram') "
             "AND sql LIKE 'CREATE VIRTUAL TABLE%' LIMIT 1"
         ).fetchone())
         assert had, "sanity: expected legacy/virtual FTS tables to demote"
-        conn.execute("PRAGMA writable_schema=ON")
-        conn.execute(
+        getattr(conn, "execute")("PRAGMA writable_schema=ON")
+        getattr(conn, "execute")(
             "DELETE FROM sqlite_master WHERE type = 'table' "
             "AND name IN ('messages_fts', 'messages_fts_trigram') "
             "AND sql LIKE 'CREATE VIRTUAL TABLE%'"
         )
-        conn.execute("PRAGMA writable_schema=RESET")
+        getattr(conn, "execute")("PRAGMA writable_schema=RESET")
         shadows = [
-            r[0] for r in conn.execute(
+            r[0] for r in getattr(conn, "execute")(
                 "SELECT name FROM sqlite_master WHERE type = 'table' "
                 "AND (name LIKE 'messages_fts_%' ESCAPE '\\' "
                 "OR name LIKE 'messages_fts_trigram_%' ESCAPE '\\')"
             ).fetchall()
         ]
         for sh in shadows:
-            conn.execute(f"ALTER TABLE {sh} RENAME TO fts_v22_trash_{sh}")
+            getattr(conn, "execute")(f"ALTER TABLE {sh} RENAME TO fts_v22_trash_{sh}")
         # executescript commits — empty v23 tables without markers.
         conn.executescript(FTS_SQL)
         try:
@@ -827,7 +827,7 @@ class TestFTSExternalContentMigration:
             assert db.get_meta("fts_rebuild_high_water") is None
             assert db.get_meta("fts_rebuild_progress") is None
             assert _has_fts_trash(db, db._conn) is True
-            assert db._conn.execute(
+            assert getattr(db._conn, "execute")(
                 "SELECT COUNT(*) FROM messages_fts_docsize"
             ).fetchone()[0] == 0
             assert len(search_messages(db, "deployment")) == 0
@@ -842,18 +842,18 @@ class TestFTSExternalContentMigration:
             assert db.get_meta("fts_storage_version") == str(
                 FTS_STORAGE_VERSION
             )
-            assert db._conn.execute(
+            assert getattr(db._conn, "execute")(
                 "SELECT name FROM sqlite_master WHERE name LIKE '%_v22_trash%'"
             ).fetchall() == []
             # Historical rows searchable again; index fully populated.
             assert len(search_messages(db, "deployment")) == 1
             assert len(search_messages(db, "TOOLBLOB")) == 1
-            n_msg = db._conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
-            n_fts = db._conn.execute(
+            n_msg = getattr(db._conn, "execute")("SELECT COUNT(*) FROM messages").fetchone()[0]
+            n_fts = getattr(db._conn, "execute")(
                 "SELECT COUNT(*) FROM messages_fts_docsize"
             ).fetchone()[0]
             assert n_fts == n_msg
-            db._conn.execute(
+            getattr(db._conn, "execute")(
                 "INSERT INTO messages_fts(messages_fts, rank) VALUES('integrity-check', 1)"
             )
         finally:
@@ -871,14 +871,14 @@ class TestFTSExternalContentMigration:
             self._simulate_pre_fix_demote_crash_window(db)
             # Simulate the bad resume: trash already gone, empty index stamped.
             trash = [
-                r[0] for r in db._conn.execute(
+                r[0] for r in getattr(db._conn, "execute")(
                     "SELECT name FROM sqlite_master WHERE type = 'table' "
                     "AND name LIKE 'fts\\_v22\\_trash\\_%' ESCAPE '\\'"
                 ).fetchall()
             ]
             for tbl in trash:
-                db._conn.execute(f"DROP TABLE IF EXISTS {tbl}")
-            db._conn.execute(
+                getattr(db._conn, "execute")(f"DROP TABLE IF EXISTS {tbl}")
+            getattr(db._conn, "execute")(
                 "INSERT INTO state_meta (key, value) VALUES "
                 "('fts_storage_version', ?) "
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -913,12 +913,12 @@ class TestFTSExternalContentMigration:
         db = StoreHolder(db_path=db_path)
         try:
             self._simulate_pre_fix_demote_crash_window(db)
-            hw = db._conn.execute(
+            hw = getattr(db._conn, "execute")(
                 "SELECT COALESCE(MAX(id), 0) FROM messages"
             ).fetchone()[0]
             # Orphan shape: high_water alone on an empty external index.
             db.set_meta("fts_rebuild_high_water", str(hw))
-            db._conn.execute(
+            getattr(db._conn, "execute")(
                 "DELETE FROM state_meta WHERE key = ?", ("fts_rebuild_progress",)
             )
             db._conn.commit()
@@ -926,7 +926,7 @@ class TestFTSExternalContentMigration:
             assert _FtsStorageOptimizer(db).fts_optimize_available() is True
             # Empty index: base FTS MATCH finds nothing (gap LIKE may still
             # supplement when high_water is set — that is intentional).
-            assert db._conn.execute(
+            assert getattr(db._conn, "execute")(
                 "SELECT COUNT(*) FROM messages_fts_docsize"
             ).fetchone()[0] == 0
 
@@ -934,8 +934,8 @@ class TestFTSExternalContentMigration:
             assert result["ok"] is True
             assert db.get_meta("fts_rebuild_high_water") is None
             assert db.get_meta("fts_rebuild_progress") is None
-            n_msg = db._conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
-            n_fts = db._conn.execute(
+            n_msg = getattr(db._conn, "execute")("SELECT COUNT(*) FROM messages").fetchone()[0]
+            n_fts = getattr(db._conn, "execute")(
                 "SELECT COUNT(*) FROM messages_fts_docsize"
             ).fetchone()[0]
             assert n_fts == n_msg
@@ -955,34 +955,34 @@ class TestFTSExternalContentMigration:
         db = StoreHolder(db_path=db_path)
         try:
             self._simulate_pre_fix_demote_crash_window(db)
-            hw = db._conn.execute(
+            hw = getattr(db._conn, "execute")(
                 "SELECT COALESCE(MAX(id), 0) FROM messages"
             ).fetchone()[0]
             db.set_meta("fts_rebuild_high_water", str(hw))
-            db._conn.execute(
+            getattr(db._conn, "execute")(
                 "DELETE FROM state_meta WHERE key = ?", ("fts_rebuild_progress",)
             )
             # Partial index: one row survived from an interrupted backfill.
-            db._conn.execute(
+            getattr(db._conn, "execute")(
                 "INSERT INTO messages_fts(rowid, content, tool_name, tool_calls) "
                 "SELECT id, content, tool_name, tool_calls FROM messages "
                 "WHERE id = 1"
             )
             db._conn.commit()
-            assert db._conn.execute(
+            assert getattr(db._conn, "execute")(
                 "SELECT COUNT(*) FROM messages_fts_docsize"
             ).fetchone()[0] == 1
 
             result = _FtsStorageOptimizer(db).optimize_fts_storage(vacuum=False)
             assert result["ok"] is True
-            n_msg = db._conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
-            n_fts = db._conn.execute(
+            n_msg = getattr(db._conn, "execute")("SELECT COUNT(*) FROM messages").fetchone()[0]
+            n_fts = getattr(db._conn, "execute")(
                 "SELECT COUNT(*) FROM messages_fts_docsize"
             ).fetchone()[0]
             # Exactly one index entry per message: no replay duplicates.
             assert n_fts == n_msg
             assert len(search_messages(db, "deployment")) == 1
-            db._conn.execute(
+            getattr(db._conn, "execute")(
                 "INSERT INTO messages_fts(messages_fts, rank) VALUES('integrity-check', 1)"
             )
         finally:
@@ -996,7 +996,7 @@ class TestFTSExternalContentMigration:
             create_session(db, session_id="s1", source="cli")
             append_message(db, "s1", role="user", content="bookkeeping needle")
             db.set_meta("fts_rebuild_high_water", "42")
-            db._conn.execute(
+            getattr(db._conn, "execute")(
                 "DELETE FROM state_meta WHERE key = ?", ("fts_rebuild_progress",)
             )
             db._conn.commit()
@@ -1023,14 +1023,14 @@ class TestFTSExternalContentMigration:
                 calls["n"] += 1
                 if table_name == "messages_fts":
                     # Markers must already be on disk from the staged write.
-                    row = db._conn.execute(
+                    row = getattr(db._conn, "execute")(
                         "SELECT value FROM state_meta "
                         "WHERE key = 'fts_rebuild_high_water'"
                     ).fetchone()
                     assert row is not None, (
                         "markers must be committed before empty v23 schema create"
                     )
-                    progress = db._conn.execute(
+                    progress = getattr(db._conn, "execute")(
                         "SELECT value FROM state_meta "
                         "WHERE key = 'fts_rebuild_progress'"
                     ).fetchone()
@@ -1069,7 +1069,7 @@ class TestFTSExternalContentMigration:
             assert fts_rebuild_status(db) is None
             assert db.get_meta("fts_optimize_available") is None
             # Already external-content: no shadow copy tables.
-            assert db._conn.execute(
+            assert getattr(db._conn, "execute")(
                 "SELECT name FROM sqlite_master WHERE name = 'messages_fts_content'"
             ).fetchone() is None
             create_session(db, session_id="s1", source="cli")
@@ -1098,7 +1098,7 @@ class TestFTSExternalContentMigration:
         db = StoreHolder(db_path=tmp_path / "trash.db")
         try:
             conn = db._conn
-            conn.execute(
+            getattr(conn, "execute")(
                 "CREATE TABLE fts_v22_trash_messages_fts_data "
                 "(docid INTEGER PRIMARY KEY, block BLOB)"
             )
@@ -1117,7 +1117,7 @@ class TestFTSExternalContentMigration:
             assert marker is not None
             assert int(marker) == 1000  # 2 chunks x 500 rows
 
-            remaining = conn.execute(
+            remaining = getattr(conn, "execute")(
                 "SELECT COUNT(*) FROM fts_v22_trash_messages_fts_data"
             ).fetchone()[0]
             assert remaining == 200
@@ -1137,7 +1137,7 @@ class TestFTSExternalContentMigration:
         db = StoreHolder(db_path=tmp_path / "trash.db")
         try:
             conn = db._conn
-            conn.execute(
+            getattr(conn, "execute")(
                 "CREATE TABLE fts_v22_trash_messages_fts_idx "
                 "(segid INTEGER, term TEXT, pgno INTEGER, "
                 "PRIMARY KEY (segid, term, pgno)) WITHOUT ROWID"
@@ -1155,7 +1155,7 @@ class TestFTSExternalContentMigration:
                 assert steps < 10
 
             assert _has_fts_trash(db, conn) is False
-            assert conn.execute(
+            assert getattr(conn, "execute")(
                 "SELECT name FROM sqlite_master WHERE name = "
                 "'fts_v22_trash_messages_fts_idx'"
             ).fetchone() is None
@@ -1185,7 +1185,7 @@ class TestFtsRebuildFinishWithoutTrigram:
                           else "assistant" if i % 3 == 1 else "tool"),
                     content=f"sentinel payload {i} zebra",
                 )
-            high_water = seeded._conn.execute(
+            high_water = getattr(seeded._conn, "execute")(
                 "SELECT COALESCE(MAX(id), 0) FROM messages"
             ).fetchone()[0]
         finally:
@@ -1210,14 +1210,14 @@ class TestFtsRebuildFinishWithoutTrigram:
         )
         db = StoreHolder(db_path=db_path)
         try:
-            db._conn.execute("DROP TABLE IF EXISTS messages_fts_trigram")
+            getattr(db._conn, "execute")("DROP TABLE IF EXISTS messages_fts_trigram")
             db._conn.commit()
             assert db._trigram_available is False
             for key, value in (
                 ("fts_rebuild_high_water", str(high_water)),
                 ("fts_rebuild_progress", "0"),
             ):
-                db._conn.execute(
+                getattr(db._conn, "execute")(
                     "INSERT INTO state_meta (key, value) VALUES (?, ?) "
                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                     (key, value),

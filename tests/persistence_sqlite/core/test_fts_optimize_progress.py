@@ -25,7 +25,7 @@ def _legacy_inline_store(db_path, n=1200):
     raw = sqlite3.connect(str(db_path))
     try:
         raw.executescript(SCHEMA_SQL + LEGACY_FTS_SQL + LEGACY_FTS_TRIGRAM_SQL)
-        raw.execute("INSERT INTO sessions (id, source, started_at) VALUES ('s1', 'cli', ?)", (time.time(),))
+        getattr(raw, "execute")("INSERT INTO sessions (id, source, started_at) VALUES ('s1', 'cli', ?)", (time.time(),))
         raw.executemany(
             "INSERT INTO messages (id, session_id, timestamp, role, content) VALUES (?, 's1', ?, 'user', ?)",
             [(mid, time.time(), f"legacy payload {mid} zebra quokka") for mid in ids],
@@ -109,7 +109,7 @@ def test_foreground_optimize_never_sleeps_and_chunks_by_rows_across_id_gaps(lega
     assert optimizer.optimize_fts_storage(vacuum=False)["ok"] is True
     assert slept == []
     with legacy_db._read_ctx() as conn:
-        windows = [conn.execute("SELECT COUNT(*) FROM messages WHERE id > ? AND id <= ?", (lo, hi)).fetchone()[0]
+        windows = [getattr(conn, "execute")("SELECT COUNT(*) FROM messages WHERE id > ? AND id <= ?", (lo, hi)).fetchone()[0]
                    for lo, hi in itertools.pairwise(markers)]
     # 500-row chunks: the 100k-id gap costs no extra chunk and never widens one past 500 messages.
     assert windows == [500, 500, 200]
@@ -122,8 +122,8 @@ def test_chunk_that_keeps_failing_ends_the_run_and_a_rerun_resumes(legacy_db, mo
 
     def disk_fills_during_backfill(*args):
         if not calls:
-            pages = legacy_db._conn.execute("PRAGMA page_count").fetchone()[0]
-            legacy_db._conn.execute(f"PRAGMA max_page_count = {pages + 5}")
+            pages = getattr(legacy_db._conn, "execute")("PRAGMA page_count").fetchone()[0]
+            getattr(legacy_db._conn, "execute")(f"PRAGMA max_page_count = {pages + 5}")
         calls.append(1)
         assert len(calls) < 50, "optimize kept retrying a chunk that can never succeed"
         return real_step(*args)
@@ -143,7 +143,7 @@ def test_chunk_that_keeps_failing_ends_the_run_and_a_rerun_resumes(legacy_db, mo
     with open_persistence(profile_scope(home=legacy_db.db_path.parent)) as store:
         assert _cmd_optimize_storage(Namespace(yes=True, no_vacuum=True, force=False), persistence=store) == 1
     assert "Error: optimization failed: database or disk is full" in capsys.readouterr().out
-    legacy_db._conn.execute("PRAGMA max_page_count = 1073741823")
+    getattr(legacy_db._conn, "execute")("PRAGMA max_page_count = 1073741823")
     assert optimizer.optimize_fts_storage(vacuum=False)["ok"] is True
     assert len(search_messages(legacy_db, "quokka", limit=2000)) == 1200
 

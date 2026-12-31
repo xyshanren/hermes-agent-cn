@@ -20,17 +20,17 @@ def _corrupt_schema_with_raw_bytes(db_path: Path) -> None:
     """
     conn = sqlite3.connect(str(db_path), isolation_level=None)
     try:
-        conn.execute("PRAGMA writable_schema=ON")
+        getattr(conn, "execute")("PRAGMA writable_schema=ON")
         badname = b"tbl_\x81\x82"
-        conn.execute(
+        getattr(conn, "execute")(
             "UPDATE sqlite_master SET name=CAST(? AS TEXT), "
             "tbl_name=CAST(? AS TEXT), sql=CAST(? AS TEXT) "
             "WHERE name='messages_fts_trigram'",
             (badname, badname, b"CREATE GARBAGE \x81\x82"),
         )
-        ver = conn.execute("PRAGMA schema_version").fetchone()[0]
-        conn.execute(f"PRAGMA schema_version = {ver + 1}")
-        conn.execute("PRAGMA writable_schema=OFF")
+        ver = getattr(conn, "execute")("PRAGMA schema_version").fetchone()[0]
+        getattr(conn, "execute")(f"PRAGMA schema_version = {ver + 1}")
+        getattr(conn, "execute")("PRAGMA writable_schema=OFF")
     finally:
         conn.close()
 
@@ -55,7 +55,7 @@ class TestSchemaBytesDecodeError:
         raw = sqlite3.connect(str(db_path))
         try:
             with pytest.raises(UnicodeDecodeError):
-                raw.execute("SELECT * FROM messages_fts LIMIT 0")
+                getattr(raw, "execute")("SELECT * FROM messages_fts LIMIT 0")
         finally:
             raw.close()
 

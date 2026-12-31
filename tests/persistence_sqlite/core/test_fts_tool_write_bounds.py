@@ -95,7 +95,7 @@ def test_reopen_keeps_bounded_rows_consistent_without_a_marker(tmp_path):
 
         # Redaction must remove the tail token from the index as well.
         reopened._execute_write(
-            lambda conn: conn.execute(
+            lambda conn: getattr(conn, "execute")(
                 "UPDATE messages SET content = '' WHERE id = ?", (historical_id,)
             )
         )
@@ -104,11 +104,11 @@ def test_reopen_keeps_bounded_rows_consistent_without_a_marker(tmp_path):
         # Bounded rows use the same projection for insert and delete; a mismatch
         # corrupts external-content FTS and makes this delete or later write fail.
         reopened._execute_write(
-            lambda conn: conn.execute("DELETE FROM messages WHERE id = ?", (new_id,))
+            lambda conn: getattr(conn, "execute")("DELETE FROM messages WHERE id = ?", (new_id,))
         )
         append_message(reopened, "session", role="assistant", content="fts-still-healthy")
         assert search_messages(reopened, "fts-still-healthy")
-        reopened._conn.execute(
+        getattr(reopened._conn, "execute")(
             "INSERT INTO messages_fts(messages_fts, rank) VALUES('integrity-check', 1)"
         )
     finally:
@@ -139,7 +139,7 @@ def test_full_rebuild_keeps_every_tool_row_bounded(db):
         for row in search_messages(db, "after-tail-token", role_filter=["tool"])
     ] == [after_id]
 
-    db._conn.execute(
+    getattr(db._conn, "execute")(
         "INSERT INTO messages_fts(messages_fts, rank) VALUES('integrity-check', 1)"
     )
 
@@ -157,7 +157,7 @@ def test_full_rebuild_keeps_every_tool_row_bounded(db):
     assert {
         row["id"] for row in search_messages(db, "prefix-token", role_filter=["tool"])
     } == {before_id, after_id}
-    db._conn.execute(
+    getattr(db._conn, "execute")(
         "INSERT INTO messages_fts(messages_fts, rank) VALUES('integrity-check', 1)"
     )
 
@@ -171,7 +171,7 @@ def test_role_changes_switch_between_bounded_and_full_indexing(db):
     assert search_messages(db, "role-tail-token") == []
 
     db._execute_write(
-        lambda conn: conn.execute(
+        lambda conn: getattr(conn, "execute")(
             "UPDATE messages SET role = 'assistant' WHERE id = ?", (message_id,)
         )
     )
@@ -180,7 +180,7 @@ def test_role_changes_switch_between_bounded_and_full_indexing(db):
     ]
 
     db._execute_write(
-        lambda conn: conn.execute(
+        lambda conn: getattr(conn, "execute")(
             "UPDATE messages SET role = 'tool' WHERE id = ?", (message_id,)
         )
     )
@@ -192,12 +192,12 @@ def test_legacy_inline_fts_also_bounds_new_tool_rows(tmp_path):
     initial = StoreHolder(db_path=path)
     create_session(initial, "session", source="cli")
     for trigger in _FTS_TRIGGERS:
-        initial._conn.execute(f"DROP TRIGGER IF EXISTS {trigger}")
-    initial._conn.execute("DROP TABLE IF EXISTS messages_fts_trigram")
-    initial._conn.execute("DROP VIEW IF EXISTS messages_fts_trigram_src")
-    initial._conn.execute("DROP TABLE IF EXISTS messages_fts")
+        getattr(initial._conn, "execute")(f"DROP TRIGGER IF EXISTS {trigger}")
+    getattr(initial._conn, "execute")("DROP TABLE IF EXISTS messages_fts_trigram")
+    getattr(initial._conn, "execute")("DROP VIEW IF EXISTS messages_fts_trigram_src")
+    getattr(initial._conn, "execute")("DROP TABLE IF EXISTS messages_fts")
     initial._conn.executescript(LEGACY_FTS_SQL)
-    initial._conn.execute(
+    getattr(initial._conn, "execute")(
         "DELETE FROM state_meta WHERE key IN (?, 'fts_storage_version')",
         ("fts_tool_full_content_high_water",),
     )

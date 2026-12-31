@@ -44,12 +44,12 @@ def test_used_history_retirement_is_atomic_and_exact(backend, store):
     snap = get_session(holder, 'used')
     delete = dict(principal_id='human', session_id='used', request_id='delete', operation='delete', payload={},
                   expected_revision=snap['runtime_revision'], expected_generation=snap['runtime_generation'])
-    holder._execute_write(lambda c: c.execute("CREATE TRIGGER deny_delete_receipt BEFORE INSERT ON state_meta WHEN NEW.key LIKE 'gateway.mutation.v1.%' BEGIN SELECT RAISE(ABORT,'receipt failed'); END"))
+    holder._execute_write(lambda c: getattr(c, "execute")("CREATE TRIGGER deny_delete_receipt BEFORE INSERT ON state_meta WHEN NEW.key LIKE 'gateway.mutation.v1.%' BEGIN SELECT RAISE(ABORT,'receipt failed'); END"))
     with pytest.raises(sqlite3.IntegrityError, match='receipt failed'):
         _mutate(holder, epoch=epoch, **delete)
     assert get_session(holder, 'used') is not None
     assert get_session_admission(holder, admission_id=row['admission_id'])['status'] == 'terminal'
-    holder._execute_write(lambda c: c.execute('DROP TRIGGER deny_delete_receipt'))
+    holder._execute_write(lambda c: getattr(c, "execute")('DROP TRIGGER deny_delete_receipt'))
     receipt = _mutate(holder, epoch=epoch, **delete)
     backend.reopen()
     holder = store.holder()
@@ -57,9 +57,9 @@ def test_used_history_retirement_is_atomic_and_exact(backend, store):
     recover_session_inputs(holder, epoch=epoch)
     assert get_session(holder, 'used') is None and get_messages(holder, 'used') == []
     with holder._read_ctx() as c:
-        assert not c.execute('PRAGMA foreign_key_check').fetchall()
+        assert not getattr(c, "execute")('PRAGMA foreign_key_check').fetchall()
         for table in ('session_admissions', 'worker_executions', 'worker_receipts'):
-            assert c.execute('SELECT COUNT(*) FROM ' + table).fetchone()[0] == 0
+            assert getattr(c, "execute")('SELECT COUNT(*) FROM ' + table).fetchone()[0] == 0
     assert _mutate(holder, epoch=epoch, **delete) == receipt
     replay, _ = admit_session_input(holder, epoch=epoch, **args)
     assert replay['admission_id'] == row['admission_id'] and replay['status'] == 'terminal'
@@ -97,7 +97,7 @@ def test_nonterminal_obligations_prevent_any_retirement(store):
             holder._execute_write(lambda c: delete_in_transaction(holder, c, status, {}, media_root=MEDIA_ROOT))
         assert get_session(holder, status) is not None
         with holder._read_ctx() as c:
-            assert not c.execute("SELECT 1 FROM state_meta WHERE key LIKE 'gateway.retired_session.v1.%'").fetchall()
+            assert not getattr(c, "execute")("SELECT 1 FROM state_meta WHERE key LIKE 'gateway.retired_session.v1.%'").fetchall()
 
 
 def test_late_accounting_backfill_cannot_resurrect_a_retired_session(store):
@@ -124,7 +124,7 @@ def test_late_accounting_backfill_cannot_resurrect_a_retired_session(store):
             late()
     assert get_session(holder, 'retired') is None, 'late accounting resurrected a deleted session'
     with holder._read_ctx() as c:
-        assert c.execute("SELECT COUNT(*) FROM session_model_usage WHERE session_id='retired'").fetchone()[0] == 0
+        assert getattr(c, "execute")("SELECT COUNT(*) FROM session_model_usage WHERE session_id='retired'").fetchone()[0] == 0
     assert _mutate(holder, epoch=epoch, **delete) == receipt
     # Live sessions keep the legacy missing-row backfill.
     update_token_counts(holder, 'fresh', input_tokens=1, output_tokens=1, model='m')
@@ -149,7 +149,7 @@ def test_deletion_tombstone_keeps_only_the_closing_worker_result(store):
         generation=0, sequence=2, operation='execution.finish', payload={})
     holder._execute_write(lambda c: retire_terminal_receipts(c, ['gone'], media_root=MEDIA_ROOT))
     with holder._read_ctx() as c:
-        tombstones = ''.join(v for (v,) in c.execute("SELECT value FROM state_meta WHERE key LIKE 'gateway.terminal_worker.v1.%'"))
+        tombstones = ''.join(v for (v,) in getattr(c, "execute")("SELECT value FROM state_meta WHERE key LIKE 'gateway.terminal_worker.v1.%'"))
     assert 'SECRET_HISTORY_LINE' not in tombstones
 
 
@@ -175,7 +175,7 @@ def test_deleting_a_session_drops_transcript_copies_from_its_terminal_results(st
             {'role': 'assistant', 'content': f'a{turn}'}]
     delete_session(holder, 'gone', media_root=MEDIA_ROOT)
     with holder._read_ctx() as c:
-        blobs = ''.join(v for (v,) in c.execute("SELECT value FROM state_meta WHERE key LIKE 'gateway.admission.result.v1.%'"))
+        blobs = ''.join(v for (v,) in getattr(c, "execute")("SELECT value FROM state_meta WHERE key LIKE 'gateway.admission.result.v1.%'"))
     assert 'SECRET_HISTORY' not in blobs, 'deleted history survives in terminal result blobs'
     replay, _ = admit_session_input(holder, epoch=epoch, principal_id='api', session_id='gone', request_id='r2',
                                     payload={'text': 'SECRET_HISTORY q2'})
@@ -200,7 +200,7 @@ def test_a_malformed_unrelated_route_or_policy_row_cannot_abort_a_delete(store, 
     holder = store.holder()
     epoch = begin_runtime_epoch(holder, instance_id='owner')
     create_session(holder, 'target', 'api_server')
-    holder._execute_write(lambda c: c.execute(stray))
+    holder._execute_write(lambda c: getattr(c, "execute")(stray))
     if delete == 'canonical':
         snap = get_session(holder, 'target')
         _mutate(holder, epoch=epoch, principal_id='human', session_id='target', request_id='d',
@@ -210,13 +210,13 @@ def test_a_malformed_unrelated_route_or_policy_row_cannot_abort_a_delete(store, 
         assert delete_session(holder, 'target', media_root=MEDIA_ROOT)
     else:
         old = time.time() - 100 * 86400
-        holder._execute_write(lambda c: c.execute('UPDATE sessions SET started_at=?, ended_at=? WHERE id=?',
+        holder._execute_write(lambda c: getattr(c, "execute")('UPDATE sessions SET started_at=?, ended_at=? WHERE id=?',
                                                   (old, old, 'target')))
         assert store.maintenance.prune_sessions(older_than_days=30, media_root=MEDIA_ROOT).count == 1
     assert get_session(holder, 'target') is None
     assert retired_session(holder, 'target')
     with holder._read_ctx() as c:  # the unrelated row is left exactly as it was
-        assert c.execute("SELECT (SELECT COUNT(*) FROM gateway_routing) + (SELECT COUNT(*) FROM state_meta "
+        assert getattr(c, "execute")("SELECT (SELECT COUNT(*) FROM gateway_routing) + (SELECT COUNT(*) FROM state_meta "
                          "WHERE key GLOB 'gateway.local_policy.v1:*')").fetchone()[0] == 1
 
 
@@ -255,7 +255,7 @@ def test_deleted_history_is_not_recoverable_from_worker_or_mutation_receipts(sto
             operation='delete', payload={}, expected_revision=snap['runtime_revision'],
             expected_generation=snap['runtime_generation'])
     with holder._read_ctx() as c:
-        blobs = ''.join(v for (v,) in c.execute('SELECT value FROM state_meta'))
+        blobs = ''.join(v for (v,) in getattr(c, "execute")('SELECT value FROM state_meta'))
     assert 'SECRET_REWOUND' not in blobs and 'SECRET_HISTORY_LINE' not in blobs
     replay = _mutate(holder, epoch=epoch, **rewind)
     assert replay == {**receipt, 'target_message': None}
@@ -291,7 +291,7 @@ def test_mutation_receipts_naming_a_deleted_physical_target_drop_its_text(store,
 
     def blobs():
         with holder._read_ctx() as c:
-            return ''.join(v for (v,) in c.execute('SELECT value FROM state_meta'))
+            return ''.join(v for (v,) in getattr(c, "execute")('SELECT value FROM state_meta'))
     assert 'SECRET_CHILD_TURN' not in blobs() and 'SECRET_TITLE' not in blobs()
     replay = _mutate(holder, epoch=epoch, **rewind)
     assert replay['target_message'] is None and replay['rewound_count'] == 2

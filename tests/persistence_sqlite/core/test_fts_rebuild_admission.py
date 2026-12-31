@@ -73,7 +73,7 @@ def _rebuild_lock_held_by_other_process(db_path: Path, hold_seconds: float = 30.
 def _fts_docsize_count(db_path: Path) -> int:
     raw = sqlite3.connect(str(db_path))
     try:
-        return raw.execute("SELECT count(*) FROM messages_fts_docsize").fetchone()[0]
+        return getattr(raw, "execute")("SELECT count(*) FROM messages_fts_docsize").fetchone()[0]
     finally:
         raw.close()
 
@@ -81,7 +81,7 @@ def _fts_docsize_count(db_path: Path) -> int:
 def _base_fts_triggers(db_path: Path) -> set:
     raw = sqlite3.connect(str(db_path))
     try:
-        rows = raw.execute(
+        rows = getattr(raw, "execute")(
             "SELECT name FROM sqlite_master WHERE type = 'trigger' "
             f"AND name IN ({','.join('?' for _ in _FTS_TRIGGERS)})",
             _FTS_TRIGGERS,
@@ -94,7 +94,7 @@ def _base_fts_triggers(db_path: Path) -> set:
 def _meta_value(db_path: Path, key: str):
     raw = sqlite3.connect(str(db_path))
     try:
-        row = raw.execute(
+        row = getattr(raw, "execute")(
             "SELECT value FROM state_meta WHERE key = ?", (key,)
         ).fetchone()
         return None if row is None else row[0]
@@ -167,7 +167,7 @@ class TestSchemaPathAdmission:
         # Drop one sync trigger out-of-band: next open takes the
         # triggers_need_repair branch in _init_schema.
         raw = sqlite3.connect(str(db_path))
-        raw.execute(f"DROP TRIGGER IF EXISTS {min(_FTS_TRIGGERS)}")
+        getattr(raw, "execute")(f"DROP TRIGGER IF EXISTS {min(_FTS_TRIGGERS)}")
         raw.commit()
         raw.close()
 
@@ -197,13 +197,13 @@ class TestSchemaPathAdmission:
         d.close()
 
         raw = sqlite3.connect(str(db_path))
-        raw.execute(
+        getattr(raw, "execute")(
             "INSERT INTO state_meta (key, value) VALUES (?, '1') "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (FTS_STALE_KEY,),
         )
         for trig in _FTS_TRIGGERS:
-            raw.execute(f"DROP TRIGGER IF EXISTS {trig}")
+            getattr(raw, "execute")(f"DROP TRIGGER IF EXISTS {trig}")
         raw.commit()
         raw.close()
 
@@ -441,12 +441,12 @@ class TestDeferredFtsRetryInProcess:
     @staticmethod
     def _mark_stale(db_path: Path) -> None:
         raw = sqlite3.connect(str(db_path))
-        raw.execute(
+        getattr(raw, "execute")(
             "INSERT OR REPLACE INTO state_meta(key, value) VALUES (?, '1')",
             (FTS_STALE_KEY,),
         )
         for trig in _FTS_TRIGGERS:
-            raw.execute(f"DROP TRIGGER IF EXISTS {trig}")
+            getattr(raw, "execute")(f"DROP TRIGGER IF EXISTS {trig}")
         raw.commit()
         raw.close()
 

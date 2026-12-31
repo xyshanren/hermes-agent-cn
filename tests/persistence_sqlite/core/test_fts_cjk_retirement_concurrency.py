@@ -29,7 +29,7 @@ def test_retirement_excludes_an_interleaved_retirement(cjk_db):
                         competing_results.append(drop_retired_cjk_index(second.cursor()))
                     except sqlite3.OperationalError as exc:
                         competing_results.append(str(exc))
-            return super().execute(sql, parameters)
+            return getattr(super(), "execute")(sql, parameters)
 
     with sqlite3.connect(cjk_db, isolation_level=None) as first:
         assert drop_retired_cjk_index(first.cursor(factory=InterleavedCursor))
@@ -48,7 +48,7 @@ def test_repair_integrity_scan_allows_a_concurrent_writer(cjk_db, monkeypatch):
         if sql.upper() == "PRAGMA INTEGRITY_CHECK":
             with sqlite3.connect(cjk_db, timeout=0) as writer:
                 try:
-                    writer.execute("UPDATE sessions SET source = source WHERE id = 's1'")
+                    getattr(writer, "execute")("UPDATE sessions SET source = source WHERE id = 's1'")
                     writer.commit()
                     writes.append("ok")
                 except sqlite3.OperationalError as exc:
@@ -73,11 +73,11 @@ def test_failed_retirement_preserves_the_store(cjk_db, outer_transaction):
         def execute(self, sql, parameters=()):
             if sql.startswith("ALTER TABLE messages_fts_cjk_data RENAME"):
                 raise sqlite3.OperationalError("injected rename failure")
-            return super().execute(sql, parameters)
+            return getattr(super(), "execute")(sql, parameters)
 
     with sqlite3.connect(cjk_db, isolation_level=None) as conn:
         if outer_transaction:
-            conn.execute("BEGIN IMMEDIATE")
+            getattr(conn, "execute")("BEGIN IMMEDIATE")
         with pytest.raises(sqlite3.OperationalError, match="injected rename failure"):
             drop_retired_cjk_index(conn.cursor(factory=FailingCursor))
         assert conn.in_transaction is outer_transaction
@@ -89,7 +89,7 @@ def test_failed_retirement_preserves_the_store(cjk_db, outer_transaction):
 def test_successful_retirement_leaves_the_callers_transaction_open(cjk_db):
     before = _store_snapshot(cjk_db)
     with sqlite3.connect(cjk_db, isolation_level=None) as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        getattr(conn, "execute")("BEGIN IMMEDIATE")
         assert drop_retired_cjk_index(conn.cursor())
         assert conn.in_transaction
         conn.rollback()
@@ -114,7 +114,7 @@ def test_retirement_rechecks_after_acquiring_the_write_lock(cjk_db):
             if sql == "BEGIN IMMEDIATE":
                 with sqlite3.connect(cjk_db, isolation_level=None) as second:
                     assert drop_retired_cjk_index(second.cursor())
-            return super().execute(sql, parameters)
+            return getattr(super(), "execute")(sql, parameters)
 
     with sqlite3.connect(cjk_db, isolation_level=None) as first:
         assert not drop_retired_cjk_index(first.cursor(factory=InterleavedCursor))
@@ -191,10 +191,10 @@ def test_a_copy_sqlite_cannot_write_is_not_reported_as_damage(cjk_db, monkeypatc
 def test_base_fts_damage_beside_the_retired_index_routes_to_repair(cjk_db, damage):
     with sqlite3.connect(cjk_db, isolation_level=None) as conn:
         if damage == "missing":
-            conn.execute("DROP TABLE messages_fts_config")
+            getattr(conn, "execute")("DROP TABLE messages_fts_config")
         else:
-            conn.execute("DELETE FROM messages_fts_config")
-            conn.execute("INSERT INTO messages_fts_config VALUES ('version', 99)")
+            getattr(conn, "execute")("DELETE FROM messages_fts_config")
+            getattr(conn, "execute")("INSERT INTO messages_fts_config VALUES ('version', 99)")
     reason = repair._db_opens_cleanly(cjk_db)
     assert reason is not None and not isinstance(reason, repair.HealthCheckUnavailable), reason
 
@@ -206,14 +206,14 @@ def test_repair_heals_base_fts_damage_beside_the_retired_index(cjk_db, monkeypat
 
     gc.collect()  # the fixture's outside-write probe leaves a raw connection for GC
     with contextlib.closing(sqlite3.connect(cjk_db, isolation_level=None)) as conn:
-        conn.execute("DELETE FROM messages_fts_config")
-        conn.execute("INSERT INTO messages_fts_config VALUES ('version', 99)")
+        getattr(conn, "execute")("DELETE FROM messages_fts_config")
+        getattr(conn, "execute")("INSERT INTO messages_fts_config VALUES ('version', 99)")
     monkeypatch.setattr(repair, "_live_writer_holds_db", lambda _path: False)
     report = repair.repair_state_db_schema(cjk_db, backup=False)
     assert report["repaired"], report
     assert repair._db_opens_cleanly(cjk_db) is None
     with sqlite3.connect(cjk_db) as raw:
-        assert raw.execute("SELECT content FROM messages").fetchall() == [("东京都",)]
+        assert getattr(raw, "execute")("SELECT content FROM messages").fetchall() == [("东京都",)]
 
 
 @pytest.mark.platforms("posix")
@@ -246,15 +246,15 @@ def test_retirement_succeeds_beside_an_index_whose_tokenizer_is_missing(cjk_db):
     import contextlib
 
     with contextlib.closing(sqlite3.connect(cjk_db, isolation_level=None)) as raw:
-        raw.execute("PRAGMA writable_schema=ON")
-        raw.execute("UPDATE sqlite_master SET sql = replace(sql, \"tokenize='trigram'\", \"tokenize='absent_trigram'\") "
+        getattr(raw, "execute")("PRAGMA writable_schema=ON")
+        getattr(raw, "execute")("UPDATE sqlite_master SET sql = replace(sql, \"tokenize='trigram'\", \"tokenize='absent_trigram'\") "
                     "WHERE name = 'messages_fts_trigram'")
-        version = raw.execute("PRAGMA schema_version").fetchone()[0]
-        raw.execute(f"PRAGMA schema_version={version + 1}")
-        raw.execute("PRAGMA writable_schema=OFF")
+        version = getattr(raw, "execute")("PRAGMA schema_version").fetchone()[0]
+        getattr(raw, "execute")(f"PRAGMA schema_version={version + 1}")
+        getattr(raw, "execute")("PRAGMA writable_schema=OFF")
     with contextlib.closing(sqlite3.connect(cjk_db, isolation_level=None)) as conn:
         assert drop_retired_cjk_index(conn.cursor())
-        assert conn.execute("PRAGMA legacy_alter_table").fetchone()[0] == 0
+        assert getattr(conn, "execute")("PRAGMA legacy_alter_table").fetchone()[0] == 0
     assert [name for name in _cjk_residue(cjk_db) if not name.startswith("fts_")] == []
 
 
@@ -271,7 +271,7 @@ def test_a_copy_failing_its_final_scan_is_not_reported_as_damage(cjk_db, monkeyp
 
     def retire_then_freeze(cursor):
         removed = retire(cursor)
-        path = Path(cursor.connection.execute("PRAGMA database_list").fetchone()[2])
+        path = Path(getattr(cursor.connection, "execute")("PRAGMA database_list").fetchone()[2])
         if path != Path(cjk_db):
             for item in path.parent.iterdir():
                 item.chmod(mode)

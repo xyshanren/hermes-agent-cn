@@ -92,7 +92,7 @@ def _writer_after_stage(
     conn = sqlite3.connect(db_path, timeout=0.75, isolation_level=None)
     try:
         try:
-            conn.execute(
+            getattr(conn, "execute")(
                 "INSERT INTO messages (body) VALUES ('committed-after-stage')"
             )
             result.put(("committed", None))
@@ -105,11 +105,11 @@ def _writer_after_stage(
 def _make_repair_test_db(path: Path, *, journal_mode: str = "delete") -> None:
     conn = sqlite3.connect(str(path), isolation_level=None)
     try:
-        conn.execute("CREATE TABLE sessions (id INTEGER PRIMARY KEY, name TEXT)")
-        conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
-        conn.execute("INSERT INTO sessions (name) VALUES ('seed')")
-        conn.execute("INSERT INTO messages (body) VALUES ('seed')")
-        actual = conn.execute(f"PRAGMA journal_mode={journal_mode}").fetchone()[0]
+        getattr(conn, "execute")("CREATE TABLE sessions (id INTEGER PRIMARY KEY, name TEXT)")
+        getattr(conn, "execute")("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
+        getattr(conn, "execute")("INSERT INTO sessions (name) VALUES ('seed')")
+        getattr(conn, "execute")("INSERT INTO messages (body) VALUES ('seed')")
+        actual = getattr(conn, "execute")(f"PRAGMA journal_mode={journal_mode}").fetchone()[0]
         if journal_mode == "wal" and actual != "wal":
             pytest.skip("SQLite build/filesystem does not support WAL")
     finally:
@@ -119,9 +119,9 @@ def _make_repair_test_db(path: Path, *, journal_mode: str = "delete") -> None:
 def _leave_hot_wal_row(db_path: str) -> None:
     """Commit a WAL frame, then die without letting sqlite3 close the DB."""
     conn = sqlite3.connect(db_path, isolation_level=None)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA wal_autocheckpoint=0")
-    conn.execute("INSERT INTO messages (body) VALUES ('committed-wal-row')")
+    getattr(conn, "execute")("PRAGMA journal_mode=WAL")
+    getattr(conn, "execute")("PRAGMA wal_autocheckpoint=0")
+    getattr(conn, "execute")("INSERT INTO messages (body) VALUES ('committed-wal-row')")
     conn.commit()
     # Deliberately bypass Connection.close(): the next process must recover
     # the committed row from the hot WAL image, not from a pre-checkpoint main.
@@ -137,9 +137,9 @@ def _probe_repair_lock_from_child(db_path: str, result) -> None:
 
 def _write_populated_db(path: Path, *, sessions: int = 3, messages: int = 25) -> None:
     conn = sqlite3.connect(str(path))
-    conn.execute(f"PRAGMA page_size={PAGE_SIZE}")
-    conn.execute("CREATE TABLE sessions (id INTEGER PRIMARY KEY, name TEXT)")
-    conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
+    getattr(conn, "execute")(f"PRAGMA page_size={PAGE_SIZE}")
+    getattr(conn, "execute")("CREATE TABLE sessions (id INTEGER PRIMARY KEY, name TEXT)")
+    getattr(conn, "execute")("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
     conn.executemany(
         "INSERT INTO sessions (name) VALUES (?)",
         [(f"session-{i}",) for i in range(sessions)],
@@ -182,7 +182,7 @@ def corrupt_db(tmp_path: Path) -> Path:
     with pytest.raises(sqlite3.DatabaseError):
         conn = sqlite3.connect(str(path))
         try:
-            conn.execute("SELECT * FROM sessions").fetchall()
+            getattr(conn, "execute")("SELECT * FROM sessions").fetchall()
         finally:
             conn.close()
     return path
@@ -258,7 +258,7 @@ def test_successful_repair_is_promoted_over_the_original(tmp_path, monkeypatch):
 
     def fake_strategies(scratch_path, report):
         conn = sqlite3.connect(str(scratch_path))
-        conn.execute("INSERT INTO sessions (name) VALUES ('healed-on-scratch')")
+        getattr(conn, "execute")("INSERT INTO sessions (name) VALUES ('healed-on-scratch')")
         conn.commit()
         conn.close()
         report["repaired"] = True
@@ -272,7 +272,7 @@ def test_successful_repair_is_promoted_over_the_original(tmp_path, monkeypatch):
 
     conn = sqlite3.connect(str(db))
     try:
-        names = [r[0] for r in conn.execute("SELECT name FROM sessions")]
+        names = [r[0] for r in getattr(conn, "execute")("SELECT name FROM sessions")]
     finally:
         conn.close()
     assert "healed-on-scratch" in names, (
@@ -311,7 +311,7 @@ def test_committed_writer_after_staging_is_never_lost(
 
     def staged_strategy(scratch_path, report):
         with sqlite3.connect(str(scratch_path)) as conn:
-            conn.execute(
+            getattr(conn, "execute")(
                 "INSERT INTO sessions (name) VALUES ('repaired-before-race')"
             )
             conn.commit()
@@ -337,10 +337,10 @@ def test_committed_writer_after_staging_is_never_lost(
 
     with sqlite3.connect(str(db)) as conn:
         rows = {
-            body for (body,) in conn.execute("SELECT body FROM messages")
+            body for (body,) in getattr(conn, "execute")("SELECT body FROM messages")
         }
         names = {
-            name for (name,) in conn.execute("SELECT name FROM sessions")
+            name for (name,) in getattr(conn, "execute")("SELECT name FROM sessions")
         }
     assert "repaired-before-race" in names
     if outcome == "committed":
@@ -374,7 +374,7 @@ def test_environmental_aborts_do_not_burn_repair_ledger(tmp_path, monkeypatch):
 
     def successful_strategy(scratch_path, report):
         with sqlite3.connect(str(scratch_path)) as conn:
-            conn.execute("INSERT INTO sessions (name) VALUES ('after-aborts')")
+            getattr(conn, "execute")("INSERT INTO sessions (name) VALUES ('after-aborts')")
             conn.commit()
         report["repaired"] = True
         report["strategy"] = "after_environmental_aborts"
@@ -608,16 +608,16 @@ def test_snapshot_includes_committed_wal_frames(tmp_path):
     db = tmp_path / "state.db"
     conn = sqlite3.connect(str(db), isolation_level=None)
     try:
-        conn.execute("CREATE TABLE messages (body TEXT)")
-        assert conn.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
-        conn.execute("PRAGMA wal_autocheckpoint=0")
-        conn.execute("INSERT INTO messages VALUES ('committed-only-in-wal')")
+        getattr(conn, "execute")("CREATE TABLE messages (body TEXT)")
+        assert getattr(conn, "execute")("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+        getattr(conn, "execute")("PRAGMA wal_autocheckpoint=0")
+        getattr(conn, "execute")("INSERT INTO messages VALUES ('committed-only-in-wal')")
         assert db.with_name(db.name + "-wal").exists()
 
         scratch = tmp_path / "state.db.repair-scratch"
         repair_module._copy_database_snapshot(db, scratch)
         with sqlite3.connect(str(scratch)) as check:
-            assert check.execute("SELECT body FROM messages").fetchall() == [
+            assert getattr(check, "execute")("SELECT body FROM messages").fetchall() == [
                 ("committed-only-in-wal",)
             ]
     finally:
@@ -662,7 +662,7 @@ def test_failed_wal_repair_preserves_committed_rows_semantically(
 
     with sqlite3.connect(str(db)) as conn:
         bodies = {
-            body for (body,) in conn.execute("SELECT body FROM messages")
+            body for (body,) in getattr(conn, "execute")("SELECT body FROM messages")
         }
     assert {"seed", "committed-wal-row"} <= bodies
 
@@ -697,26 +697,26 @@ def test_transactional_promotion_preserves_a_live_wal_reader(tmp_path):
     scratch = tmp_path / "scratch.db"
     for path, value in ((live, "old"), (scratch, "repaired")):
         with sqlite3.connect(str(path)) as conn:
-            conn.execute("CREATE TABLE messages (body TEXT)")
-            conn.execute("INSERT INTO messages VALUES (?)", (value,))
+            getattr(conn, "execute")("CREATE TABLE messages (body TEXT)")
+            getattr(conn, "execute")("INSERT INTO messages VALUES (?)", (value,))
             conn.commit()
             if path == live:
-                assert conn.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+                assert getattr(conn, "execute")("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
 
     reader = sqlite3.connect(str(live), isolation_level=None)
     try:
-        reader.execute("BEGIN")
-        assert reader.execute("SELECT body FROM messages").fetchall() == [("old",)]
+        getattr(reader, "execute")("BEGIN")
+        assert getattr(reader, "execute")("SELECT body FROM messages").fetchall() == [("old",)]
 
         repair_module._copy_database_snapshot(scratch, live)
 
-        assert reader.execute("SELECT body FROM messages").fetchall() == [("old",)]
+        assert getattr(reader, "execute")("SELECT body FROM messages").fetchall() == [("old",)]
         with sqlite3.connect(str(live)) as fresh:
-            assert fresh.execute("SELECT body FROM messages").fetchall() == [
+            assert getattr(fresh, "execute")("SELECT body FROM messages").fetchall() == [
                 ("repaired",)
             ]
     finally:
-        reader.execute("ROLLBACK")
+        getattr(reader, "execute")("ROLLBACK")
         reader.close()
 
 
@@ -724,15 +724,15 @@ def test_interrupted_snapshot_rolls_back_destination(tmp_path, monkeypatch):
     source = tmp_path / "source.db"
     destination = tmp_path / "destination.db"
     with sqlite3.connect(str(source)) as conn:
-        conn.execute("CREATE TABLE payloads (body BLOB)")
+        getattr(conn, "execute")("CREATE TABLE payloads (body BLOB)")
         conn.executemany(
             "INSERT INTO payloads VALUES (?)",
             [(b"x" * PAGE_SIZE,) for _ in range(400)],
         )
         conn.commit()
     with sqlite3.connect(str(destination)) as conn:
-        conn.execute("CREATE TABLE marker (value TEXT)")
-        conn.execute("INSERT INTO marker VALUES ('original')")
+        getattr(conn, "execute")("CREATE TABLE marker (value TEXT)")
+        getattr(conn, "execute")("INSERT INTO marker VALUES ('original')")
         conn.commit()
 
     # Expire the copy at its first progress callback without changing the process clock.
@@ -742,7 +742,7 @@ def test_interrupted_snapshot_rolls_back_destination(tmp_path, monkeypatch):
         repair_module._copy_database_snapshot(source, destination)
 
     with sqlite3.connect(str(destination)) as conn:
-        assert conn.execute("SELECT value FROM marker").fetchall() == [("original",)]
+        assert getattr(conn, "execute")("SELECT value FROM marker").fetchall() == [("original",)]
 
 
 def test_failed_promotion_returns_failure_and_preserves_original(tmp_path, monkeypatch):

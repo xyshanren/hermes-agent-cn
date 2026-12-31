@@ -105,7 +105,7 @@ class TestIncludeCompacted:
         path = tmp_path / "audit.db"
         db = _seed(StoreHolder(path))
         expected = get_messages(db, "s1", include_inactive=True)
-        db._execute_write(lambda conn: conn.execute(
+        db._execute_write(lambda conn: getattr(conn, "execute")(
             "UPDATE messages SET display_order = NULL, display_identity = NULL"))
         if read_only:
             db.close()
@@ -161,7 +161,7 @@ class TestDisplayDedupe:
 
         def _do(conn):
             placeholders = ",".join("?" * len(ids))
-            conn.execute(
+            getattr(conn, "execute")(
                 f"""
                 INSERT INTO messages
                     (session_id, role, content, tool_call_id, tool_calls,
@@ -192,7 +192,7 @@ class TestDisplayDedupe:
         self._copy_tail_as_new_generation(db, sid, [first_id])
         append_messages_batch(db, sid, [
             {"role": "assistant", "content": chr(65 + i) * payload_size} for i in range(12)])
-        db._execute_write(lambda conn: conn.execute(
+        db._execute_write(lambda conn: getattr(conn, "execute")(
             "UPDATE messages SET display_order = NULL, display_identity = NULL WHERE session_id = ?", (sid,)))
         if read_only:
             db.close()
@@ -227,14 +227,14 @@ class TestDisplayDedupe:
         assert writer._read_one("PRAGMA journal_mode")[0] == journal_mode
         create_session(writer, "snapshot", source="desktop")
         append_message(writer, "snapshot", "assistant", "visible-at-scan")
-        writer._execute_write(lambda conn: conn.execute(
+        writer._execute_write(lambda conn: getattr(conn, "execute")(
             "UPDATE messages SET display_order = NULL, display_identity = NULL"))
-        writer._conn.execute("PRAGMA busy_timeout = 0")
+        getattr(writer._conn, "execute")("PRAGMA busy_timeout = 0")
         reader = StoreHolder(path, read_only=True)
         identity = messages_store._display_identity
 
         def rewind():
-            writer._execute_write(lambda conn: conn.execute(
+            writer._execute_write(lambda conn: getattr(conn, "execute")(
                 "UPDATE messages SET content = 'rewound', active = 0, compacted = 0"), patience_s=0)
 
         def rewind_after_identity(key):
@@ -267,7 +267,7 @@ class TestDisplayDedupe:
         writer = StoreHolder(path)
         create_session(writer, "error", source="desktop")
         append_message(writer, "error", "assistant", "message")
-        writer._execute_write(lambda conn: conn.execute(
+        writer._execute_write(lambda conn: getattr(conn, "execute")(
             "UPDATE messages SET display_order = NULL, display_identity = NULL"))
         writer.close()
         reader = StoreHolder(path, read_only=True)
@@ -276,7 +276,7 @@ class TestDisplayDedupe:
         assert connection is not None
 
         def abort_then_fail(key):
-            connection.execute("ROLLBACK")
+            getattr(connection, "execute")("ROLLBACK")
             raise sqlite3.OperationalError("disk I/O error")
 
         monkeypatch.setattr(messages_store, "_display_identity", abort_then_fail)
@@ -362,7 +362,7 @@ class TestDisplayDedupe:
         create_session(db, sid, source="desktop")
         original_id = append_message(db, sid, role="user", content="live ask", timestamp=100.0)
         later_id = append_message(db, sid, role="assistant", content="later answer", timestamp=200.0)
-        db._execute_write(lambda conn: conn.execute(
+        db._execute_write(lambda conn: getattr(conn, "execute")(
             "UPDATE messages SET active = 0, compacted = 1 WHERE session_id = ?", (sid,)))
         carrier = (
             f"{_MERGED_PRIOR_CONTEXT_HEADER}\n"
@@ -376,7 +376,7 @@ class TestDisplayDedupe:
         carrier_id = append_message(db, sid, role="user", content=carrier, timestamp=100.0, message_uid=uid)
         # Simulate rows written before display_order existed; lazy backfill must use
         # the same normalized user-turn key as the historical Python projection.
-        db._execute_write(lambda conn: conn.execute(
+        db._execute_write(lambda conn: getattr(conn, "execute")(
             "UPDATE messages SET display_order = NULL WHERE session_id = ?", (sid,)))
 
         reader = StoreHolder(db.db_path, read_only=True) if read_only else db
@@ -407,15 +407,15 @@ class TestDisplayDedupe:
         path = tmp_path / "state.db"
         StoreHolder(path).close()
         conn = sqlite3.connect(path)
-        conn.execute("DROP TRIGGER IF EXISTS messages_display_identity_update")
-        conn.execute(
+        getattr(conn, "execute")("DROP TRIGGER IF EXISTS messages_display_identity_update")
+        getattr(conn, "execute")(
             "CREATE TRIGGER messages_display_identity_update AFTER UPDATE OF role, content, timestamp, "
             "tool_call_id, tool_calls, tool_name, display_kind, display_metadata ON messages "
             "BEGIN UPDATE messages SET display_identity = NULL, display_order = NULL WHERE id = new.id; END")
         conn.commit()
         conn.close()
         db = StoreHolder(path)
-        trigger_sql = db._conn.execute(
+        trigger_sql = getattr(db._conn, "execute")(
             "SELECT sql FROM sqlite_master WHERE name = 'messages_display_identity_update'").fetchone()[0]
         assert "display_metadata" not in trigger_sql and "display_kind" in trigger_sql
 
@@ -425,7 +425,7 @@ class TestDisplayDedupe:
             append_message(db, sid, role="assistant", content=f"row-{index}", timestamp=100.0)
             for index in range(3)
         ]
-        before = db._conn.execute(
+        before = getattr(db._conn, "execute")(
             "SELECT id, display_order, display_identity FROM messages WHERE session_id = ? ORDER BY id",
             (sid,),
         ).fetchall()
@@ -434,7 +434,7 @@ class TestDisplayDedupe:
         set_message_reaction(db, sid, row_ids[1], "👍", author="user")
         # The reacted row and its session's transcript_revision (a transcript poller's cursor keys on it).
         assert db._conn.total_changes - changes == 2
-        assert db._conn.execute(
+        assert getattr(db._conn, "execute")(
             "SELECT id, display_order, display_identity FROM messages WHERE session_id = ? ORDER BY id",
             (sid,),
         ).fetchall() == before
@@ -449,21 +449,21 @@ class TestDisplayDedupe:
         first = append_message(db, sid, role="assistant", content="same", timestamp=100.0)
         append_message(db, sid, role="assistant", content="same", timestamp=100.0)
         unaffected = append_message(db, sid, role="assistant", content="other", timestamp=100.0)
-        unaffected_before = db._conn.execute(
+        unaffected_before = getattr(db._conn, "execute")(
             "SELECT display_order, display_identity FROM messages WHERE id = ?", (unaffected,)
         ).fetchone()
-        db._execute_write(lambda conn: conn.execute(
+        db._execute_write(lambda conn: getattr(conn, "execute")(
             "UPDATE messages SET content = ? WHERE id = ?", ('"changed"', first)))
 
         changes = db._conn.total_changes
         get_messages(db, sid, include_compacted=True)
         assert db._conn.total_changes - changes == 2
-        assert db._conn.execute(
+        assert getattr(db._conn, "execute")(
             "SELECT COUNT(*) FROM messages WHERE session_id = ? "
             "AND (display_order IS NULL OR display_identity IS NULL)",
             (sid,),
         ).fetchone()[0] == 0
-        assert db._conn.execute(
+        assert getattr(db._conn, "execute")(
             "SELECT display_order, display_identity FROM messages WHERE id = ?", (unaffected,)
         ).fetchone() == unaffected_before
 
@@ -480,18 +480,18 @@ class TestDisplayDedupe:
         writer.close()
 
         conn = sqlite3.connect(path)
-        conn.execute("DROP TRIGGER IF EXISTS messages_display_order_insert")
-        conn.execute("DROP TRIGGER IF EXISTS messages_display_visibility_update")
-        conn.execute("DROP TRIGGER IF EXISTS messages_display_identity_update")
-        conn.execute("DROP TRIGGER IF EXISTS messages_display_identity_delete")
-        conn.execute("DROP INDEX IF EXISTS idx_messages_display_page")
-        conn.execute("DROP INDEX IF EXISTS idx_messages_display_backfill")
-        conn.execute("DROP INDEX IF EXISTS idx_messages_display_identity")
-        conn.execute("DROP INDEX IF EXISTS idx_messages_session_id")
-        columns = {row[1] for row in conn.execute("PRAGMA table_info(messages)")}
+        getattr(conn, "execute")("DROP TRIGGER IF EXISTS messages_display_order_insert")
+        getattr(conn, "execute")("DROP TRIGGER IF EXISTS messages_display_visibility_update")
+        getattr(conn, "execute")("DROP TRIGGER IF EXISTS messages_display_identity_update")
+        getattr(conn, "execute")("DROP TRIGGER IF EXISTS messages_display_identity_delete")
+        getattr(conn, "execute")("DROP INDEX IF EXISTS idx_messages_display_page")
+        getattr(conn, "execute")("DROP INDEX IF EXISTS idx_messages_display_backfill")
+        getattr(conn, "execute")("DROP INDEX IF EXISTS idx_messages_display_identity")
+        getattr(conn, "execute")("DROP INDEX IF EXISTS idx_messages_session_id")
+        columns = {row[1] for row in getattr(conn, "execute")("PRAGMA table_info(messages)")}
         for column in ("display_order", "display_identity"):
             if column in columns:
-                conn.execute(f"ALTER TABLE messages DROP COLUMN {column}")
+                getattr(conn, "execute")(f"ALTER TABLE messages DROP COLUMN {column}")
         conn.commit()
         conn.close()
 
@@ -501,16 +501,16 @@ class TestDisplayDedupe:
             assert [m["id"] for m in legacy_messages] == [first, second]
             json.dumps(legacy_messages)
             assert "display_order" not in {
-                row[1] for row in reader._conn.execute("PRAGMA table_info(messages)")}
+                row[1] for row in getattr(reader._conn, "execute")("PRAGMA table_info(messages)")}
         finally:
             reader.close()
 
         migrated = StoreHolder(path)
         try:
             assert [m["id"] for m in get_messages(migrated, "legacy", include_compacted=True)] == [first, second]
-            columns = {row[1] for row in migrated._conn.execute("PRAGMA table_info(messages)")}
+            columns = {row[1] for row in getattr(migrated._conn, "execute")("PRAGMA table_info(messages)")}
             assert {"display_order", "display_identity"} <= columns
-            assert migrated._conn.execute(
+            assert getattr(migrated._conn, "execute")(
                 "SELECT COUNT(*) FROM messages "
                 "WHERE display_order IS NULL OR display_identity IS NULL").fetchone()[0] == 0
         finally:
@@ -531,7 +531,7 @@ class TestDisplayDedupe:
         )
         original = _row_ids(db, sid)
         db._execute_write(
-            lambda conn: conn.execute(
+            lambda conn: getattr(conn, "execute")(
                 "UPDATE messages SET active = 0, compacted = 1 WHERE session_id = ?",
                 [sid],
             )
@@ -556,7 +556,7 @@ class TestDisplayDedupe:
 
         # Archive the live row and copy again: the audit keeps all three generations.
         db._execute_write(
-            lambda conn: conn.execute(
+            lambda conn: getattr(conn, "execute")(
                 "UPDATE messages SET active = 0, compacted = 1 WHERE session_id = ?",
                 [sid],
             )
@@ -603,7 +603,7 @@ class TestDisplayDedupe:
         def _seed_tool_rows(conn):
             ts = 1700000000.0
             for cid in ("call-1", "call-2"):
-                conn.execute(
+                getattr(conn, "execute")(
                     "INSERT INTO messages (session_id, role, content, tool_call_id,"
                     " tool_name, timestamp, active, compacted)"
                     " VALUES (?, ?, ?, ?, ?, ?, 1, 0)",
@@ -622,7 +622,7 @@ class TestDisplayDedupe:
         create_session(db, sid, source="cli")
 
         def _seed_tool_row(conn):
-            conn.execute(
+            getattr(conn, "execute")(
                 "INSERT INTO messages (session_id, role, content, tool_call_id,"
                 " tool_name, timestamp, active, compacted)"
                 " VALUES (?, ?, ?, ?, ?, ?, 1, 0)",

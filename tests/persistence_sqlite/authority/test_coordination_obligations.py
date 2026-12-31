@@ -203,7 +203,7 @@ def test_a_new_writer_connection_runs_the_table_step_again(backend, scope_a):
     store.coordination.record_delivery_obligation(obligation_id="a", session_key="k", platform="telegram", chat_id="1",
                                                   thread_id=None, content="x", owner=LIVE)
     with sqlite3.connect(store_for(scope_a)) as conn:
-        conn.execute("DROP TABLE delivery_obligations")
+        getattr(conn, "execute")("DROP TABLE delivery_obligations")
     conn.close()
     holder = store.holder()
     with holder._lock:

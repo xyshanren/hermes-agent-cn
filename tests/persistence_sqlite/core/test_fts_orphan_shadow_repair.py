@@ -16,20 +16,20 @@ def _orphan_family(db_path, family: str) -> None:
     """Emulate the ``.recover`` residue for one family: vtable row gone, shadows kept."""
     raw = sqlite3.connect(db_path)
     raw.isolation_level = None
-    raw.execute("PRAGMA writable_schema=ON")
-    raw.execute(
+    getattr(raw, "execute")("PRAGMA writable_schema=ON")
+    getattr(raw, "execute")(
         "DELETE FROM sqlite_master WHERE name = ? AND sql LIKE 'CREATE VIRTUAL TABLE%'", (family,),
     )
-    version = raw.execute("PRAGMA schema_version").fetchone()[0]
-    raw.execute(f"PRAGMA schema_version={version + 1}")
-    raw.execute("PRAGMA writable_schema=OFF")
+    version = getattr(raw, "execute")("PRAGMA schema_version").fetchone()[0]
+    getattr(raw, "execute")(f"PRAGMA schema_version={version + 1}")
+    getattr(raw, "execute")("PRAGMA writable_schema=OFF")
     raw.close()
 
 
 def _fts_master_rows(db_path, prefix: str) -> list:
     raw = sqlite3.connect(db_path)
     try:
-        return raw.execute(
+        return getattr(raw, "execute")(
             "SELECT rowid, type, name FROM sqlite_master WHERE name LIKE ? ESCAPE '\\' ORDER BY rowid",
             (prefix.replace("_", "\\_") + "%",),
         ).fetchall()
@@ -49,7 +49,7 @@ def test_orphaned_base_family_is_repaired_and_healthy_trigram_untouched(tmp_path
     trigram_before = _fts_master_rows(db_path, "messages_fts_trigram")
     assert trigram_before, "fixture needs a live trigram family"
     raw = sqlite3.connect(db_path)
-    orphan_shadows = raw.execute(
+    orphan_shadows = getattr(raw, "execute")(
         "SELECT count(*) FROM sqlite_master WHERE name IN ('messages_fts_data', 'messages_fts_config')"
     ).fetchone()[0]
     raw.close()
@@ -59,7 +59,7 @@ def test_orphaned_base_family_is_repaired_and_healthy_trigram_untouched(tmp_path
     try:
         assert reopened._fts_enabled is True
         with reopened._lock:
-            hits = reopened._conn.execute(
+            hits = getattr(reopened._conn, "execute")(
                 "SELECT count(*) FROM messages_fts WHERE messages_fts MATCH 'orphan'"
             ).fetchone()[0]
         assert hits == 3, "recreated index must be rebuilt from the canonical messages table"

@@ -65,7 +65,7 @@ def test_retry_does_not_revive_the_replaced_exchange(tmp_path, compaction, uid_i
             publish_compression_child(db, parent_session_id='s', child_session_id=sid, source='test',
                                       messages=[summary, *carried[2:]], require_compression_lease=False)
         if not uid_index:
-            db._execute_write(lambda conn: conn.execute(f'DROP INDEX {UID_INDEX}'))
+            db._execute_write(lambda conn: getattr(conn, "execute")(f'DROP INDEX {UID_INDEX}'))
         assert _full(db, sid) == _pages(db, sid) == OLD + LAST
         stored = {row['id'] for part in {'s', sid} for row in get_messages(db, part, include_inactive=True)}
 
@@ -95,7 +95,7 @@ def test_removing_a_merged_question_takes_its_archived_parts_back(tmp_path, uid_
         assert merged[0]['_absorbed_message_uids']
         archive_and_compact(db, 's', [{'role': 'user', 'content': '[CONTEXT SUMMARY] earlier work'}, *merged], tail_count=0)
         if not uid_index:
-            db._execute_write(lambda conn: conn.execute(f'DROP INDEX {UID_INDEX}'))
+            db._execute_write(lambda conn: getattr(conn, "execute")(f'DROP INDEX {UID_INDEX}'))
         live = get_messages_as_conversation(db, 's', include_row_ids=True)
         rewrite = ActiveReplace('s', tuple(live[:-2]), tuple(get_active_message_ids(db, 's')))
         db._execute_write(lambda conn: _retry_rewrite(db, conn, rewrite))

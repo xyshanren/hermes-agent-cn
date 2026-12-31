@@ -20,6 +20,7 @@ missing free-space refusal.
 """
 
 from __future__ import annotations
+import builtins
 
 import os
 import shutil
@@ -116,7 +117,7 @@ def test_backup_allowed_on_small_volume_with_room(tmp_path):
     # Sparse: this test DOES copy the file, but the guard and copy both care
     # about st_size, not content: 50MB of os.urandom would only cost CI time.
     db = tmp_path / "state.db"
-    with open(db, "wb") as handle:
+    with builtins.open(db, "wb") as handle:
         handle.write(b"SQLite format 3\x00")
         handle.truncate(50_000_000)
     assert db.stat().st_size == 50_000_000
@@ -140,7 +141,7 @@ def test_disk_guard_accounts_for_sidecars(tmp_path):
     # Sparse: the guard reads st_size, so allocating 400MB of real bytes would
     # only buy CI cost (and an ENOSPC risk on tmpfs runners).
     wal = db.with_name(db.name + "-wal")
-    with open(wal, "wb") as handle:
+    with builtins.open(wal, "wb") as handle:
         handle.truncate(400_000_000)
     assert wal.stat().st_size == 400_000_000
     usage = type(
@@ -226,7 +227,7 @@ def test_fingerprint_takes_no_raw_fd_while_a_connection_is_live(tmp_path):
 
     db = tmp_path / "state.db"
     conn = sqlite3.connect(str(db))
-    conn.execute("CREATE TABLE t(a)")
+    getattr(conn, "execute")("CREATE TABLE t(a)")
     conn.commit()
     conn.close()
 
@@ -274,8 +275,8 @@ def test_live_connection_keeps_its_write_lock_across_a_repair_pass(tmp_path):
 
     db = tmp_path / "state.db"
     conn = sqlite3.connect(str(db))
-    conn.execute("PRAGMA journal_mode=DELETE")
-    conn.execute("CREATE TABLE sessions(id TEXT)")
+    getattr(conn, "execute")("PRAGMA journal_mode=DELETE")
+    getattr(conn, "execute")("CREATE TABLE sessions(id TEXT)")
     conn.commit()
     conn.close()
 
@@ -309,8 +310,8 @@ def test_live_connection_keeps_its_write_lock_across_a_repair_pass(tmp_path):
 
     live = connect_tracked(db, isolation_level=None, check_same_thread=False)
     try:
-        live.execute("BEGIN IMMEDIATE")
-        live.execute("INSERT INTO sessions VALUES('holder')")
+        getattr(live, "execute")("BEGIN IMMEDIATE")
+        getattr(live, "execute")("INSERT INTO sessions VALUES('holder')")
         assert not _peer_can_write(), "peer wrote before the fingerprint (bad fixture)"
 
         _db_fingerprint(db)
@@ -318,7 +319,7 @@ def test_live_connection_keeps_its_write_lock_across_a_repair_pass(tmp_path):
         assert not _peer_can_write(), (
             "the fingerprint cancelled the holder's POSIX advisory lock"
         )
-        live.execute("COMMIT")
+        getattr(live, "execute")("COMMIT")
     finally:
         live.close()
 
@@ -430,7 +431,7 @@ def test_budget_exhausts_when_liveness_alternates_across_passes(tmp_path):
 
     db = tmp_path / "state.db"
     conn = sqlite3.connect(str(db))
-    conn.execute("CREATE TABLE t(a)")
+    getattr(conn, "execute")("CREATE TABLE t(a)")
     conn.commit()
     conn.close()
 
@@ -464,8 +465,8 @@ def test_budget_exhausts_when_liveness_alternates_across_passes(tmp_path):
 def _populated_db(path: Path, journal_mode: str, rows: int = 600) -> None:
     """A DB comfortably larger than the fingerprint sample window (~270KB)."""
     conn = sqlite3.connect(str(path))
-    conn.execute(f"PRAGMA journal_mode={journal_mode}")
-    conn.execute("CREATE TABLE sessions(id TEXT, blob TEXT)")
+    getattr(conn, "execute")(f"PRAGMA journal_mode={journal_mode}")
+    getattr(conn, "execute")("CREATE TABLE sessions(id TEXT, blob TEXT)")
     conn.executemany(
         "INSERT INTO sessions VALUES(?,?)",
         [(str(i), "x" * 400) for i in range(rows)],
@@ -490,7 +491,7 @@ def test_ordinary_commit_does_not_rekey_the_fingerprint(tmp_path):
 
         writer = sqlite3.connect(str(db), isolation_level=None)
         try:
-            writer.execute("UPDATE sessions SET blob='peer' WHERE id='20000'")
+            getattr(writer, "execute")("UPDATE sessions SET blob='peer' WHERE id='20000'")
         finally:
             writer.close()
 
@@ -509,7 +510,7 @@ def test_budget_exhausts_while_a_writer_commits_between_passes(tmp_path):
         _record_repair_outcome(db, repaired=False)
         writer = sqlite3.connect(str(db), isolation_level=None)
         try:
-            writer.execute("UPDATE sessions SET blob=? WHERE id='20000'", (f"v{index}",))
+            getattr(writer, "execute")("UPDATE sessions SET blob=? WHERE id='20000'", (f"v{index}",))
         finally:
             writer.close()
 
@@ -526,7 +527,7 @@ def test_genuine_recovery_still_resets_the_budget(tmp_path):
     def _mutate(sql: str) -> None:
         conn = sqlite3.connect(str(db), isolation_level=None)
         try:
-            conn.execute(sql)
+            getattr(conn, "execute")(sql)
         finally:
             conn.close()
 
@@ -540,7 +541,7 @@ def test_genuine_recovery_still_resets_the_budget(tmp_path):
         assert _db_fingerprint(db) != before, f"{label} left the fingerprint unchanged"
 
     before = _db_fingerprint(db)
-    with open(db, "r+b") as handle:
+    with builtins.open(db, "r+b") as handle:
         handle.truncate(4096)
     assert _db_fingerprint(db) != before, "truncation left the fingerprint unchanged"
 

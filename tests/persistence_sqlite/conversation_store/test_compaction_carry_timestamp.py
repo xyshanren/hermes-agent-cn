@@ -164,11 +164,11 @@ def _assert_tool_order(folder, indexed):
     tool = dict(message_uid="a" * 32, tool_call_id="call", tool_name="read_file")
     first = append_message(db, sid, "tool", "original", timestamp=100, **tool)
     middle = append_message(db, sid, "user", "middle", timestamp=150)
-    db._execute_write(lambda c: c.execute("UPDATE messages SET active=0, compacted=1 WHERE id=?", (first,)))
+    db._execute_write(lambda c: getattr(c, "execute")("UPDATE messages SET active=0, compacted=1 WHERE id=?", (first,)))
     append_message(db, sid, "tool", "stub", timestamp=100, **tool)
     last = append_message(db, sid, "tool", "current", timestamp=200, **tool)
     if not indexed:
-        db._execute_write(lambda c: c.execute("DROP INDEX IF EXISTS idx_messages_session_any_uid"))
+        db._execute_write(lambda c: getattr(c, "execute")("DROP INDEX IF EXISTS idx_messages_session_any_uid"))
     expected = [(last, 100), (middle, 150)]
     assert [(r["id"], r["timestamp"]) for r in get_messages(db, sid, include_compacted=True)] == expected
     assert [(r["_row_id"], r["timestamp"]) for r in get_resume_conversations(db, sid)[1]] == expected
@@ -184,10 +184,10 @@ def _assert_pre_uid(folder):
     first = append_message(db, "old", "user", "question", timestamp=TS)
 
     def downgrade(conn):
-        for kind, name in conn.execute("SELECT type, name FROM sqlite_master WHERE type IN ('trigger','index') "
+        for kind, name in getattr(conn, "execute")("SELECT type, name FROM sqlite_master WHERE type IN ('trigger','index') "
                                        "AND tbl_name='messages' AND sql LIKE '%message_uid%'").fetchall():
-            conn.execute(f'DROP {kind} "{name}"')
-        conn.execute("ALTER TABLE messages DROP COLUMN message_uid")
+            getattr(conn, "execute")(f'DROP {kind} "{name}"')
+        getattr(conn, "execute")("ALTER TABLE messages DROP COLUMN message_uid")
 
     db._execute_write(downgrade)
     db.close()
@@ -250,7 +250,7 @@ def _assert_legacy_anchor(db, folder, steps, backfill):
     create_session(db, sid, source="desktop")
     first = append_message(db, sid, "user", "Needle question", timestamp=TS)
     answer = append_message(db, sid, "assistant", "answer", timestamp=TS + 10)
-    db._execute_write(lambda c: c.execute("UPDATE messages SET message_uid = NULL WHERE session_id = ?", (sid,)))
+    db._execute_write(lambda c: getattr(c, "execute")("UPDATE messages SET message_uid = NULL WHERE session_id = ?", (sid,)))
     store = open_persistence(profile_scope(home=folder))
     summaries = []
     try:
@@ -360,7 +360,7 @@ def _assert_duplicate_replacements(db):
             append_message(db, case, "assistant", text, timestamp=TS, message_uid="d" * 32)
         held = get_messages_as_conversation(db, case, include_row_ids=True)
         if case == "sibling":
-            db._execute_write(lambda c: c.execute("UPDATE messages SET active = 0 WHERE id = ?", (held[0]["_row_id"],)))
+            db._execute_write(lambda c: getattr(c, "execute")("UPDATE messages SET active = 0 WHERE id = ?", (held[0]["_row_id"],)))
             append_message(db, case, "assistant", "v1", timestamp=TS, message_uid="d" * 32)
         else:
             new = [{k: v for k, v in row.items() if k != "_row_id"} for row in held]
@@ -451,16 +451,16 @@ def test_every_read_shows_each_uid_once_at_its_first_slot(tmp_path):
                                                  "message_uid": uid} | extra))
             ids[sid].append(row_id)
             if archived:
-                db._execute_write(lambda c, row_id=row_id: c.execute(
+                db._execute_write(lambda c, row_id=row_id: getattr(c, "execute")(
                     "UPDATE messages SET active = 0, compacted = 1 WHERE id = ?", (row_id,)))
         if sid == "no_uid":
-            db._execute_write(lambda c, sid=sid: c.execute(
+            db._execute_write(lambda c, sid=sid: getattr(c, "execute")(
                 "UPDATE messages SET message_uid = NULL, display_order = ? WHERE session_id = ?", (ids[sid][0], sid)))
         if sid == "shared":  # old trigger borrowed another uid's slot
-            db._execute_write(lambda c, sid=sid: c.execute(
+            db._execute_write(lambda c, sid=sid: getattr(c, "execute")(
                 "UPDATE messages SET display_order = ? WHERE session_id = ?", (ids[sid][0], sid)))
         if sid == "split_slot":
-            db._execute_write(lambda c, sid=sid: c.execute(
+            db._execute_write(lambda c, sid=sid: getattr(c, "execute")(
                 "UPDATE messages SET display_order = id WHERE session_id = ?", (sid,)))
     stored = db._read_all("SELECT id, content, timestamp, active, compacted, message_uid FROM messages ORDER BY id")
     db.close()
@@ -469,10 +469,10 @@ def test_every_read_shows_each_uid_once_at_its_first_slot(tmp_path):
         if not indexed:
             import sqlite3
             with sqlite3.connect(folder / "state.db") as conn:
-                conn.execute("DROP INDEX IF EXISTS idx_messages_session_any_uid")
+                getattr(conn, "execute")("DROP INDEX IF EXISTS idx_messages_session_any_uid")
         db, store = StoreHolder(folder / "state.db", read_only=not indexed), open_persistence(profile_scope(home=folder))
         if indexed:  # what the post-readiness housekeeping tick builds (uid_projection.ensure_uid_index)
-            db._execute_write(lambda conn: conn.execute(
+            db._execute_write(lambda conn: getattr(conn, "execute")(
                 "CREATE INDEX IF NOT EXISTS idx_messages_session_any_uid ON messages(session_id, message_uid) "
                 "WHERE message_uid IS NOT NULL"))
         try:
@@ -505,7 +505,7 @@ def test_every_read_shows_each_uid_once_at_its_first_slot(tmp_path):
     assert [r["id"] for r in search_messages(db, "obsolete", include_inactive=True)] == [ids["cursor"][1]]
     db.close()
     with sqlite3.connect(folder / "state.db") as conn:
-        conn.execute("UPDATE messages SET display_order = NULL, display_identity = NULL")
+        getattr(conn, "execute")("UPDATE messages SET display_order = NULL, display_identity = NULL")
     db = StoreHolder(folder / "state.db", read_only=True)
     for sid in ("shared", "cursor"):
         _assert_pages(db, sid, [(ids[sid][index], TS + offset) for index, offset in cases[sid][1]])

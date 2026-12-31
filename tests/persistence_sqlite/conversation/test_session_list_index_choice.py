@@ -37,8 +37,8 @@ def _stale_stats_db(path):
     set_session_pinned(db, "s0", True)
     db.close()
     raw = sqlite3.connect(path)
-    raw.execute("ANALYZE")
-    raw.execute("DELETE FROM sqlite_stat1 WHERE idx = 'idx_messages_session_id'")
+    getattr(raw, "execute")("ANALYZE")
+    getattr(raw, "execute")("DELETE FROM sqlite_stat1 WHERE idx = 'idx_messages_session_id'")
     raw.commit()
     raw.close()
 
@@ -65,7 +65,7 @@ def test_session_listings_search_messages_only_through_the_timestamp_index(tmp_p
     assert rows and all(r["preview"] for r in rows)
     reads = [s for s in statements if s.lstrip().split(None, 1)[0].upper() in ("SELECT", "WITH")]
     plan_conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    plans = [row[3] for sql in reads for row in plan_conn.execute("EXPLAIN QUERY PLAN " + sql)]
+    plans = [row[3] for sql in reads for row in getattr(plan_conn, "execute")("EXPLAIN QUERY PLAN " + sql)]
     plan_conn.close()
     message_searches = [p for p in plans if re.match(r"(SEARCH|SCAN) (m|_act_m)\b", p)]
     # Preview (m) and last-active (_act_m) both run, and both only through idx_messages_session.

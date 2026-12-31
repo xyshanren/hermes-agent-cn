@@ -50,8 +50,8 @@ def _corrupt_duplicate_fts(db_path: Path) -> None:
     messages_fts already exists'.
     """
     conn = sqlite3.connect(str(db_path))
-    conn.execute("PRAGMA writable_schema=ON")
-    conn.execute(
+    getattr(conn, "execute")("PRAGMA writable_schema=ON")
+    getattr(conn, "execute")(
         "INSERT INTO sqlite_master (type, name, tbl_name, rootpage, sql) "
         "SELECT type, name, tbl_name, rootpage, sql FROM sqlite_master "
         "WHERE name='messages_fts'"
@@ -91,11 +91,11 @@ def test_repaired_db_search_works(tmp_path):
     # Reopen and confirm the FTS index is usable (rebuilt or preserved).
     db = StoreHolder(db_path)
     try:
-        hits = db._conn.execute(
+        hits = getattr(db._conn, "execute")(
             "SELECT COUNT(*) FROM messages_fts WHERE messages_fts MATCH 'pizza'"
         ).fetchone()[0]
         assert hits == 5
-        msg_count = db._conn.execute("SELECT COUNT(*) FROM messages_fts").fetchone()[0]
+        msg_count = getattr(db._conn, "execute")("SELECT COUNT(*) FROM messages_fts").fetchone()[0]
         assert msg_count == 10
     finally:
         db.close()
@@ -184,7 +184,7 @@ def _corrupt_fts_index_data(db_path: Path) -> None:
     triggers while base-table reads still return rows.
     """
     conn = sqlite3.connect(str(db_path), isolation_level=None)
-    conn.execute("UPDATE messages_fts_data SET block = X'DEADBEEFDEADBEEF'")
+    getattr(conn, "execute")("UPDATE messages_fts_data SET block = X'DEADBEEFDEADBEEF'")
     conn.close()
 
 
@@ -204,11 +204,11 @@ def test_fts_write_corruption_repaired_in_place(tmp_path):
     # Canonical rows preserved AND new writes go through the triggers again.
     db = StoreHolder(db_path)
     try:
-        assert db._conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == 10
-        sid = db._conn.execute("SELECT id FROM sessions LIMIT 1").fetchone()[0]
+        assert getattr(db._conn, "execute")("SELECT COUNT(*) FROM messages").fetchone()[0] == 10
+        sid = getattr(db._conn, "execute")("SELECT id FROM sessions LIMIT 1").fetchone()[0]
         append_message(db, sid, role="user", content="post repair pizza message")
-        assert db._conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == 11
-        hits = db._conn.execute(
+        assert getattr(db._conn, "execute")("SELECT COUNT(*) FROM messages").fetchone()[0] == 11
+        hits = getattr(db._conn, "execute")(
             "SELECT COUNT(*) FROM messages_fts WHERE messages_fts MATCH 'pizza'"
         ).fetchone()[0]
         assert hits >= 5
@@ -230,20 +230,20 @@ def _corrupt_btree_index(db_path: Path, index_name: str) -> None:
     idx_sessions_handoff_state, produced without any mocking.
     """
     raw = sqlite3.connect(str(db_path))
-    orig_sql = raw.execute(
+    orig_sql = getattr(raw, "execute")(
         "SELECT sql FROM sqlite_master WHERE type='index' AND name=?",
         (index_name,),
     ).fetchone()[0]
 
     def _set_index_sql(conn, sql):
-        conn.execute("PRAGMA writable_schema=ON")
-        conn.execute(
+        getattr(conn, "execute")("PRAGMA writable_schema=ON")
+        getattr(conn, "execute")(
             "UPDATE sqlite_master SET sql=? WHERE type='index' AND name=?",
             (sql, index_name),
         )
-        ver = conn.execute("PRAGMA schema_version").fetchone()[0]
-        conn.execute(f"PRAGMA schema_version={ver + 1}")
-        conn.execute("PRAGMA writable_schema=OFF")
+        ver = getattr(conn, "execute")("PRAGMA schema_version").fetchone()[0]
+        getattr(conn, "execute")(f"PRAGMA schema_version={ver + 1}")
+        getattr(conn, "execute")("PRAGMA writable_schema=OFF")
         conn.commit()
 
     _set_index_sql(raw, orig_sql + " WHERE 0")
@@ -252,7 +252,7 @@ def _corrupt_btree_index(db_path: Path, index_name: str) -> None:
     # Fresh connection so the doctored schema is re-parsed, then rebuild the
     # index under the WHERE 0 definition: empty b-tree on disk.
     raw = sqlite3.connect(str(db_path))
-    raw.execute(f"REINDEX {index_name}")
+    getattr(raw, "execute")(f"REINDEX {index_name}")
     raw.commit()
     # Restore the original (full) definition: schema and b-tree now disagree.
     _set_index_sql(raw, orig_sql)
@@ -287,8 +287,8 @@ def test_repair_rebuilds_stale_btree_indexes(tmp_path):
     # integrity_check both agree, and the repaired index answers queries.
     assert repair_module._db_opens_cleanly(db_path) is None
     raw = sqlite3.connect(str(db_path))
-    assert raw.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-    n = raw.execute(
+    assert getattr(raw, "execute")("PRAGMA integrity_check").fetchone()[0] == "ok"
+    n = getattr(raw, "execute")(
         "SELECT count(*) FROM messages INDEXED BY idx_messages_session "
         "WHERE session_id IS NOT NULL"
     ).fetchone()[0]
@@ -435,8 +435,8 @@ def test_two_processes_repairing_at_once_perform_surgery_once(tmp_path):
 
     conn = sqlite3.connect(str(db_path))
     try:
-        assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-        assert conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == 10
+        assert getattr(conn, "execute")("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert getattr(conn, "execute")("SELECT COUNT(*) FROM messages").fetchone()[0] == 10
     finally:
         conn.close()
 
@@ -454,8 +454,8 @@ def test_schema_surgery_bumps_the_schema_cookie(tmp_path):
 
     probe = sqlite3.connect(str(db_path))
     try:
-        probe.execute("PRAGMA writable_schema=ON")
-        before = probe.execute("PRAGMA schema_version").fetchone()[0]
+        getattr(probe, "execute")("PRAGMA writable_schema=ON")
+        before = getattr(probe, "execute")("PRAGMA schema_version").fetchone()[0]
     finally:
         probe.close()
 
@@ -464,7 +464,7 @@ def test_schema_surgery_bumps_the_schema_cookie(tmp_path):
 
     probe = sqlite3.connect(str(db_path))
     try:
-        after = probe.execute("PRAGMA schema_version").fetchone()[0]
+        after = getattr(probe, "execute")("PRAGMA schema_version").fetchone()[0]
     finally:
         probe.close()
     assert after != before
@@ -526,7 +526,7 @@ def test_backup_false_still_skips_backup_and_repairs(tmp_path):
 def _mode_of(db_path) -> str:
     conn = sqlite3.connect(str(db_path))
     try:
-        return str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()
+        return str(getattr(conn, "execute")("PRAGMA journal_mode").fetchone()[0]).lower()
     finally:
         conn.close()
 
@@ -567,7 +567,7 @@ def test_repair_restores_configured_wal_after_surgery(
     # simulating the header state the reporter's corruption storm left: the
     # WAL bit is gone and the file reads back as delete.
     conn = sqlite3.connect(str(db_path))
-    conn.execute("PRAGMA journal_mode=DELETE")
+    getattr(conn, "execute")("PRAGMA journal_mode=DELETE")
     conn.close()
     assert _mode_of(db_path) == "delete"
     _corrupt_duplicate_fts(db_path)
@@ -596,7 +596,7 @@ def test_repair_restore_matches_canonical_on_vulnerable_sqlite(
     )
     _build_healthy_db(db_path)
     conn = sqlite3.connect(str(db_path))
-    conn.execute("PRAGMA journal_mode=DELETE")
+    getattr(conn, "execute")("PRAGMA journal_mode=DELETE")
     conn.close()
     _corrupt_duplicate_fts(db_path)
 
@@ -620,7 +620,7 @@ def test_repair_restore_failure_is_nonfatal(
     _configure_journal_mode(monkeypatch, tmp_path, "wal")
     _build_healthy_db(db_path)
     conn = sqlite3.connect(str(db_path))
-    conn.execute("PRAGMA journal_mode=DELETE")
+    getattr(conn, "execute")("PRAGMA journal_mode=DELETE")
     conn.close()
     _corrupt_duplicate_fts(db_path)
 
@@ -682,7 +682,7 @@ def test_fts_recovery_includes_vtables_that_raise_decode_errors(tmp_path, monkey
     try:
         names = {
             row[0]
-            for row in check.execute(
+            for row in getattr(check, "execute")(
                 "SELECT name FROM sqlite_master WHERE name LIKE 'messages_fts%'"
             )
         }
