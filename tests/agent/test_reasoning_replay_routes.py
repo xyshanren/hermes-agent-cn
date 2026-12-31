@@ -48,6 +48,8 @@ def _wire(provider, base_url, model="m", rejected=()):
     ("novita", "https://api.novita.ai/openai/v1", "m", {"reasoning_content", "reasoning_details"}),
     ("ollama-cloud", "https://ollama.com/v1", "m", {"reasoning_content", "reasoning"}),
     ("custom", "http://127.0.0.1:8080/v1", "m", {"reasoning_content", "reasoning"}),
+    # AIMC: an OpenAI-compatible gateway on loopback whose strict upstream 400s on the pair.
+    ("aimc", "http://127.0.0.1:8080/v1", "m", {"reasoning_content"}),
     # everyone else: the de-facto standard alias
     ("zai", "https://api.z.ai/api/paas/v4", "glm-5.3", {"reasoning_content"}),
     ("openai-api", "https://api.openai.com/v1", "gpt-5", {"reasoning_content"}),
@@ -64,6 +66,31 @@ def test_each_route_gets_exactly_the_carriers_it_reads(provider, base_url, model
     # A reasoning-less turn is never padded outside the must-echo tier.
     assert "reasoning_content" not in bare
     assert _TURN["reasoning_details"] is _DETAILS and "reasoning" in _TURN  # history untouched
+
+
+def test_configured_name_routes_a_named_custom_gateway_on_the_profile_path(monkeypatch):
+    """``providers: aimc`` resolves to the generic ``custom`` profile; on that path the configured
+    name, not the profile's generic ``name``, must reach ``convert_messages`` -- otherwise a loopback
+    gateway takes the local-engine carriers and its strict upstream 400s on the pair."""
+    from unittest.mock import MagicMock, patch
+
+    import providers
+
+    real_lookup = providers.get_provider_profile
+    monkeypatch.setattr(providers, "get_provider_profile",
+                        lambda name: real_lookup(name) or (real_lookup("custom") if name == "aimc" else None))
+    from run_agent import AIAgent
+
+    with patch("agent.process_bootstrap.OpenAI") as mock_openai:
+        mock_openai.return_value = MagicMock()
+        agent = AIAgent(api_key="k", base_url="http://127.0.0.1:8080/v1", provider="aimc", api_mode="chat_completions",
+                        model="sensenova-6.9-flash", quiet_mode=True, skip_context_files=True, skip_memory=True,
+                        enabled_toolsets=[])
+    history = [{"role": "user", "content": "q"},
+               {"role": "assistant", "content": "a", "reasoning": "thought", "reasoning_content": "thought"}]
+    wire = agent._build_api_kwargs(history)["messages"]
+    assistant = next(m for m in wire if m["role"] == "assistant")
+    assert assistant["reasoning_content"] == "thought" and "reasoning" not in assistant
 
 
 def test_must_echo_pads_and_aliased_gemini_keeps_its_signature():

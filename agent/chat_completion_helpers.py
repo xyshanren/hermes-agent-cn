@@ -1726,8 +1726,8 @@ def _build_chat_completions_kwargs(agent, api_messages, tools_for_api, reasoning
         lmstudio_reasoning_options=agent._lmstudio_reasoning_options_cached() if _is_lmstudio else None,
         qwen_session_metadata=_qwen_meta)
     if _profile:
-        # Profiles handle per-provider quirks via hooks fed the context above.
-        return transport.build_kwargs(provider_profile=_profile, **_common)
+        # Profile hooks handle the quirks from the context above; provider_name rides along for convert_messages.
+        return transport.build_kwargs(provider_profile=_profile, provider_name=agent.provider, **_common)
 
     # Legacy flag path: only for a provider absent from the providers/ registry.
     return transport.build_kwargs(

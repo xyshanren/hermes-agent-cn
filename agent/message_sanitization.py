@@ -718,6 +718,10 @@ _REASONING_CARRIER_ROUTES: tuple = (
     # Vendors that document reasoning_details replay next to reasoning_content.
     (frozenset({RC, RD}), frozenset({"novita", "tencent-tokenhub", "minimax", "minimax-cn"}),
      ("novita.ai", "tokenhub.tencentmaas.com", "tokenhub-intl.tencentcloudmaas.com", "minimax.io", "minimaxi.com")),
+    # AIMC is an OpenAI-compatible gateway, not a local engine: its loopback base_url would otherwise
+    # take the local-engine carriers below, and the strict upstream behind it (sensenova) 400s on
+    # `reasoning` next to `reasoning_content`.
+    (frozenset({RC}), frozenset({"aimc"}), ()),
     # "custom" is deliberately absent: it names a user-supplied endpoint, not a local one. A custom
     # endpoint on a host no row above names falls through to the is_local_endpoint() fallback, so a
     # localhost/LAN engine keeps both carriers while a remote gateway gets reasoning_content only --

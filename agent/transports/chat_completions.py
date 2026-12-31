@@ -537,7 +537,10 @@ class ChatCompletionsTransport(ProviderTransport):
         Returns the input list unchanged when nothing needs sanitizing.
         """
         profile = kwargs.get("provider_profile")
-        provider = getattr(profile, "name", None) or kwargs.get("provider")
+        # The configured name routes: a named custom gateway (``providers: aimc``) resolves to the
+        # generic profile whose name is "custom", and only the configured name tells a gateway with
+        # a strict upstream apart from a local engine on a loopback base_url.
+        provider = kwargs.get("provider") or getattr(profile, "name", None)
         strip_extra_content = not _model_consumes_thought_signature(kwargs.get("model"), kwargs.get("base_url"), provider)
         native_type = getattr(profile, "native_reasoning_details_type", None) or None
         carriers = _wire_reasoning_carriers(provider, kwargs.get("base_url"))
