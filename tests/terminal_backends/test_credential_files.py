@@ -734,7 +734,6 @@ class TestSkillDeclaredAgentState:
         import json
         import tarfile
 
-        from agent.skill_utils import parse_frontmatter
         from terminal_backends.file_sync import FileSyncManager, iter_sync_files
         from tools.skills_tool import skill_view
 
@@ -742,8 +741,8 @@ class TestSkillDeclaredAgentState:
         for rel in (*self._AGENT_STATE, "google_token.json", "google_client_secret.json"):
             (home / rel).parent.mkdir(parents=True, exist_ok=True)
             (home / rel).write_text(f"host {rel}")
-        google_md = Path(__file__).resolve().parents[2] / "optional-skills/productivity/google-workspace/SKILL.md"
-        google_files = parse_frontmatter(google_md.read_text(encoding="utf-8"))[0]["required_credential_files"]
+        # The service-token names ``_MOUNTABLE_SERVICE_TOKENS`` lets a skill mount at the home root.
+        google_files = ["google_token.json", "google_client_secret.json"]
         declared = [*self._AGENT_STATE, *google_files]
         skill = home / "skills" / "demo" / "SKILL.md"
         skill.parent.mkdir(parents=True)

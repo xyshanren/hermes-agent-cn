@@ -93,12 +93,6 @@ def dotenv_env() -> dict:
 def detect_capabilities(env: dict | None = None) -> dict:
     """Report which opt-in upgrades are available without extra setup."""
     env = os.environ if env is None else env
-    home = paths.hermes_home()
-    google = (
-        (home / "google_token.json").exists()
-        or (home / "skills" / "productivity" / "google-workspace").exists()
-        or (home / "skills" / "google-workspace").exists()
-    )
     mail = emailer.available(env)
     return {
         "browserbase": bool(env.get("BROWSERBASE_API_KEY")),
@@ -106,7 +100,6 @@ def detect_capabilities(env: dict | None = None) -> dict:
         "email_imap_smtp": bool(env.get("EMAIL_ADDRESS") and env.get("EMAIL_PASSWORD")),
         "smtp_send": mail["smtp"],      # CLI can SEND opt-out emails itself
         "imap_read": mail["imap"],      # CLI can POLL verification links itself
-        "google_workspace": google,
         "age": which("age") is not None,
     }
 

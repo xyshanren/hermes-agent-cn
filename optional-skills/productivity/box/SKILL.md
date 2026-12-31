@@ -10,7 +10,7 @@ prerequisites:
 metadata:
   hermes:
     tags: [Box, Productivity, Cloud Storage, Collaboration, Metadata, Content Extraction, CLI, SDK]
-    related_skills: [google-workspace]
+    related_skills: []
     homepage: https://developer.box.com/
 ---
 

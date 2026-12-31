@@ -37,17 +37,6 @@ from gateway.platforms._shared import extra_or_secret as _extra_or_secret
 from gateway.platforms._shared import platform_gate_env as _auth_env
 
 
-def _space_has_thread_of_another_profile(routes, space: str, profile: str) -> bool:
-    """Whether a route pins a thread of Google Chat *space* to a profile other than *profile*. A
-    thread-less Google Chat send outside cron replies under the space's last inbound thread
-    (``GoogleChatAdapter._resolve_thread_id``), so the gate cannot tell which conversation it
-    reaches once any thread there belongs to another profile."""
-    return any(
-        r.platform == "google_chat" and r.thread_id and r.profile != profile
-        and (r.chat_id == space or str(r.thread_id).startswith(f"{space}/threads/"))
-        for r in routes)
-
-
 def _env_truthy(name: str) -> bool:
     return _auth_env(name).lower() in _TRUTHY
 
@@ -171,9 +160,6 @@ class GatewayAuthorizationMixin:
             return True
         dispatch_routes = [r for r in getattr(self.config, "profile_routes", None) or []
                            if r.enabled and r.bot_profile is None]
-        if (platform.value == "google_chat" and not thread_id
-                and _space_has_thread_of_another_profile(dispatch_routes, str(chat_id or ""), profile_name)):
-            return False
         if self._is_routed_turn_origin(platform, profile_name, chat_id, thread_id):
             return True
         from cron.scheduler_preflight import SharedRouteAdapters

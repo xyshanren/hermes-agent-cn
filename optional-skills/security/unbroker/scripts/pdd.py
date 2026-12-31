@@ -150,8 +150,6 @@ def cmd_doctor(args) -> None:
          "`send-email` delivers opt-outs itself (Mode B)", "set EMAIL_ADDRESS / EMAIL_PASSWORD (+ EMAIL_SMTP_HOST)"),
         ("Verify-link poll (CLI IMAP)", caps["imap_read"],
          "`poll-verification` reads confirmation links itself", "set EMAIL_ADDRESS / EMAIL_PASSWORD (+ EMAIL_IMAP_HOST)"),
-        ("Google Sheets tracker", caps["google_workspace"],
-         "shared status dashboard", "set up the google-workspace skill"),
     ]
     for name, ok, enables, how in rows:
         L.append(f"  [{'ON ' if ok else 'off'}] {name:<28} {enables}")

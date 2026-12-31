@@ -48,7 +48,6 @@ env vars unlock more automation (all documented in `SKILL.md` under Prerequisite
   or **`EMAIL_ADDRESS` + `EMAIL_PASSWORD`** for SMTP send + IMAP verification. Without either, it
   falls back to writing drafts for you to send.
 - the `age` binary: at-rest encryption of dossiers and ledgers.
-- the `google-workspace` skill: a shared Google Sheets status tracker.
 
 ## Usage
 

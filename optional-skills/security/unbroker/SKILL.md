@@ -11,7 +11,7 @@ metadata:
   hermes:
     tags: [privacy, data-broker, opt-out, ccpa, gdpr, security, doxxing]
     category: security
-    related_skills: [google-workspace, himalaya, scrapling, osint-investigation]
+    related_skills: [himalaya, scrapling, osint-investigation]
     homepage: https://github.com/NousResearch/hermes-agent
 ---
 
@@ -95,7 +95,6 @@ verifying re-scan.
       `EMAIL_IMAP_HOST` for non-mainstream providers; gmail/outlook/yahoo/icloud/fastmail inferred).
       The CLI sends via `send-email` and reads verify links via `poll-verification`. The `agentmail`
       skill (per-broker aliases) also counts.
-  - Google Sheets tracker: the `google-workspace` skill.
   - The `scrapling` skill for stealth/Cloudflare-protected pages.
 
 ## How to Run
@@ -269,8 +268,7 @@ recording `found` and before any deletion.
     opens it), finish the flow, then record `awaiting_processing`. `confirmed_removed` ONLY after a
     verifying re-scan shows the listing gone - never off the submission flow's own confirmation page.
 7. **Wrap up (once per run).** When `next` returns no actions: present `$PDD tasks <subject>` (the
-   consolidated human digest) if non-empty, then `$PDD status <subject>`; if the Sheets tracker is
-   on, append `$PDD report <subject> --sheets` rows via the `google-workspace` skill.
+   consolidated human digest) if non-empty, then `$PDD status <subject>`.
 8. **Schedule the next wake-up.** `next` returns `next_wake_at` (earliest due re-check). Create ONE
    `cronjob` that re-runs this skill's loop for the subject (a prompt like: *"run the
    unbroker loop for <subject_id>: `$PDD next` and execute all actions"*). Processing

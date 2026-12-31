@@ -33,7 +33,7 @@ Confirm timezone, review period, planning horizon, authoritative task/project st
 
 ### 2. Review calendar evidence
 
-Use the hosted Google Calendar/Outlook connector or the optional `google-workspace` skill. Inspect the completed week for meetings and commitments, then the next 1-2 weeks for deadlines, travel, preparation, and capacity. Capture follow-ups implied by past events and conflicts ahead. Done when both retrospective and horizon are covered.
+Use the hosted Google Calendar/Outlook connector. Inspect the completed week for meetings and commitments, then the next 1-2 weeks for deadlines, travel, preparation, and capacity. Capture follow-ups implied by past events and conflicts ahead. Done when both retrospective and horizon are covered.
 
 ### 3. Clear capture inboxes
 

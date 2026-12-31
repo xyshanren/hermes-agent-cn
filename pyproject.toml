@@ -347,15 +347,6 @@ wake-sherpa = [
   "pypinyin==0.55.0",
 ]
 wake-porcupine = ["pvporcupine==4.0.3"]
-# Google Chat service account push (gateway/platforms/google_chat) — pubsub
-# subscriber for the Chat API's Cloud Pub/Sub delivery.
-# grpcio (pubsub's native transitive) has no win_arm64 wheel, so win32-arm64
-# would build its sdist and fail — gate the whole extra off there like
-# faster-whisper. The adapter's pubsub import is lazy, so this just makes the
-# google-chat platform unavailable on win32-arm64.
-google-chat = [
-  "google-cloud-pubsub==2.44.1; platform_machine != 'ARM64' or sys_platform != 'win32'",
-]
 # Document extraction (read_file anydoc converter self-heal) — core already
 # bundles firecrawl-anydoc==0.2.5; the extra exists so a lean/broken install
 # can re-sync exactly the pin from core.
@@ -463,7 +454,6 @@ termux-all = [
   # Backends like telegram/slack/feishu lazy-install at
   # first use, so they're no longer eager-installed here.
   "hermes-agent[termux]",
-  "hermes-agent[google]",
   "hermes-agent[web]",
   "hermes-agent[pty]",
 ]
@@ -474,21 +464,6 @@ dingtalk = [
   "dingtalk-stream==0.24.3",
   "alibabacloud-dingtalk==2.2.65",
   "qrcode==7.4.2",
-]
-google = [
-  # Required by the google-workspace skill (Gmail, Calendar, Drive, Contacts,
-  # Sheets, Docs). Declared here so PM environments and independent
-  # packagers can include them without mutating an application's runtime.
-  "google-api-python-client==2.204.1",
-  "google-auth==2.63.6",
-  "google-auth-oauthlib==1.5.0",
-  "google-auth-httplib2==0.4.4",
-  # The Google SDKs permit older vulnerable transitives, so unlocked installs
-  # must carry the same fixed floors as uv.lock and the runtime installers:
-  # httplib2 0.32.0 (GHSA-j5g9-f88f-gfj3 decompression bomb DoS),
-  # pyasn1 0.6.5, google-auth 2.55.1.
-  "httplib2==0.32.1",
-  "pyasn1==0.6.5",
 ]
 youtube = [
   # Required by skills/media/youtube-content and
@@ -536,7 +511,6 @@ all = [
   "hermes-agent[mcp]",
   "hermes-agent[uvloop]",
   "hermes-agent[acp]",
-  "hermes-agent[google]",
   "hermes-agent[web]",
   "hermes-agent[youtube]",
   # CN: MemPalace 记忆库——config.yaml 的 mcp_servers.mempalace 引用
@@ -618,8 +592,6 @@ update-startup-files = [
 matrix = "sys_platform == 'linux'"
 # mautrix[encryption] → python-olm: linux-only wheels, no win/darwin build.
 matrix-e2ee = "sys_platform == 'linux'"
-# grpcio (via google-cloud-pubsub) has no win_arm64 wheel.
-google-chat = "platform_machine != 'ARM64' or sys_platform != 'win32'"
 # Match the engine dependency markers so PM refuses an unsupported install.
 wake-openwakeword = "(platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or sys_platform != 'darwin')"
 # faster-whisper's closure is prebuilt-only: ctranslate2 has no win_arm64 wheel and onnxruntime

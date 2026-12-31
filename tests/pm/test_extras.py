@@ -24,11 +24,11 @@ def test_a_gate_lookup_under_another_tree_never_ungates_this_checkout(monkeypatc
     import pm.paths
 
     monkeypatch.setattr(extras, "_PLATFORM_GATES", None)  # no injected override
-    win_arm = {"sys_platform": "win32", "platform_machine": "ARM64"}
+    not_linux = {"sys_platform": "win32", "platform_machine": "AMD64"}
     with monkeypatch.context() as patched:
         patched.setattr(pm.paths, "repo_root", lambda: tmp_path)
-        assert extras.extra_supported("google-chat", environment=win_arm, importable=lambda _: False) is True
-    assert extras.extra_supported("google-chat", environment=win_arm, importable=lambda _: False) is False
+        assert extras.extra_supported("matrix", environment=not_linux, importable=lambda _: False) is True
+    assert extras.extra_supported("matrix", environment=not_linux, importable=lambda _: False) is False
 
 
 def test_a_failed_gate_read_is_retried_not_cached(monkeypatch):
@@ -46,7 +46,7 @@ def test_a_failed_gate_read_is_retried_not_cached(monkeypatch):
 
         patched.setattr(Path, "open", failing_open)
         assert extras._platform_gates() == {}
-    assert extras._platform_gates().get("google-chat")
+    assert extras._platform_gates().get("matrix")
 
 
 def test_ensure_import_raises_on_gated_off_extra(monkeypatch, synced):
@@ -188,12 +188,12 @@ def test_available_missing_module():
     assert extras.available("no-such-extra-anywhere") is False
 
 
-def test_google_readiness_requires_its_oauth_imports(monkeypatch):
-    present = {"googleapiclient", "google.auth", "google_auth_httplib2"}
+def test_a_multi_import_anchor_needs_every_import(monkeypatch):
+    present = {"docx", "openpyxl", "pptx", "reportlab"}
     monkeypatch.setattr(extras, "_importable", lambda name: name in present)
-    assert not extras.available("google")
-    present.add("google_auth_oauthlib.flow")
-    assert extras.available("google")
+    assert not extras.available("documents")
+    present.add("pypdf")
+    assert extras.available("documents")
 
 
 def test_available_unknown_extra_uses_underscore_guess(monkeypatch):

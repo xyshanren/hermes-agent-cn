@@ -22,10 +22,9 @@ from hermes_cli.home_data_layout import (
 from hermes_platform.host.facts import os_family
 
 
-# The google-workspace skill's OAuth stores at the HERMES_HOME root: the live refresh token,
-# the OAuth client secret and the in-flight PKCE exchange state. Only the skill's own scripts touch
-# them (direct file I/O, never through these guards); terminal_backends.credential_files still mounts the two
-# the skill declares in required_credential_files.
+# OAuth stores the (CN-removed) google-workspace skill kept at the HERMES_HOME root: refresh token,
+# client secret, in-flight PKCE state. Still protected so a leftover token from an older install never
+# becomes readable through these guards.
 GOOGLE_WORKSPACE_CREDENTIAL_FILES = ("google_token.json", "google_client_secret.json", "google_oauth_pending.json")
 
 
