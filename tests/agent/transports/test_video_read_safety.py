@@ -1,5 +1,6 @@
 """Client ``video_read`` safety: who may read which file, how big a read may get, tool-free requests."""
 
+import json
 from types import SimpleNamespace
 
 from agent.chat_completion_helpers import _codex_summary_attempt
@@ -34,7 +35,8 @@ def test_only_a_real_group_in_the_callers_own_conversation_is_readable(tmp_path,
     # A real group in THIS conversation reads; another conversation holding no such group cannot.
     own = [{"role": "user", "content": [_label(clip), _IMG, _IMG]}]
     assert video_read.replace_video_groups(own[0]["content"])[1] == 1
-    assert str(clip) in serve(_agent(), args, InlineToolContext(effective_task_id="t", messages=own))
+    served = serve(_agent(), args, InlineToolContext(effective_task_id="t", messages=own))
+    assert json.loads(served)["path"] == str(clip)
     other = InlineToolContext(effective_task_id="other", messages=[{"role": "user", "content": "hi"}])
     assert serve(_agent(), args, other) == "Unknown video_id."
     # A route that never declares the tool serves nothing, even for the caller's own clip.
