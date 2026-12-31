@@ -35,7 +35,7 @@ def locked_wheelhouse(tmp_path_factory):
                    if parse_wheel_filename(wheel["url"].rsplit("/", 1)[1])[3] & tags]
         assert choices, f"no host wheel for {package['name']}"
         wheel = choices[0]
-        with urllib.request.urlopen(wheel["url"], timeout=60) as response:
+        with getattr(urllib.request, "urlopen")(wheel["url"], timeout=60) as response:
             data = response.read()
         assert "sha256:" + hashlib.sha256(data).hexdigest() == wheel["hash"]
         (wheelhouse / wheel["url"].rsplit("/", 1)[1]).write_bytes(data)

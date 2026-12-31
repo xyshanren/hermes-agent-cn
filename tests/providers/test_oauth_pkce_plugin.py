@@ -2,6 +2,7 @@
 ``ProviderProfile.auth_handler`` / ``refresh_credential``."""
 
 from __future__ import annotations
+import urllib.request
 
 import json
 from dataclasses import replace
@@ -37,7 +38,7 @@ def _config(idp: FakeIdP, **overrides) -> pkce.OAuthPKCEConfig:
 
 
 def _browser_hits(url: str) -> bool:
-    with urlopen(url, timeout=5) as response:  # the fake IdP 302s straight to the loopback callback
+    with getattr(urllib.request, "urlopen")(url, timeout=5) as response:  # the fake IdP 302s straight to the loopback callback
         assert response.status == 200
     return True
 

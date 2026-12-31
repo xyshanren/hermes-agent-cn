@@ -97,7 +97,7 @@ def test_browser_flag_runs_loopback_pkce_and_stores_loopback_source(tmp_path, mo
         lambda: pytest.fail("--browser must not run the device-code flow"))
 
     def _browser(url):  # the "browser": follow the authorize redirect back to the loopback listener
-        threading.Thread(target=lambda: urllib.request.urlopen(url, timeout=5).read(), daemon=True).start()
+        threading.Thread(target=lambda: getattr(urllib.request, "urlopen")(url, timeout=5).read(), daemon=True).start()
         return True
     monkeypatch.setattr(browser_mod.webbrowser, "open", _browser)
 

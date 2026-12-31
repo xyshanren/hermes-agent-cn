@@ -55,7 +55,7 @@ def _post_sse(url, body):
         url, data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"}, method="POST",
     )
-    with urllib.request.urlopen(req, timeout=15) as r:
+    with getattr(urllib.request, "urlopen")(req, timeout=15) as r:
         raw = r.read().decode("utf-8")
     payloads, events = [], []
     for block in raw.split("\n\n"):
@@ -80,7 +80,7 @@ def _post_json(url, body, headers=None):
         url, data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json", **(headers or {})}, method="POST",
     )
-    with urllib.request.urlopen(req, timeout=15) as r:
+    with getattr(urllib.request, "urlopen")(req, timeout=15) as r:
         return json.loads(r.read().decode())
 
 

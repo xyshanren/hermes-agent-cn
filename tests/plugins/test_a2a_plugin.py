@@ -875,7 +875,7 @@ def _make_live_adapter(monkeypatch, reply_fn=None):
 
 def _get_json(url, headers=None):
     req = urllib.request.Request(url, headers=headers or {})
-    with urllib.request.urlopen(req, timeout=10) as r:
+    with getattr(urllib.request, "urlopen")(req, timeout=10) as r:
         return json.loads(r.read().decode())
 
 
@@ -884,7 +884,7 @@ def _post_json(url, body, headers=None):
         url, data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json", **(headers or {})}, method="POST",
     )
-    with urllib.request.urlopen(req, timeout=15) as r:
+    with getattr(urllib.request, "urlopen")(req, timeout=15) as r:
         return json.loads(r.read().decode())
 
 

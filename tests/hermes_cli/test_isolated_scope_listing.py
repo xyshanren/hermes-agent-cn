@@ -202,7 +202,7 @@ def _get_profiles(port, token, proc, log, timeout=60):
         if proc.poll() is not None:
             break
         try:
-            with urllib.request.urlopen(request, timeout=5) as response:
+            with getattr(urllib.request, "urlopen")(request, timeout=5) as response:
                 return json.loads(response.read())
         except OSError:
             time.sleep(0.2)

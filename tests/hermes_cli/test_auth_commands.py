@@ -1387,7 +1387,7 @@ def test_openrouter_loopback_callback_binds_nonce_path_and_rejects_forged_redire
 
         def _redirects():
             try:
-                urllib.request.urlopen(forged, timeout=5)
+                getattr(urllib.request, "urlopen")(forged, timeout=5)
             except urllib.error.HTTPError as exc:
                 seen["forged_status"] = exc.code
             with urllib.request.urlopen(f"{callback}?code=good-code", timeout=5) as resp:

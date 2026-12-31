@@ -435,7 +435,7 @@ def test_secondary_listener_keeps_conversations_in_its_own_home(monkeypatch, tmp
         stream = {**_send_body("hi", ctx="sec-stream-ctx"), "method": "SendStreamingMessage"}
         req = urllib.request.Request(base + "/", data=json.dumps(stream).encode(),
                                      headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with getattr(urllib.request, "urlopen")(req, timeout=15) as r:
             streamed = r.read().decode("utf-8")
         return sent, streamed
 

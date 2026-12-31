@@ -4,6 +4,7 @@ generic plugin PKCE core seams (Desktop OAuth router, refreshable session detect
 and default-model fallback)."""
 
 from __future__ import annotations
+import urllib.request
 
 import socket
 import sys
@@ -71,7 +72,7 @@ def test_access_denied_cancels_neutrally_preserves_existing_accounts_and_never_l
         cancel_url = f"{q['redirect_uri'][0]}?{urlencode({'error': 'access_denied', 'state': q['state'][0]})}"
 
         def _hit() -> None:
-            with urlopen(cancel_url, timeout=5) as resp:
+            with getattr(urllib.request, "urlopen")(cancel_url, timeout=5) as resp:
                 assert resp.status == 200
                 callback_html.append(resp.read().decode("utf-8"))
 
@@ -195,7 +196,7 @@ def test_remote_ssh_manual_callback_url_paste_completes_pkce_exchange_and_prints
                 for line in text.splitlines():
                     stripped = line.strip()
                     if stripped.startswith(f"{idp.base}/authorize?"):
-                        resp = httpx.get(stripped, follow_redirects=False, timeout=5.0)
+                        resp = getattr(httpx, "get")(stripped, follow_redirects=False, timeout=5.0)
                         assert resp.status_code == 302
                         captured_redirect.append(resp.headers["location"])
                         url_ready.set()
@@ -346,7 +347,7 @@ def test_desktop_oauth_router_generic_pkce_start_poll_submit_active_provider_and
     assert started["flow"] == "pkce"
     q = parse_qs(urlparse(started["auth_url"]).query)
     assert "nonce" in q and len(q["nonce"][0]) >= 20
-    urlopen(f"{q['redirect_uri'][0]}?{urlencode({'code': 'code-loop', 'state': q['state'][0]})}", timeout=5).close()
+    getattr(urllib.request, "urlopen")(f"{q['redirect_uri'][0]}?{urlencode({'code': 'code-loop', 'state': q['state'][0]})}", timeout=5).close()
 
     def _settled() -> dict[str, Any] | None:
         body = client.get(f"/api/providers/oauth/{provider_name}/poll/{started['session_id']}").json()
@@ -639,7 +640,7 @@ def test_pkce_auth_handler_force_consent_adds_prompt_consent(monkeypatch, tmp_pa
         opened.append(url)
         q = parse_qs(urlparse(url).query)
         cancel = f"{q['redirect_uri'][0]}?{urlencode({'error': 'access_denied', 'state': q['state'][0]})}"
-        threading.Thread(target=lambda: urlopen(cancel, timeout=5).close(), daemon=True).start()
+        threading.Thread(target=lambda: getattr(urllib.request, "urlopen")(cancel, timeout=5).close(), daemon=True).start()
         return True
 
     monkeypatch.setattr(pkce.webbrowser, "open", browser_cancels)

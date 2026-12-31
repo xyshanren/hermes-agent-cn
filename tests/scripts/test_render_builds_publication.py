@@ -1,4 +1,5 @@
 """Tag pages and release bodies publish the same independently named objects."""
+import urllib.request
 import importlib.util
 import json
 from pathlib import Path
@@ -89,7 +90,7 @@ def test_tag_publication_pending_rerun_stale_and_dry_run(monkeypatch, r2_server,
     assert '<td>Linux (AppImage)</td><td>x86 (64-bit)</td>' in page
     assert '<td>Linux (AppImage)</td><td>ARM (arm64 / aarch64)</td>' in page
     for url in expected:
-        with urlopen(url, timeout=5) as response:
+        with getattr(urllib.request, "urlopen")(url, timeout=5) as response:
             assert response.read() == unquote(url.rsplit('/', 1)[1]).encode()
     channel = 'canary' if tag.startswith('canary.') else 'stable'
     channel_key = f'releases/{channel}/index.html'

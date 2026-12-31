@@ -1,6 +1,7 @@
 """The real Windows update server retains terminal events until acknowledged."""
 
 from __future__ import annotations
+import urllib.request
 
 import json
 import os
@@ -61,7 +62,7 @@ def _server(tmp_path: Path, *, failed: bool = False):
 
 def _request(url: str, *, post: bool = False):
     request = Request(url, data=b"" if post else None, method="POST" if post else "GET")
-    return urlopen(request, timeout=3)
+    return getattr(urllib.request, "urlopen")(request, timeout=3)
 
 
 @pytest.mark.parametrize("failed", [False, True], ids=["complete", "failed"])

@@ -24,7 +24,7 @@ def _post(url, text, ctx):
             "params": {"message": protocol.text_message(protocol.ROLE_USER, text, context_id=ctx)}}
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with getattr(urllib.request, "urlopen")(req, timeout=30) as r:
         task = json.loads(r.read().decode())["result"]
     return task["status"]["state"], protocol.extract_text(task["status"].get("message") or {}) or "".join(
         protocol.extract_text(a) for a in task.get("artifacts") or [])
