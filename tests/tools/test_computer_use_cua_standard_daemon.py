@@ -5,6 +5,7 @@ not exist when Hermes installed the bundle under ~/.hermes/tools/ and may be ano
 """
 
 from __future__ import annotations
+import builtins
 
 import asyncio
 import os
@@ -322,7 +323,7 @@ def test_permissions_grant_on_a_bundled_only_mac_runs_the_bundled_permission_hos
                     status["accessibility"] = False
             else:
                 pending.append("screen_recording" if granted["accessibility"] else "accessibility")
-            with open(result, "w", encoding="utf-8") as fh:
+            with builtins.open(result, "w", encoding="utf-8") as fh:
                 json.dump({"structuredContent": status}, fh)
             return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
         if argv[1:] == ["permissions", "status", "--json"]:

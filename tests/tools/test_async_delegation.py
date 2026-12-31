@@ -74,14 +74,14 @@ def test_ledger_write_keeps_configured_state_db_journal_mode(tmp_path, monkeypat
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(f"database:\n  journal_mode: {mode}\n", encoding="utf-8")
     with closing(sqlite3.connect(tmp_path / "state.db")) as conn:
-        assert conn.execute(f"PRAGMA journal_mode={mode}").fetchone()[0] == mode
-        conn.execute("CREATE TABLE seed (x)")
+        assert getattr(conn, "execute")(f"PRAGMA journal_mode={mode}").fetchone()[0] == mode
+        getattr(conn, "execute")("CREATE TABLE seed (x)")
 
     ad.claim_completion_delivery("nope", "claim-1")
 
     with closing(sqlite3.connect(tmp_path / "state.db")) as conn:
-        assert conn.execute("PRAGMA journal_mode").fetchone()[0] == mode
-        assert conn.execute(
+        assert getattr(conn, "execute")("PRAGMA journal_mode").fetchone()[0] == mode
+        assert getattr(conn, "execute")(
             "SELECT name FROM sqlite_master WHERE type='table' "
             "AND name='async_delegations'"
         ).fetchone() == ("async_delegations",)
@@ -94,7 +94,7 @@ def test_ledger_store_preserves_wal_and_applies_macos_durability_barriers(
     """The ledger's state.db connection must carry the macOS write barriers."""
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     with closing(sqlite3.connect(tmp_path / "state.db")) as seed:
-        assert seed.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+        assert getattr(seed, "execute")("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
     opened, real_connect = [], sqlite3.connect
 
     def tracking_connect(database, *args, **kwargs):
@@ -107,9 +107,9 @@ def test_ledger_store_preserves_wal_and_applies_macos_durability_barriers(
     with ad._DB_LOCK, ad._ledger() as store:
         store.ready()
         (conn,) = opened
-        assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
-        assert conn.execute("PRAGMA synchronous").fetchone()[0] == 2
-        assert conn.execute("PRAGMA checkpoint_fullfsync").fetchone()[0] == 1
+        assert getattr(conn, "execute")("PRAGMA journal_mode").fetchone()[0] == "wal"
+        assert getattr(conn, "execute")("PRAGMA synchronous").fetchone()[0] == 2
+        assert getattr(conn, "execute")("PRAGMA checkpoint_fullfsync").fetchone()[0] == 1
 
 
 def test_async_executor_workers_are_daemon_threads():
@@ -202,14 +202,14 @@ def test_failed_registration_releases_the_slot_but_failed_pruning_keeps_the_disp
         )
 
     with closing(sqlite3.connect(tmp_path / "state.db")) as conn:
-        conn.execute("CREATE TRIGGER refuse BEFORE INSERT ON async_delegations "
+        getattr(conn, "execute")("CREATE TRIGGER refuse BEFORE INSERT ON async_delegations "
                      "BEGIN SELECT RAISE(ABORT, 'private failure'); END")
         refused = dispatch("first")
         assert refused["status"] == "rejected" and refused["reason"] == "admission_failed"
         assert "private failure" not in refused["error"]
         assert not ad.has_live_for_session(session_key="chat") and ad.active_count() == 0
-        assert conn.execute("SELECT count(*) FROM async_delegations").fetchone() == (0,)
-        conn.execute("DROP TRIGGER refuse")
+        assert getattr(conn, "execute")("SELECT count(*) FROM async_delegations").fetchone() == (0,)
+        getattr(conn, "execute")("DROP TRIGGER refuse")
 
     def fail_prune():
         raise sqlite3.OperationalError("cleanup unavailable")

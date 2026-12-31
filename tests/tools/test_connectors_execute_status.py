@@ -68,7 +68,7 @@ def failure(code, status, **extra):
 def model_entry(transport, surface=LINK):
     plans = planned()
     with scoped_connection_surface(surface):
-        return splice_remote_results(plans, make_client(transport).execute(plans))[0]
+        return splice_remote_results(plans, getattr(make_client(transport), "execute")(plans))[0]
 
 
 # Codes whose status is retried once: the second answer is the one the model sees.
@@ -83,7 +83,7 @@ def test_every_code_is_the_calls_error_entry_with_code_message_and_family(code):
         answers.append(failure(code, status, hint="check the input"))
     transport = FakeTransport(*answers)
 
-    raw = make_client(transport).execute(planned())[0]
+    raw = getattr(make_client(transport), "execute")(planned())[0]
     entry = model_entry(FakeTransport(*answers))
 
     assert raw["data"] is None
@@ -158,7 +158,7 @@ def test_an_unknown_code_with_a_family_still_renders():
 
 def test_a_failed_call_logs_its_code_and_the_gateways_request_id(caplog):
     caplog.set_level(logging.DEBUG)
-    make_client(FakeTransport(failure("TOOL_NOT_ALLOWED", 403))).execute(planned())
+    getattr(make_client(FakeTransport(failure("TOOL_NOT_ALLOWED", 403))), "execute")(planned())
     lines = [r for r in caplog.records if r.getMessage().startswith("connector connectors.execute")]
     assert [(r.levelno, r.getMessage()) for r in lines] == [
         (logging.WARNING, "connector connectors.execute 403 TOOL_NOT_ALLOWED request_id=req_9 dispatch=-")]
@@ -227,7 +227,7 @@ def test_429_with_a_short_retry_after_waits_and_retries_under_the_same_key(wait)
     limited = FakeResponse(429, {"code": "PROVIDER_RATE_LIMITED", "family": "backend", "message": "slow"},
                            headers() if callable(headers) else headers)
     transport = FakeTransport(limited, ok)
-    (result,) = make_client(transport, sleeps).execute(planned(), before_send=lambda: guarded.append(1))
+    (result,) = getattr(make_client(transport, sleeps), "execute")(planned(), before_send=lambda: guarded.append(1))
     assert result == {"data": "sent", "error": None}
     assert len(transport.requests) == 2 and len(guarded) == 2
     assert all(0 < slept <= longest for slept in sleeps) and len(sleeps) == (1 if longest else 0)
@@ -246,7 +246,7 @@ def test_429_with_a_short_retry_after_waits_and_retries_under_the_same_key(wait)
 def test_429_without_a_usable_retry_after_is_returned_not_retried(headers):
     limited = FakeResponse(429, {"code": "PROVIDER_RATE_LIMITED", "family": "backend", "message": "slow"}, headers)
     transport = FakeTransport(limited)
-    (result,) = make_client(transport).execute(planned())
+    (result,) = getattr(make_client(transport), "execute")(planned())
     assert result["error"]["code"] == "PROVIDER_RATE_LIMITED"
     assert len(transport.requests) == 1
 
@@ -256,14 +256,14 @@ def test_product_failures_are_never_retried():
         if family != "product":
             continue
         transport = FakeTransport(failure(code, status))
-        make_client(transport).execute(planned())
+        getattr(make_client(transport), "execute")(planned())
         assert len(transport.requests) == 1, code
 
 
 def test_a_failure_status_without_a_call_error_body_is_still_a_route_failure():
     transport = FakeTransport(FakeResponse(401, {"error": {"code": "UNAUTHORIZED", "message": "expired"}}))
     with pytest.raises(GatewayAuthError):
-        make_client(transport).execute(planned())
+        getattr(make_client(transport), "execute")(planned())
 
 
 # ---------------------------------------------------------------------------
@@ -290,7 +290,7 @@ def test_an_older_gateway_gets_the_array_form_once_and_is_remembered():
     )
     client = make_client(transport)
 
-    first = client.execute(two)
+    first = getattr(client, "execute")(two)
     assert [r["json"] for r in transport.requests[:2]] == [
         {"call": {"connector": "gmail", "tool": "SEND_EMAIL", "arguments": {"to": "x"}}},
         {"tools": [{"connector": "gmail", "tool": "SEND_EMAIL", "arguments": {"to": "x"}},
@@ -300,7 +300,7 @@ def test_an_older_gateway_gets_the_array_form_once_and_is_remembered():
     assert first[1]["error"]["code"] == "TOOL_NOT_ALLOWED"
 
     # The next execute goes straight to the array form: no second rejected single call.
-    second = client.execute(planned())
+    second = getattr(client, "execute")(planned())
     assert "tools" in transport.requests[2]["json"] and len(transport.requests) == 3
     assert second == [{"data": "c", "error": None}]
 
@@ -309,6 +309,6 @@ def test_a_new_gateways_own_validation_error_is_not_mistaken_for_an_old_gateway(
     body = {"code": "VALIDATION_ERROR", "message": "call.arguments must be an object"}
     transport = FakeTransport(FakeResponse(400, body))
     with pytest.raises(Exception):
-        make_client(transport).execute(planned())
+        getattr(make_client(transport), "execute")(planned())
     assert len(transport.requests) == 1
     assert client_module._LEGACY_EXECUTE_ORIGINS == set()

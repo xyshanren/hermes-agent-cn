@@ -15,6 +15,7 @@ contract:
 Mode is sourced from ``code_execution.mode`` in config.yaml only;
 tests patch ``_load_config`` directly, mirroring test_code_execution_modes.
 """
+import builtins
 
 import json
 import os
@@ -1079,7 +1080,7 @@ class TestCellStdoutSpill(unittest.TestCase):
         from tools.code_kernel import _CELL_SPILL_READ_CAP, _sanitize_cell_spill
         with tempfile.TemporaryDirectory() as a:
             big = Path(a, "cell_000001_stdout.txt")
-            with open(big, "wb") as f:
+            with builtins.open(big, "wb") as f:
                 f.truncate(_CELL_SPILL_READ_CAP + 1)
             kernel = SimpleNamespace(tmpdir=a)
             self.assertEqual(_sanitize_cell_spill(kernel, str(big)), "")

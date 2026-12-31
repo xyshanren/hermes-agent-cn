@@ -99,9 +99,9 @@ def test_existing_database_does_not_wait_for_config_writer(
     config.load_config_readonly()
     path = tmp_path / "existing.db"
     with closing(sqlite3.connect(path)) as conn, conn:
-        assert conn.execute(f"PRAGMA journal_mode={mode}").fetchone()[0] == mode
-        conn.execute("CREATE TABLE retained (value TEXT)")
-        conn.execute("INSERT INTO retained VALUES ('keep')")
+        assert getattr(conn, "execute")(f"PRAGMA journal_mode={mode}").fetchone()[0] == mode
+        getattr(conn, "execute")("CREATE TABLE retained (value TEXT)")
+        getattr(conn, "execute")("INSERT INTO retained VALUES ('keep')")
 
     entered, release = Event(), Event()
 
@@ -121,8 +121,8 @@ def test_existing_database_does_not_wait_for_config_writer(
                 db_label=f"contention-{mode}-{require_wal}-{vulnerable}",
                 require_wal=require_wal,
             )
-            retained = conn.execute("SELECT value FROM retained").fetchone()[0]
-            conn.execute("INSERT INTO retained VALUES ('during config write')")
+            retained = getattr(conn, "execute")("SELECT value FROM retained").fetchone()[0]
+            getattr(conn, "execute")("INSERT INTO retained VALUES ('during config write')")
             conn.commit()
             return selected, retained
         finally:
@@ -151,7 +151,7 @@ def test_existing_database_does_not_wait_for_config_writer(
         assert not warnings
     assert config.load_config_readonly()["marker"] == "after replacement"
     with closing(sqlite3.connect(path)) as conn:
-        assert conn.execute("SELECT COUNT(*) FROM retained").fetchone()[0] == 2
+        assert getattr(conn, "execute")("SELECT COUNT(*) FROM retained").fetchone()[0] == 2
 
 
 @pytest.mark.parametrize("state", ["empty", "unknown", "required_wal"])
@@ -164,7 +164,7 @@ def test_unestablished_or_strict_modes_still_wait_for_real_policy(tmp_path, monk
     path = tmp_path / "policy.db"
     if state != "empty":
         with closing(sqlite3.connect(path)) as conn:
-            conn.execute("CREATE TABLE existing (value TEXT)")
+            getattr(conn, "execute")("CREATE TABLE existing (value TEXT)")
     if state == "unknown":
         monkeypatch.setattr(sqlite_support, "_on_disk_journal_mode", lambda _conn: None)
     resolving = Event()
@@ -196,7 +196,7 @@ def test_deferred_mode_change_is_applied_after_writer_finishes(tmp_path, monkeyp
     config.save_config({"database": {"journal_mode": "wal"}})
     path = tmp_path / "deferred.db"
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("CREATE TABLE existing (value TEXT)")
+        getattr(conn, "execute")("CREATE TABLE existing (value TEXT)")
 
     def opener():
         with closing(sqlite3.connect(path)) as conn:

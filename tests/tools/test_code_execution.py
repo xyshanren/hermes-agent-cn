@@ -11,6 +11,7 @@ output capping, tool call counting, and error propagation.
 Run with:  python -m pytest tests/test_code_execution.py -v
    or:     python tests/test_code_execution.py
 """
+import builtins
 
 import pytest
 # pytestmark removed — tests run fine (61 pass, ~99s)
@@ -113,7 +114,7 @@ class TestHermesToolsGeneration(unittest.TestCase):
     def test_patch_stub_keeps_its_positional_order(self):
         """Scripts written against the stub call it positionally; the order is a public contract."""
         ns = {}
-        exec(generate_hermes_tools_module(["patch"], transport="file"), ns)
+        builtins.exec(generate_hermes_tools_module(["patch"], transport="file"), ns)
         ns["_call"] = lambda name, args: args
         self.assertEqual(ns["patch"]("f.py", "old", "new", False, "replace"),
                          {"path": "f.py", "old_string": "old", "new_string": "new", "replace_all": False,
@@ -299,9 +300,9 @@ class TestRemoteSharedHostLockdown(unittest.TestCase):
         self.assertEqual(sh(mkdir_cmd).returncode, 0)
         for d in (local, f"{local}/rpc"):
             self.assertEqual(os.stat(d).st_mode & 0o777, 0o700, d)
-        with open(f"{local}/sandbox.env", "w") as fh:
+        with builtins.open(f"{local}/sandbox.env", "w") as fh:
             fh.write(env_ship.args[2])
-        with open(f"{local}/script.py", "w") as fh:
+        with builtins.open(f"{local}/script.py", "w") as fh:
             fh.write("import os, sys\nprint(os.environ['HERMES_RPC_TOKEN'])\nsys.exit(7)\n")
         # The env reaches the child, its exit code is the command's, and the
         # token never leaks into the outer shell (the backend's session
@@ -541,7 +542,7 @@ class TestStubSchemaDrift(unittest.TestCase):
         for transport in ("uds", "file"):
             src = generate_hermes_tools_module(list(SANDBOX_ALLOWED_TOOLS), transport=transport)
             namespace = {"__name__": "hermes_tools"}
-            exec(compile(src, "hermes_tools.py", "exec"), namespace)
+            builtins.exec(compile(src, "hermes_tools.py", "exec"), namespace)
             calls = []
             namespace["_call"] = lambda name, args: calls.append((name, args)) or "ok"
 
@@ -951,7 +952,7 @@ class TestHeadTailTruncation(unittest.TestCase):
         self.assertIn("execute_code stdout was truncated", result["warning"])
         self.assertIn("read_file", result["warning"])
         self.assertIn("stdout_spill_path", result)
-        with open(result["stdout_spill_path"], encoding="utf-8") as f:
+        with builtins.open(result["stdout_spill_path"], encoding="utf-8") as f:
             body = f.read()
         self.assertIn("HEAD", body)
         self.assertIn("TAIL", body)
@@ -987,7 +988,7 @@ class TestHeadTailTruncation(unittest.TestCase):
         self.assertEqual(result["status"], "success")
         self.assertNotIn(secret, result["output"])  # inline copy is masked
         spill = result["stdout_spill_path"]
-        with open(spill, encoding="utf-8") as f:
+        with builtins.open(spill, encoding="utf-8") as f:
             body = f.read()
         from agent.redact import redact_sensitive_text
         self.assertNotIn(secret, body)

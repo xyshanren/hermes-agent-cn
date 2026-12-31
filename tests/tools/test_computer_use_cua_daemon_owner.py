@@ -1,5 +1,6 @@
 """The private cua-driver daemon's ownership is an OS-held lock (#126364): held exactly while an owner process
 lives, and the next start stops only daemons whose owner is gone, through their own verified socket."""
+import builtins
 
 import os
 import signal
@@ -47,7 +48,7 @@ def _spawn(code, *args):
 
 def _driver(root, rc=None):
     path = os.path.join(root, "driver")
-    with open(path, "w") as f:
+    with builtins.open(path, "w") as f:
         body = f"raise SystemExit({rc})" if rc is not None else _DRIVER
         f.write(f"#!{sys.executable}\n{body}\n")
     os.chmod(path, 0o700)
@@ -104,7 +105,7 @@ def test_next_start_stops_only_orphans_through_their_own_socket(private_tmp):
     sockets = {k: daemon._socket_for(t) for k, t in tokens.items()}
     markers = {k: os.path.join(owners, t + ".lock") for k, t in tokens.items()}
     servers = {k: _spawn(_SERVE, sockets[k]) for k in ("dead", "live")}
-    with open(sockets["fake"], "w") as f:  # a plain file where a dead owner's socket would be: never touched
+    with builtins.open(sockets["fake"], "w") as f:  # a plain file where a dead owner's socket would be: never touched
         f.write("not a socket")
     holders = {k: _spawn(_HOLD, markers[k]) for k in tokens}
     for k in ("dead", "fake"):

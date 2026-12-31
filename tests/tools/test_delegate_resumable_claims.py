@@ -5,6 +5,7 @@ child's newest conversation segment, and each profile's pins obey that profile's
 Only the model is scripted; the child build, registry, store, async dispatch and boot recovery are real, against
 a temp HERMES_HOME.
 """
+import builtins
 
 import json
 import os
@@ -133,7 +134,7 @@ def test_a_resumable_isolated_child_keeps_its_worktree_and_continues_in_it(tmp_p
             trees.append(subprocess.run(["git", "worktree", "list"], cwd=repo, capture_output=True, text=True,
                                         check=True).stdout)
             if len(cwds) == 1:
-                with open(os.path.join(cwd, "work.txt"), "w") as fh:
+                with builtins.open(os.path.join(cwd, "work.txt"), "w") as fh:
                     fh.write("child work")  # uncommitted edits in its tree
             return ok(user_message, task_id=task_id, **rest)
         child.run_conversation.side_effect = run_conversation

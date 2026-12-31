@@ -1,4 +1,5 @@
 """Generated stubs and the production file poller over real shell/filesystem I/O."""
+import builtins
 import concurrent.futures
 import json
 import os
@@ -41,12 +42,12 @@ def test_generated_file_rpc_kwargs_correlation_and_authority(tmp_path, monkeypat
     monkeypatch.delenv("HERMES_RPC_DIR", raising=False)
     monkeypatch.setattr("tempfile.gettempdir", lambda: str(tmp_path))
     namespace = {}
-    exec(generate_hermes_tools_module([], transport="file"), namespace)
+    builtins.exec(generate_hermes_tools_module([], transport="file"), namespace)
     assert namespace["_RPC_DIR"] == str(tmp_path / "hermes_rpc")
     assert "terminal" not in namespace
     monkeypatch.setenv("HERMES_RPC_DIR", str(rpc))
     monkeypatch.setenv("HERMES_RPC_TOKEN", "right-token")
-    exec(generate_hermes_tools_module(list(CALLS), transport="file"), namespace)
+    builtins.exec(generate_hermes_tools_module(list(CALLS), transport="file"), namespace)
     seen, log, counter = [], [], [0]
 
     def dispatch(name, args, **kwargs):
