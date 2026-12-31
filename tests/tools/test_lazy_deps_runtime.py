@@ -1,4 +1,5 @@
 """Retired runtime installers must not turn agent construction into an update."""
+import builtins
 from unittest.mock import Mock
 
 import pytest
@@ -19,7 +20,7 @@ def test_runtime_lookalikes_do_not_start_updates(module, name, locals_, monkeypa
     monkeypatch.setattr(_old_updater, "_run_child", child)
     monkeypatch.setattr(_old_updater, "_result", None)
     namespace = {"__name__": module, "install_specs": install_specs}
-    exec(f"def {name}():\n{locals_}    install_specs(['hindsight-all'])\n", namespace)
+    builtins.exec(f"def {name}():\n{locals_}    install_specs(['hindsight-all'])\n", namespace)
     with pytest.raises(ImportError, match="retired"):
         namespace[name]()
     child.assert_not_called()

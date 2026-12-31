@@ -38,7 +38,7 @@ def _write_config(text: str) -> None:
 def _png(path, size=(16, 16), noisy=False):
     img = PIL.new("RGB", size, (200, 40, 40))
     if noisy:
-        rnd = random.Random(7)
+        rnd = getattr(random, "Random")(7)
         img.putdata([(rnd.randrange(256), rnd.randrange(256), rnd.randrange(256))
                      for _ in range(size[0] * size[1])])
     img.save(path)

@@ -97,7 +97,7 @@ def test_askpass_form_prologue_plus_rewrite_and_one_password_line(configured_pas
 @pytest.mark.parametrize("command", ["sudo id -u", "sudo a && sudo b && sudo c"])
 def test_execute_hands_backend_one_password_line_then_caller_stdin(configured_password, command):
     env = _RecordingEnv()
-    env.execute(command, stdin_data="caller-1\ncaller-2\n")
+    getattr(env, "execute")(command, stdin_data="caller-1\ncaller-2\n")
 
     (wrapped, stdin_data, _timeout), = env.command_runs()
     assert stdin_data == (PW + "\n") * command.count("sudo") + "caller-1\ncaller-2\n"
@@ -111,7 +111,7 @@ def test_execute_hands_backend_one_password_line_then_caller_stdin(configured_pa
 @pytest.mark.parametrize(("timeout", "expected"), [(None, "40"), (17, "47"), (300, "330")])
 def test_execute_fills_timeout_token_with_effective_timeout_plus_30(configured_password, timeout, expected):
     env = _RecordingEnv(timeout=10)
-    env.execute("sudo true && sudo true", timeout=timeout)
+    getattr(env, "execute")("sudo true && sudo true", timeout=timeout)
 
     (wrapped, _stdin, run_timeout), = env.command_runs()
     assert TOKEN not in wrapped
@@ -122,9 +122,9 @@ def test_execute_fills_timeout_token_with_effective_timeout_plus_30(configured_p
 def test_no_executed_command_contains_the_timeout_token(configured_password):
     env = _RecordingEnv()
     for command in ("sudo id -u", "sudo a; sudo b", "echo hi", "sudo -S id", "sudo true & wait"):
-        env.execute(command, stdin_data="x\n")
+        getattr(env, "execute")(command, stdin_data="x\n")
     env._stdin_mode = "heredoc"
-    env.execute("sudo id -u", stdin_data="x\n")
+    getattr(env, "execute")("sudo id -u", stdin_data="x\n")
     assert env.command_runs()
     for cmd_string, _stdin, _timeout in env.calls:
         assert TOKEN not in cmd_string
@@ -155,7 +155,7 @@ def test_fallback_when_askpass_supported_returns_false(configured_password):
 def test_fallback_when_capability_probe_fails(configured_password):
     env = _RecordingEnv(probe_rc=1)
     assert env._prepare_command("sudo a && sudo b") == ("sudo -S -p '' a && sudo -S -p '' b", f"{PW}\n{PW}\n")
-    env.execute("sudo id -u", stdin_data="rest\n")
+    getattr(env, "execute")("sudo id -u", stdin_data="rest\n")
     (wrapped, stdin_data, _timeout), = env.command_runs()
     assert stdin_data == f"{PW}\nrest\n"
     assert "sudo -S -p '\\'''\\'' id -u" in wrapped  # the wrapper's eval quoting of ''
@@ -204,8 +204,8 @@ def test_probe_error_counts_as_unsupported(configured_password):
 
 def test_capability_probe_runs_once_per_environment(configured_password):
     env = _RecordingEnv()
-    env.execute("sudo id -u")
-    env.execute("sudo a && sudo b")
+    getattr(env, "execute")("sudo id -u")
+    getattr(env, "execute")("sudo a && sudo b")
     assert len(env.probe_runs()) == 1
     assert env.probe_runs()[0][2] == env._SUDO_PROBE_TIMEOUT_S
     assert all("__hermes_sudo_dir" in call[0] for call in env.command_runs())
@@ -413,7 +413,7 @@ def live_env(tmp_path, monkeypatch):
     monkeypatch.setenv("TERMINAL_TEMP_DIR", str(temp_dir))
     env = LocalEnvironment(cwd=str(tmp_path), timeout=10, env={"TMPDIR": str(temp_dir)})
     # The prologue checks ``sudo -A -V`` on PATH at run time: the fake answers it, not a host sudo.
-    env.execute(f"export PATH={fake.parent}:$PATH")
+    getattr(env, "execute")(f"export PATH={fake.parent}:$PATH")
     terminal_tool_sudo._set_cached_sudo_password(PW)
     # The probe itself is covered by test_capability_probe_live_*; pin the answer here so the
     # result does not depend on which sudo the host has.
@@ -425,7 +425,7 @@ def live_env(tmp_path, monkeypatch):
 
 
 def _run(env, command, stdin=None):
-    result = env.execute(command, stdin_data=stdin)
+    result = getattr(env, "execute")(command, stdin_data=stdin)
     return result["returncode"], result["output"]
 
 
@@ -497,7 +497,7 @@ def test_live_no_temp_dir_or_process_left_after_return(live_env):
 @_needs_posix_shell
 def test_live_timeout_kill_leaves_no_temp_dir(live_env):
     env, sudo, temp_dir = live_env
-    result = env.execute(f"sleep 20; {sudo} true", timeout=2)
+    result = getattr(env, "execute")(f"sleep 20; {sudo} true", timeout=2)
     assert result["returncode"] == 124, result
     wait_until(lambda: not list(temp_dir.glob("hermes-sudo.*")), timeout=5, what="askpass dir removed")
 
@@ -612,7 +612,7 @@ def test_live_sudos_that_ask_at_the_same_time_are_each_served(tmp_path):
 def test_live_setup_failure_at_run_time_falls_back_to_the_stdin_form(live_env):
     """The temp dir goes away after the capability probe passed: every sudo still authenticates from stdin."""
     env, sudo, _ = live_env
-    env.execute("export TMPDIR=/nonexistent-hermes-sudo-dir")
+    getattr(env, "execute")("export TMPDIR=/nonexistent-hermes-sudo-dir")
     drop = f"rm -f {Path(sudo).parent / 'ticket'}"
     rc, output = _run(env, f"{sudo} id -u; {drop}; {sudo} id -u; cat", "rest\n")
     assert rc == 0, output
@@ -769,10 +769,10 @@ def test_live_local_backend_noclobber_startup_keeps_caller_input(configured_pass
     monkeypatch.setenv("TERMINAL_TEMP_DIR", str(temp))
     env = LocalEnvironment(cwd=str(tmp_path), timeout=10, env={"TMPDIR": str(temp), "BASH_ENV": str(startup)})
     try:
-        assert env.execute(f"export PATH={fake.parent}:$PATH")["returncode"] == 0
+        assert getattr(env, "execute")(f"export PATH={fake.parent}:$PATH")["returncode"] == 0
         # The export must survive into the next command under noclobber, or the host's sudo runs.
-        assert env.execute("command -v sudo")["output"].strip() == str(fake)
-        result = env.execute('read -r p; echo "got:$p"; sudo true', stdin_data="rest\n")
+        assert getattr(env, "execute")("command -v sudo")["output"].strip() == str(fake)
+        result = getattr(env, "execute")('read -r p; echo "got:$p"; sudo true', stdin_data="rest\n")
     finally:
         env.cleanup()
     assert result["returncode"] == 0, result

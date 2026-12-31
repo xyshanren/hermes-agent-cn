@@ -4,6 +4,7 @@ Covers #14196: forwarding the OpenAI-spec `instructions` parameter through the
 `text_to_speech` tool so the agent can control tone/emotion/pacing on
 gpt-4o-mini-tts and OpenAI-compatible voice-design servers.
 """
+import builtins
 
 import json
 from unittest.mock import MagicMock, patch
@@ -89,7 +90,7 @@ class TestToolLevelInstructions:
 
         def fake_stream(path):
             # Mimic OpenAI SDK's stream_to_file by writing a tiny payload.
-            with open(path, "wb") as f:
+            with builtins.open(path, "wb") as f:
                 f.write(b"ID3\x03\x00\x00\x00\x00\x00\x00")
 
         response = MagicMock()

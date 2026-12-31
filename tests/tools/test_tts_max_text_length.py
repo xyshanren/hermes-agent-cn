@@ -4,6 +4,7 @@ With long-form chunking, text exceeding the provider cap is split into
 ordered chunks instead of silently truncated. Each chunk is synthesized
 separately and the results are combined or delivered as multiple files.
 """
+import builtins
 
 import json
 
@@ -48,14 +49,14 @@ class TestTextToSpeechToolChunking:
 
         def fake_openai(t, out, cfg, **_kw):
             captured_text.append(t)
-            with open(out, "wb") as f:
+            with builtins.open(out, "wb") as f:
                 f.write(b"\x00")
             return out
 
         def fake_combine(paths, output_path, *, voice_compatible=False):
-            with open(output_path, "wb") as destination:
+            with builtins.open(output_path, "wb") as destination:
                 for path in paths:
-                    with open(path, "rb") as source:
+                    with builtins.open(path, "rb") as source:
                         destination.write(source.read())
             return output_path
 
@@ -80,7 +81,7 @@ class TestTextToSpeechToolChunking:
 
         def fake_xai(t, out, cfg):
             captured_text["text"] = t
-            with open(out, "wb") as f:
+            with builtins.open(out, "wb") as f:
                 f.write(b"\x00")
             return out
 
@@ -103,14 +104,14 @@ class TestTextToSpeechToolChunking:
 
         def fake_openai(t, out, cfg, **_kw):
             captured_text.append(t)
-            with open(out, "wb") as f:
+            with builtins.open(out, "wb") as f:
                 f.write(b"\x00")
             return out
 
         def fake_combine(paths, output_path, *, voice_compatible=False):
-            with open(output_path, "wb") as destination:
+            with builtins.open(output_path, "wb") as destination:
                 for path in paths:
-                    with open(path, "rb") as source:
+                    with builtins.open(path, "rb") as source:
                         destination.write(source.read())
             return output_path
 

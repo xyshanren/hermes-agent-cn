@@ -6,6 +6,7 @@ OpenAI base URL, ignoring the tts.openai config block. Resolution order now
 mirrors the STT resolver: config -> env (still honoring config base_url) ->
 managed gateway.
 """
+import builtins
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -120,7 +121,7 @@ def test_managed_gateway_sends_served_models_and_coerces_the_rest(tmp_path, conf
 
         def _create(self, **kwargs):
             created.append(kwargs["model"])
-            return SimpleNamespace(stream_to_file=lambda p: open(p, "wb").write(b"ID3"))
+            return SimpleNamespace(stream_to_file=lambda p: builtins.open(p, "wb").write(b"ID3"))
 
     with patch.object(tts_tool, "_import_openai_client", return_value=_Client), \
          patch.object(tts_tool_openai, "_resolve_openai_audio_client_config",

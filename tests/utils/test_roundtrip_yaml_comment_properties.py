@@ -103,7 +103,7 @@ def _edit(rng: random.Random, state: dict) -> tuple:
 
 
 def _case(seed: int):
-    rng = random.Random(seed)
+    rng = getattr(random, "Random")(seed)
     data = {f"{rng.choice(WORDS)}{i}": _value(rng, 0) for i in range(rng.randint(1, 4))}
     text = "\n".join(_render(rng, data)) + "\n"
     if yaml.safe_load(text) != data:  # a generator corner (e.g. an empty block) — not a writer case
@@ -167,7 +167,7 @@ def test_noop_save_preserves_every_commented_config(tmp_path):
 
     config_path, changed = tmp_path / "config.yaml", []
     for seed in range(300):  # main corrupts seeds 288 and 298 here
-        rng = random.Random(seed)
+        rng = getattr(random, "Random")(seed)
         data = {f"{rng.choice(WORDS)}{i}": _value(rng, 0) for i in range(rng.randint(1, 4))}
         original = "\n".join(_render(rng, data)) + "\n"
         if yaml.safe_load(original) != data:

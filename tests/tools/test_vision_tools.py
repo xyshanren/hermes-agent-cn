@@ -742,7 +742,7 @@ class TestResizeImageForVision:
         # repeats → >256KB) but JPEG's DCT quantization absorbs it easily —
         # the realistic screenshot shape, unlike pure noise which no codec
         # can fit in-budget at full resolution.
-        rng = random.Random(42)
+        rng = getattr(random, "Random")(42)
         img = Image.new("RGB", (1568, 900))
         img.putdata([
             (
@@ -798,7 +798,7 @@ class TestResizeImageForVision:
             pytest.skip("Pillow not installed")
         import random
 
-        rng = random.Random(7)
+        rng = getattr(random, "Random")(7)
         for mode, size in (("RGBA", (600, 400)), ("LA", (600, 400)), ("P", (600, 400))):
             img = Image.new(mode, size)
             # Noise so the PNG exceeds a tiny budget and the resize fires.

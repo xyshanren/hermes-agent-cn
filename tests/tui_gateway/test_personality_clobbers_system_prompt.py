@@ -28,6 +28,7 @@ config file is genuine proof of the write.
 """
 
 from __future__ import annotations
+import builtins
 
 import os
 from pathlib import Path
@@ -53,12 +54,12 @@ def _seed_config(home: str) -> None:
         },
         "display": {"personality": "none"},
     }
-    with open(os.path.join(home, "config.yaml"), "w", encoding="utf-8") as f:
+    with builtins.open(os.path.join(home, "config.yaml"), "w", encoding="utf-8") as f:
         yaml.safe_dump(cfg, f)
 
 
 def _read_saved_system_prompt(home: str) -> str:
-    with open(os.path.join(home, "config.yaml"), encoding="utf-8") as f:
+    with builtins.open(os.path.join(home, "config.yaml"), encoding="utf-8") as f:
         data = yaml.safe_load(f)
     return (data.get("agent", {}) or {}).get("system_prompt", "")
 

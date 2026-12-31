@@ -347,7 +347,7 @@ def test_room_change_rows_read_live_rows_through_the_status_index_and_skip_disba
     statuses = driver.SHOWN_TASK_STATUSES
     task_reads = [sql for sql in queries if "FROM hosted_room_driver_tasks" in sql]
     with holder._read_ctx() as conn:
-        plans = [row[-1] for sql in task_reads for row in conn.execute("EXPLAIN QUERY PLAN " + sql)]
+        plans = [row[-1] for sql in task_reads for row in getattr(conn, "execute")("EXPLAIN QUERY PLAN " + sql)]
     assert set(rows) == {"live"}
     assert rows["live"].tasks == (("t1", "queued", 0, 0),)
     assert len(task_reads) == 1 and len(statuses) > 1

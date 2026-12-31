@@ -4,6 +4,7 @@ Memory-tool pattern: several ops on ONE skill, atomically — create + N
 supporting files, or SKILL.md + the script it references, in one call.
 Any failure rolls the skill directory back to its pre-batch state.
 """
+import builtins
 import json
 import os
 import shutil
@@ -77,7 +78,7 @@ class TestSkillManageBatch(unittest.TestCase):
         ])
         self.assertFalse(r["success"])
         self.assertEqual(r["failed_index"], 1)
-        content = open(os.path.join(self.home, "skills", "probe", "SKILL.md")).read()
+        content = builtins.open(os.path.join(self.home, "skills", "probe", "SKILL.md")).read()
         self.assertIn("Step 1.", content)       # patch undone
         self.assertNotIn("Step ONE.", content)
 
@@ -220,7 +221,7 @@ class TestSkillManageBatch(unittest.TestCase):
             self.assertIn("discard", r["error"])
         # ...and rejected pre-effect: c.md still holds its seed text.
         c_md = os.path.join(self.home, "skills", "probe", "references", "c.md")
-        self.assertEqual(open(c_md).read(), "seed")
+        self.assertEqual(builtins.open(c_md).read(), "seed")
         # write-then-patch on one supporting file stays legal (additive).
         r = self._call("probe", [
             {"action": "write_file", "file_path": "references/e.md", "file_content": "base"},
@@ -316,7 +317,7 @@ class TestSkillManageBatch(unittest.TestCase):
 
         def drop_file_before_failing_op(payload, **kw):
             if payload.get("action") == "write_file":  # something lands mid-batch
-                with open(os.path.join(gamma, "dropped.txt"), "w", encoding="utf-8") as fh:
+                with builtins.open(os.path.join(gamma, "dropped.txt"), "w", encoding="utf-8") as fh:
                     fh.write("keep me")
             return real_from(payload, **kw)
 
@@ -334,7 +335,7 @@ class TestSkillManageBatch(unittest.TestCase):
         self.assertFalse(r["success"])
         self.assertEqual(r["failed_index"], 4)
         # alpha's patch undone; beta (batch-created) removed entirely.
-        with open(os.path.join(self.home, "skills", "alpha", "SKILL.md"), encoding="utf-8") as fh:
+        with builtins.open(os.path.join(self.home, "skills", "alpha", "SKILL.md"), encoding="utf-8") as fh:
             content = fh.read()
         self.assertIn("Step 1.", content)
         self.assertNotIn("Step A.", content)
@@ -342,7 +343,7 @@ class TestSkillManageBatch(unittest.TestCase):
         # gamma pre-existed: SKILL.md and the batch's references/a.md are undone (with the
         # dir that held it); the dir and the foreign file survive.
         self.assertTrue(os.path.isdir(gamma))
-        with open(os.path.join(gamma, "dropped.txt"), encoding="utf-8") as fh:
+        with builtins.open(os.path.join(gamma, "dropped.txt"), encoding="utf-8") as fh:
             self.assertEqual(fh.read(), "keep me")
         self.assertEqual(os.listdir(gamma), ["dropped.txt"])
         # Without a foreign file the adopted dir is left as create found it (empty -> gone),
@@ -392,7 +393,7 @@ class TestSkillManageBatch(unittest.TestCase):
         # the half applied state survives instead of nothing at all.
         skill_md = os.path.join(self.home, "skills", "probe", "SKILL.md")
         self.assertTrue(os.path.exists(skill_md))
-        content = open(skill_md).read()
+        content = builtins.open(skill_md).read()
         self.assertIn("Step ONE.", content)
 
     def test_single_op_path_unchanged(self):

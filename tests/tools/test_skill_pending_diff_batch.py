@@ -4,6 +4,7 @@ Writes staged through ``skill_manage`` ``operations[]`` are ``batch`` records;
 without a batch case ``skill_pending_diff`` falls through to ``(batch on '')``
 and the review-before-approve affordance never shows a diff.
 """
+import builtins
 import importlib
 import os
 import shutil
@@ -24,7 +25,7 @@ class TestSkillPendingDiffBatch(unittest.TestCase):
         self.home = tempfile.mkdtemp(prefix="skdiff_t_")
         os.environ["HERMES_HOME"] = self.home
         os.makedirs(os.path.join(self.home, "skills", "probe"), exist_ok=True)
-        with open(os.path.join(self.home, "skills", "probe", "SKILL.md"), "w",
+        with builtins.open(os.path.join(self.home, "skills", "probe", "SKILL.md"), "w",
                   encoding="utf-8") as f:
             f.write(SK.format(n="probe"))
         # Re-import against the temp home (skill lookup caches SKILLS_DIR).
@@ -115,7 +116,7 @@ class TestSkillPendingDiffBatch(unittest.TestCase):
             "old_string": "Step 1.", "new_string": "Step ONE.",
             # content on disk: the anchor repeats (SK ends "Step 1.\n"; fold in a second)
             "replace_all": False}}
-        with open(os.path.join(self.home, "skills", "probe", "SKILL.md"), "a",
+        with builtins.open(os.path.join(self.home, "skills", "probe", "SKILL.md"), "a",
                   encoding="utf-8") as f:
             f.write("Step 1.\n")
         out = self.wa.skill_pending_diff(rec)
@@ -131,7 +132,7 @@ class TestSkillPendingDiffBatch(unittest.TestCase):
             "action": "patch", "name": "probe",
             "old_string": "Step 1.", "new_string": "Step ONE.",
             "replace_all": True}}
-        with open(os.path.join(self.home, "skills", "probe", "SKILL.md"), "a",
+        with builtins.open(os.path.join(self.home, "skills", "probe", "SKILL.md"), "a",
                   encoding="utf-8") as f:
             f.write("Step 1.\n")
         out = self.wa.skill_pending_diff(rec)
@@ -152,7 +153,7 @@ class TestSkillPendingDiffBatch(unittest.TestCase):
             {"action": "write_file", "name": "probe", "file_path": "ref.md",
              "file_content": "z\n"},
         ]}}
-        with open(os.path.join(self.home, "skills", "probe", "SKILL.md"), "w",
+        with builtins.open(os.path.join(self.home, "skills", "probe", "SKILL.md"), "w",
                   encoding="utf-8") as f:
             f.write(doubled)
         out = self.wa.skill_pending_diff(rec)

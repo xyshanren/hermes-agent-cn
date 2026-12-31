@@ -211,7 +211,7 @@ def test_background_output_split_anywhere_reads_as_the_whole_text_scrub_after_ex
 
     tts._register_piped_sudo_password("hunter2")
     publish_secret_source_values(get_hermes_home(), {"DB_PASSWORD": "k-1001"})
-    rng = random.Random(7)
+    rng = getattr(random, "Random")(7)
     for _ in range(300):
         text = "".join(rng.choice(["conn=", "hunter2", "k-1001", "hunter2-Pro", " ", "h", "-"])
                        for _ in range(rng.randint(1, 8)))

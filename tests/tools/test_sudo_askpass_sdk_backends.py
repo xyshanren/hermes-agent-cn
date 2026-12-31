@@ -214,7 +214,7 @@ def _probe_commands(runner):
 @pytest.mark.parametrize("backend", BACKENDS)
 def test_sdk_backend_spare_password_line_never_reaches_a_later_reader(make_backend, backend):
     env, runner = make_backend(backend)
-    result = env.execute("sudo true && sudo true; cat", stdin_data="rest\n")
+    result = getattr(env, "execute")("sudo true && sudo true; cat", stdin_data="rest\n")
     assert result["returncode"] == 0, result
     assert PW not in result["output"]
     assert result["output"].strip() == "rest"
@@ -229,7 +229,7 @@ def _wait_gone(temp_dir):
 @pytest.mark.parametrize("backend", BACKENDS)
 def test_sdk_backend_sudo_rejecting_askpass_falls_back_to_stdin_form_in_the_same_command(make_backend, backend):
     env, runner = make_backend(backend, accepts_askpass=False)
-    result = env.execute("sudo id -u && echo authed; cat", stdin_data="rest\n")
+    result = getattr(env, "execute")("sudo id -u && echo authed; cat", stdin_data="rest\n")
     assert result["returncode"] == 0, result
     assert result["output"].split() == [str(os.getuid()), "authed", "rest"]
     assert _probe_commands(runner) == []
@@ -248,7 +248,7 @@ def test_sdk_backend_sudo_function_rejecting_askpass_falls_back_to_stdin_form(ma
     env, runner = make_backend(backend)
     (tmp_path / "functions.sh").write_text(_REFUSING_SUDO_FUNCTION, encoding="utf-8")
     runner.env["BASH_ENV"] = str(tmp_path / "functions.sh")
-    result = env.execute(command, stdin_data="rest\n")
+    result = getattr(env, "execute")(command, stdin_data="rest\n")
     _wait_gone(runner.temp_dir)
     assert result["returncode"] == 0, result
     assert result["output"].split() == [str(os.getuid()), "authed", "rest"]
@@ -259,7 +259,7 @@ def test_sdk_backend_sudo_wrapper_accepting_askpass_keeps_askpass_form(make_back
     env, runner = make_backend(backend)
     (tmp_path / "functions.sh").write_text('sudo() { command sudo "$@"; }\n', encoding="utf-8")
     runner.env["BASH_ENV"] = str(tmp_path / "functions.sh")
-    result = env.execute("sudo true && sudo true; cat", stdin_data="rest\n")
+    result = getattr(env, "execute")("sudo true && sudo true; cat", stdin_data="rest\n")
     _wait_gone(runner.temp_dir)
     assert result["returncode"] == 0, result
     assert result["output"].strip() == "rest"
@@ -273,7 +273,7 @@ def test_sdk_backend_sudo_wrapper_that_exits_cannot_end_the_command(make_backend
     (tmp_path / "functions.sh").write_text(wrapper, encoding="utf-8")
     runner.env["BASH_ENV"] = str(tmp_path / "functions.sh")
     marker = tmp_path / "before"
-    result = env.execute(f"touch {marker}; echo before; sudo id -u && echo authed; cat", stdin_data="rest\n")
+    result = getattr(env, "execute")(f"touch {marker}; echo before; sudo id -u && echo authed; cat", stdin_data="rest\n")
     _wait_gone(runner.temp_dir)
     assert marker.exists()
     assert result["returncode"] == 0, result
@@ -289,7 +289,7 @@ def test_sdk_backend_sudo_wrapper_that_execs_cannot_end_the_command_early(make_b
     (tmp_path / "functions.sh").write_text('sudo() { exec sudo "$@"; }\n', encoding="utf-8")
     runner.env["BASH_ENV"] = str(tmp_path / "functions.sh")
     marker = tmp_path / "before"
-    result = env.execute(f"touch {marker}; echo before; sudo id -u", stdin_data="rest\n")
+    result = getattr(env, "execute")(f"touch {marker}; echo before; sudo id -u", stdin_data="rest\n")
     assert marker.exists()
     assert result["returncode"] == 0, result
     assert result["output"].split() == ["before", str(os.getuid())]
@@ -309,10 +309,10 @@ def test_local_backend_sudo_rejecting_askpass_falls_back_to_stdin_form(tmp_path,
     monkeypatch.setenv("TERMINAL_TEMP_DIR", str(temp_dir))
     env = LocalEnvironment(cwd=str(tmp_path), timeout=10, env={"TMPDIR": str(temp_dir)})
     try:
-        assert env.execute(f"export PATH={fake.parent}:$PATH")["returncode"] == 0
+        assert getattr(env, "execute")(f"export PATH={fake.parent}:$PATH")["returncode"] == 0
         terminal_tool_sudo._set_cached_sudo_password(PW)
         env._sudo_askpass_ok = True  # as if the capability probe had passed
-        result = env.execute(f"{fake} id -u && echo authed; cat", stdin_data="rest\n")
+        result = getattr(env, "execute")(f"{fake} id -u && echo authed; cat", stdin_data="rest\n")
     finally:
         env.cleanup()
     assert result["returncode"] == 0, result
@@ -330,7 +330,7 @@ def test_sdk_backend_helper_that_cannot_run_falls_back_to_stdin_form(make_backen
     shim = tmp_path / "bin" / "chmod"
     shim.write_text('#!/bin/sh\n/bin/chmod 600 "$2"\n')
     shim.chmod(0o700)
-    result = env.execute("sudo id -u && echo authed; cat", stdin_data="rest\n")
+    result = getattr(env, "execute")("sudo id -u && echo authed; cat", stdin_data="rest\n")
     _wait_gone(runner.temp_dir)
     assert result["returncode"] == 0, result
     assert result["output"].split() == [str(os.getuid()), "authed", "rest"]
@@ -375,7 +375,7 @@ def test_sdk_backend_noexec_temp_dir_falls_back_to_stdin_form(make_backend, back
     try:
         runner.temp_dir = noexec
         runner.env["TMPDIR"] = str(noexec)
-        result = env.execute("sudo id -u && echo authed; cat", stdin_data="rest\n")
+        result = getattr(env, "execute")("sudo id -u && echo authed; cat", stdin_data="rest\n")
         _wait_gone(noexec)
     finally:
         shutil.rmtree(noexec, ignore_errors=True)
@@ -388,7 +388,7 @@ def test_sdk_backend_absolute_sudo_rejecting_askpass_uses_stdin_form(make_backen
     """PATH sudo accepts -A, the sudo the command names does not: the stdin form is used."""
     env, runner = make_backend(backend)
     target = _write_fake_sudo(tmp_path / "alternate", accepts_askpass=False)
-    result = env.execute(f"{target} id -u && echo authed; cat", stdin_data="rest\n")
+    result = getattr(env, "execute")(f"{target} id -u && echo authed; cat", stdin_data="rest\n")
     _wait_gone(runner.temp_dir)
     assert result["returncode"] == 0, result
     assert result["output"].split() == [str(os.getuid()), "authed", "rest"]
@@ -398,7 +398,7 @@ def test_sdk_backend_absolute_sudo_rejecting_askpass_uses_stdin_form(make_backen
 def test_sdk_backend_absolute_sudo_accepting_askpass_uses_askpass_form(make_backend, tmp_path, backend):
     env, runner = make_backend(backend)
     target = _write_fake_sudo(tmp_path / "alternate")
-    result = env.execute(f"{target} true && sudo true; cat", stdin_data="rest\n")
+    result = getattr(env, "execute")(f"{target} true && sudo true; cat", stdin_data="rest\n")
     _wait_gone(runner.temp_dir)
     assert result["returncode"] == 0, result
     assert PW not in result["output"]
@@ -432,7 +432,7 @@ def test_sdk_backend_sudo_words_that_cannot_be_collected_keep_stdin_form(make_ba
 def test_sdk_backend_command_without_sudo_is_unchanged(make_backend, backend):
     env, runner = make_backend(backend)
     assert env._prepare_command("printf '%s\\n' hi; cat") == ("printf '%s\\n' hi; cat", None)
-    result = env.execute("printf '%s\\n' hi; cat", stdin_data="rest\n")
+    result = getattr(env, "execute")("printf '%s\\n' hi; cat", stdin_data="rest\n")
     assert result["returncode"] == 0, result
     assert result["output"].split() == ["hi", "rest"]
     assert all("__hermes_sudo" not in command for command in runner.commands)

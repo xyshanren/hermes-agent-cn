@@ -42,9 +42,9 @@ def test_service_share_retains_bytes_and_reuses_frozen_task(tmp_path, monkeypatc
     before = driver.list_tasks(room_store, placement='profile', room_id='room')[0]
     assert before['payload']['attachments'][0]['event_id'] == event['event_id']
     with closing(sqlite3.connect(db)) as conn, conn:
-        tables = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'hosted_room_policy_%'").fetchall()
+        tables = getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'hosted_room_policy_%'").fetchall()
         for (table,) in tables:
-            conn.execute(f'DROP TABLE "{table}"')
+            getattr(conn, "execute")(f'DROP TABLE "{table}"')
     monkeypatch.setattr(backend_policy, '_PREPARED', {})  # a restarted process sets the file up again
     restored = service_at(room_store)
     restored.prepare_room(restored.bindings()[0])

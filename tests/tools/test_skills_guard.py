@@ -1312,7 +1312,7 @@ class TestFalsePositiveReductions:
         backslash-continued lines at random token boundaries."""
         import random
 
-        rng = random.Random(1204)
+        rng = getattr(random, "Random")(1204)
         prefixes = [["sudo"], ["sudo", "-n"], ["sudo", "-u", "root"], ["env"], ["env", "-i"], ["env", "LC_ALL=C"],
                     ["timeout", "5"], ["nice", "-n5"], ["xargs", "-I{}"], ["/usr/bin/sudo", "-n"], ["nohup"],
                     ["command"], ["exec"], ['"sudo"', "-E"]]

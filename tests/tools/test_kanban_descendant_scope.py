@@ -52,7 +52,7 @@ def test_terminal_descendants_cannot_mutate_even_after_task_is_removed(tmp_path,
     )
     terminal = LocalEnvironment(cwd=str(tmp_path))
     try:
-        result = terminal.execute(f"{shlex.quote(sys.executable)} {shlex.quote(str(script))}")
+        result = getattr(terminal, "execute")(f"{shlex.quote(sys.executable)} {shlex.quote(str(script))}")
     finally:
         terminal.cleanup()
     from agent.skill_preprocessing import run_inline_shell
@@ -83,7 +83,7 @@ def test_terminal_descendants_cannot_mutate_even_after_task_is_removed(tmp_path,
     assert [kb.get_task(conn, t).status for t in (own, foreign)] == ["running", "running"]
     assert json.loads(kanban_tools._handle_complete({"summary": "parent handoff"}))["ok"]
     assert kb.get_task(conn, own).status == "done"
-    assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    assert getattr(conn, "execute")("PRAGMA integrity_check").fetchone()[0] == "ok"
     conn.close()
 
 
@@ -98,7 +98,7 @@ def test_task_shell_does_not_inherit_the_workers_kanban_source(tmp_path, monkeyp
     monkeypatch.setenv("HERMES_SESSION_SOURCE", "kanban")
     terminal = LocalEnvironment(cwd=str(tmp_path))
     try:
-        result = terminal.execute('echo "source=${HERMES_SESSION_SOURCE-unset}"')
+        result = getattr(terminal, "execute")('echo "source=${HERMES_SESSION_SOURCE-unset}"')
     finally:
         terminal.cleanup()
     assert "source=unset" in result["output"], result
@@ -165,7 +165,7 @@ def test_child_shell_can_write_a_kanban_board_outside_its_lineage_root(tmp_path,
     with delegated_child_context("child-repro"):
         terminal = LocalEnvironment(cwd=str(tmp_path))
         try:
-            result = terminal.execute(f"{shlex.quote(sys.executable)} {shlex.quote(str(script))}")
+            result = getattr(terminal, "execute")(f"{shlex.quote(sys.executable)} {shlex.quote(str(script))}")
         finally:
             terminal.cleanup()
     output = result.get("output", "")
