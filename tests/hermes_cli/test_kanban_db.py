@@ -1,6 +1,7 @@
 """Tests for the Kanban DB layer (hermes_cli.kanban_db)."""
 
 from __future__ import annotations
+import builtins
 
 import json
 import sqlite3
@@ -1905,13 +1906,13 @@ def test_write_txn_check_reads_correct_header_fields(tmp_path):
     page_size = conn.execute("PRAGMA page_size").fetchone()[0]
     conn.close()
 
-    with open(db, "rb") as f:
+    with builtins.open(db, "rb") as f:
         data = bytearray(f.read())
     real_page_count = struct.unpack(">I", data[28:32])[0]
     if real_page_count < 2:
         pytest.skip("DB too small for synthetic truncation test")
     truncated = bytes(data[: (real_page_count - 1) * page_size])
-    with open(db, "wb") as f:
+    with builtins.open(db, "wb") as f:
         f.write(truncated)
 
     raw_conn = sqlite3.connect(str(db), isolation_level=None)

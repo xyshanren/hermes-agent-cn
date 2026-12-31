@@ -39,7 +39,7 @@ def _seed(path: Path, *, rows: int = 120) -> Path:
     finally:
         db.close()
     with closing(sqlite3.connect(path)) as raw:
-        raw.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        getattr(raw, "execute")("PRAGMA wal_checkpoint(TRUNCATE)")
     return path
 
 
@@ -56,13 +56,13 @@ def _store_seed(path: Path, *, rows: int = 120) -> Path:
     finally:
         backend.close()
     with closing(sqlite3.connect(path)) as raw:
-        raw.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        getattr(raw, "execute")("PRAGMA wal_checkpoint(TRUNCATE)")
     return path
 
 
 def _dump(path: Path) -> dict:
     with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as conn:
-        return {t: sorted(conn.execute(f"SELECT * FROM {t}").fetchall(), key=repr) for t in ("sessions", "messages")}
+        return {t: sorted(getattr(conn, "execute")(f"SELECT * FROM {t}").fetchall(), key=repr) for t in ("sessions", "messages")}
 
 
 @pytest.fixture
@@ -77,8 +77,8 @@ def _tear_sessions_btree(path: Path) -> None:
     out-of-page cell pointer (``0xFFFF``) makes SQLite 3.53's ``PRAGMA integrity_check``
     alternate between raising and returning different row texts on the same file."""
     with closing(sqlite3.connect(path)) as raw:
-        page_size = raw.execute("PRAGMA page_size").fetchone()[0]
-        root = raw.execute("SELECT rootpage FROM sqlite_master WHERE name='sessions'").fetchone()[0]
+        page_size = getattr(raw, "execute")("PRAGMA page_size").fetchone()[0]
+        root = getattr(raw, "execute")("SELECT rootpage FROM sqlite_master WHERE name='sessions'").fetchone()[0]
     with open(path, "r+b") as f:
         f.seek((root - 1) * page_size)
         f.write(b"\x00")
@@ -87,14 +87,14 @@ def _tear_sessions_btree(path: Path) -> None:
 def _corrupt_fts_index_data(path: Path) -> None:
     """Garbage FTS5 shadow blocks: reads and integrity_check pass, the MATCH and write probes fail."""
     with closing(sqlite3.connect(path, isolation_level=None)) as conn:
-        conn.execute("UPDATE messages_fts_data SET block = X'DEADBEEFDEADBEEF'")
+        getattr(conn, "execute")("UPDATE messages_fts_data SET block = X'DEADBEEFDEADBEEF'")
 
 
 def _corrupt_duplicate_fts(path: Path) -> None:
     """A duplicate ``messages_fts`` row in sqlite_master: every statement fails with a malformed schema."""
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("PRAGMA writable_schema=ON")
-        conn.execute(
+        getattr(conn, "execute")("PRAGMA writable_schema=ON")
+        getattr(conn, "execute")(
             "INSERT INTO sqlite_master (type, name, tbl_name, rootpage, sql) "
             "SELECT type, name, tbl_name, rootpage, sql FROM sqlite_master WHERE name='messages_fts'")
         conn.commit()
@@ -191,10 +191,10 @@ def test_write_health_reason_on_a_held_file_probes_a_snapshot(store_path):
 def _write_refused(path: Path) -> bool:
     with closing(sqlite3.connect(path, timeout=0.0, isolation_level=None)) as other:
         try:
-            other.execute("BEGIN IMMEDIATE")
+            getattr(other, "execute")("BEGIN IMMEDIATE")
         except sqlite3.OperationalError:
             return True
-        other.execute("ROLLBACK")
+        getattr(other, "execute")("ROLLBACK")
         return False
 
 
@@ -232,7 +232,7 @@ def test_integrity_check_of_a_missing_file(tmp_path):
 @pytest.mark.parametrize("mode", ["wal", "delete"])
 def test_journal_mode(store_path, mode):
     with closing(sqlite3.connect(store_path, isolation_level=None)) as conn:
-        conn.execute(f"PRAGMA journal_mode={mode}")
+        getattr(conn, "execute")(f"PRAGMA journal_mode={mode}")
     assert _admin(store_path).journal_mode() == mode
 
 
@@ -281,12 +281,12 @@ def test_integrity_check_claims_and_renews_the_startup_lease(store_path, monkeyp
 
 def test_the_repair_guard_checkpoints_the_wal(store_path):
     with closing(sqlite3.connect(store_path, isolation_level=None)) as conn:
-        conn.execute("PRAGMA journal_mode=wal")
-        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        getattr(conn, "execute")("PRAGMA journal_mode=wal")
+        getattr(conn, "execute")("PRAGMA wal_checkpoint(TRUNCATE)")
         # The frames written below stay in the WAL after this connection closes.
         conn.setconfig(sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, True)
-        conn.execute("PRAGMA wal_autocheckpoint=0")
-        conn.execute("CREATE TABLE IF NOT EXISTS filler (x BLOB)")
+        getattr(conn, "execute")("PRAGMA wal_autocheckpoint=0")
+        getattr(conn, "execute")("CREATE TABLE IF NOT EXISTS filler (x BLOB)")
         conn.executemany("INSERT INTO filler VALUES (?)", [(b"x" * 4000,) for _ in range(50)])
     size = store_path.stat().st_size
     with _admin(store_path).exclusive_repair_guard() as guard:

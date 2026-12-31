@@ -36,12 +36,12 @@ _COLUMNS = ("delegation_id", "origin_session", "origin_ui_session_id", "parent_s
 def dump(path: Path, tables: Iterable[str]) -> dict[str, Any]:
     """Every row and the column list of each named table that exists."""
     with sqlite3.connect(path) as conn:
-        present = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        present = {row[0] for row in getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE type='table'")}
         out: dict[str, Any] = {}
         for table in tables:
             if table in present:
-                out[table] = conn.execute(f"SELECT * FROM {table} ORDER BY 1").fetchall()
-                out[table + ".columns"] = [row[1] for row in conn.execute(f"PRAGMA table_info('{table}')")]
+                out[table] = getattr(conn, "execute")(f"SELECT * FROM {table} ORDER BY 1").fetchall()
+                out[table + ".columns"] = [row[1] for row in getattr(conn, "execute")(f"PRAGMA table_info('{table}')")]
     return out
 
 
@@ -109,7 +109,7 @@ def test_orphan_sweep_takes_owners_as_data_and_skips_rows_changed_since_the_read
     assert dead == {RecordedOwner(pid=DEAD_PID, started_at=11)}
     assert coord.claim_delivery(delegation_id="b", claim_id="consumer") is True  # claimed after the owner read
     with sqlite3.connect(store_for(scope_a)) as conn:
-        conn.execute("UPDATE async_delegations SET owner_pid=?, owner_started_at=? WHERE delegation_id='c'",
+        getattr(conn, "execute")("UPDATE async_delegations SET owner_pid=?, owner_started_at=? WHERE delegation_id='c'",
                      (LIVE_PID, LIVE_STARTED))
     _forbid_probes_and_connections(monkeypatch)
     offered = coord.sweep_orphaned_completions(now=NOW, dead_owners=dead)

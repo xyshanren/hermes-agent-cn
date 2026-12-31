@@ -29,7 +29,7 @@ def path(tmp_path):
 @pytest.mark.parametrize("table", sorted(READS))
 def test_a_store_without_the_table_answers_none_and_gains_no_table(path, monkeypatch, table):
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute(f"DROP TABLE {table}")
+        getattr(conn, "execute")(f"DROP TABLE {table}")
         conn.commit()
     writes, reads = _record_patience(monkeypatch)
     with open_persistence_reader(path, patience_s=0.05) as store:

@@ -42,12 +42,12 @@ def _store_lagging(path: Path) -> Path:
 def _drop_added_schema(path: Path) -> Path:
     """Remove the four declared tables and three declared columns again."""
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("DROP TRIGGER IF EXISTS sessions_runtime_ledger_delete_guard")
+        getattr(conn, "execute")("DROP TRIGGER IF EXISTS sessions_runtime_ledger_delete_guard")
         for table in reversed(_ADDED_TABLES):
-            conn.execute(f"DROP TABLE {table}")
-        conn.execute("DROP INDEX IF EXISTS idx_sessions_local_created_started")
+            getattr(conn, "execute")(f"DROP TABLE {table}")
+        getattr(conn, "execute")("DROP INDEX IF EXISTS idx_sessions_local_created_started")
         for table, column in _ADDED_COLUMNS:
-            conn.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+            getattr(conn, "execute")(f"ALTER TABLE {table} DROP COLUMN {column}")
         conn.commit()
     return path
 

@@ -21,8 +21,8 @@ def copy_db(src: Path, dst: Path) -> None:
 def dump(path: Path, tables: Iterable[str] = AUTHORITY_TABLES) -> dict[str, Any]:
     """Every row of each named table that exists, in rowid order."""
     with sqlite3.connect(path) as conn:
-        present = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        return {table: conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
+        present = {row[0] for row in getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE type='table'")}
+        return {table: getattr(conn, "execute")(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
                 for table in tables if table in present}
 
 

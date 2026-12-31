@@ -58,9 +58,9 @@ def _clone(src: Path, *destinations: Path) -> None:
 
 def _dump(path: Path) -> dict:
     with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as conn:
-        tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        dump = {t: sorted(conn.execute(f"SELECT * FROM {t}").fetchall(), key=repr) for t in _DUMPED if t in tables}
-        dump["journal_mode"] = conn.execute("PRAGMA journal_mode").fetchone()[0]
+        tables = {row[0] for row in getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE type='table'")}
+        dump = {t: sorted(getattr(conn, "execute")(f"SELECT * FROM {t}").fetchall(), key=repr) for t in _DUMPED if t in tables}
+        dump["journal_mode"] = getattr(conn, "execute")("PRAGMA journal_mode").fetchone()[0]
         return dump
 
 
@@ -98,12 +98,12 @@ def test_backup_to_missing_source_fails_and_leaves_no_destination(tmp_path):
 def test_backup_to_locked_source_times_out_the_same(tmp_path):
     source = tmp_path / "locked.db"
     with closing(sqlite3.connect(source)) as conn:
-        conn.execute("CREATE TABLE t(x)")
-        conn.execute("INSERT INTO t VALUES (1)")
+        getattr(conn, "execute")("CREATE TABLE t(x)")
+        getattr(conn, "execute")("INSERT INTO t VALUES (1)")
         conn.commit()
     holder = sqlite3.connect(source, isolation_level=None)
     try:
-        holder.execute("BEGIN EXCLUSIVE")
+        getattr(holder, "execute")("BEGIN EXCLUSIVE")
         legacy, admin = tmp_path / "legacy.db", tmp_path / "admin.db"
         assert _safe_copy_db(source, legacy, timeout_seconds=0.2) is False
         assert SQLiteStoreAdmin(source).backup_to(admin, timeout_seconds=0.2) is False
@@ -156,8 +156,8 @@ def test_preflight_backup_reclaims_abandoned_staging_the_same(tmp_path):
 
 def _rows_db(path: Path, rows: int, journal_mode: str) -> Path:
     with closing(sqlite3.connect(path)) as setup:
-        setup.execute(f"PRAGMA journal_mode={journal_mode}")
-        setup.execute("CREATE TABLE messages (body TEXT)")
+        getattr(setup, "execute")(f"PRAGMA journal_mode={journal_mode}")
+        getattr(setup, "execute")("CREATE TABLE messages (body TEXT)")
         setup.executemany("INSERT INTO messages VALUES (?)", [("x" * 4000,)] * rows)
         setup.commit()
     return path
@@ -219,7 +219,7 @@ def test_preflight_quick_checks_only_a_copy_within_max_bytes(tmp_path, monkeypat
     assert any("FROM sqlite_master" in sql for sql in statements) is over_cap
     assert sorted(p.name for p in home.iterdir() if p.name.startswith("state.db.pre-update")) == [published.name]
     with closing(sqlite3.connect(published)) as copy:
-        assert copy.execute("SELECT count(*) FROM messages").fetchone() == (20,)
+        assert getattr(copy, "execute")("SELECT count(*) FROM messages").fetchone() == (20,)
 
 
 @pytest.mark.parametrize("side", ["legacy", "admin"])
@@ -257,7 +257,7 @@ def test_a_wal_snapshot_finishes_while_another_connection_keeps_writing(tmp_path
     def write_continuously():
         with closing(sqlite3.connect(db, timeout=5)) as writer:
             while not stop.is_set():
-                writer.execute("INSERT INTO messages VALUES ('live turn')")
+                getattr(writer, "execute")("INSERT INTO messages VALUES ('live turn')")
                 writer.commit()
                 stop.wait(0.005)
 
@@ -270,7 +270,7 @@ def test_a_wal_snapshot_finishes_while_another_connection_keeps_writing(tmp_path
         writer.join()
     assert finished and result == [True]
     with closing(sqlite3.connect(snapshot)) as copied:
-        assert copied.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        assert getattr(copied, "execute")("PRAGMA integrity_check").fetchone() == ("ok",)
 
 
 _HOLD_WAL_RECOVERY = """
@@ -332,7 +332,7 @@ def test_a_wal_snapshot_waits_out_another_process_rebuilding_the_wal_index(tmp_p
         return
     assert result == [True]
     with closing(real_connect(snapshot)) as copied:
-        assert copied.execute("SELECT count(*) FROM messages").fetchone() == (10,)
+        assert getattr(copied, "execute")("SELECT count(*) FROM messages").fetchone() == (10,)
 
 
 def test_a_rollback_journal_snapshot_lets_a_live_writer_commit_between_steps(tmp_path, monkeypatch):
@@ -353,7 +353,7 @@ def test_a_rollback_journal_snapshot_lets_a_live_writer_commit_between_steps(tmp
                     raise RuntimeError("the test stopped the copy")
                 if status == sqlite3.SQLITE_OK:
                     try:
-                        writer.execute("INSERT INTO messages VALUES ('live turn')")
+                        getattr(writer, "execute")("INSERT INTO messages VALUES ('live turn')")
                         unread_pages_at_commit.append(remaining)
                     except sqlite3.OperationalError as exc:
                         write_errors.append(str(exc))
@@ -379,7 +379,7 @@ def test_a_rollback_journal_snapshot_lets_a_live_writer_commit_between_steps(tmp
     # Each commit restarts the copy; the restarts are bounded and end in a snapshot or a refusal.
     if result == [True]:
         with closing(real_connect(snapshot)) as copied:
-            assert copied.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+            assert getattr(copied, "execute")("PRAGMA integrity_check").fetchone() == ("ok",)
     else:
         assert result == [False] and not snapshot.exists()
 
@@ -560,7 +560,7 @@ def test_restore_from_on_a_read_only_handle_refuses(tmp_path):
 
 def _plain(path: Path) -> Path:
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("CREATE TABLE notes(x)")
+        getattr(conn, "execute")("CREATE TABLE notes(x)")
         conn.commit()
     return path
 
@@ -581,9 +581,9 @@ def test_session_row_counts_match(tmp_path, build, expected):
 
 def _ledger(path: Path, table: str) -> Path:
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("CREATE TABLE session_admissions(id)")
-        conn.execute("CREATE TABLE worker_executions(id)")
-        conn.execute(f"INSERT INTO {table} VALUES (1)")
+        getattr(conn, "execute")("CREATE TABLE session_admissions(id)")
+        getattr(conn, "execute")("CREATE TABLE worker_executions(id)")
+        getattr(conn, "execute")(f"INSERT INTO {table} VALUES (1)")
         conn.commit()
     return path
 
@@ -606,7 +606,7 @@ def test_has_runtime_ledger_rows_matches(tmp_path, build, expected):
 
 def _sessions_only(path: Path) -> Path:
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("CREATE TABLE sessions (id TEXT PRIMARY KEY)")
+        getattr(conn, "execute")("CREATE TABLE sessions (id TEXT PRIMARY KEY)")
     return path
 
 

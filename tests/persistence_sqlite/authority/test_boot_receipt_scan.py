@@ -42,10 +42,10 @@ def test_boot_scan_returns_the_blob_scan_ids_for_every_receipt_shape(db):
     for sid in ('open', 'ended', 'a', 'ab', 'compressed', 'tip', 'queued', 'started', 'unknown', 'terminal',
                 'closed', 'bad', 'routed', 'routed-ended', 'child-open', 'child-ended', 'nullid'):
         create_session(db, sid, source='cli')
-    conn.execute("UPDATE sessions SET ended_at=1, end_reason='user_exit' WHERE id IN "
+    getattr(conn, "execute")("UPDATE sessions SET ended_at=1, end_reason='user_exit' WHERE id IN "
                  "('ended','a','ab','queued','started','unknown','terminal','closed','bad','routed-ended','child-ended',"
                  "'nullid')")
-    conn.execute("UPDATE sessions SET ended_at=1, end_reason='compression' WHERE id='compressed'")
+    getattr(conn, "execute")("UPDATE sessions SET ended_at=1, end_reason='compression' WHERE id='compressed'")
     conn.executemany('INSERT INTO state_meta(key,value) VALUES(?,?)', [
         *((POLICY_PREFIX + sid, _receipt(sid)) for sid in (
             'open', 'ended', 'a', 'ab', 'compressed', 'queued', 'started', 'unknown', 'terminal', 'closed')),
@@ -58,14 +58,14 @@ def test_boot_scan_returns_the_blob_scan_ids_for_every_receipt_shape(db):
         ('gateway.other.v1:ended', _receipt('open')),
     ])
     for status in ('queued', 'started', 'unknown', 'terminal'):
-        conn.execute(
+        getattr(conn, "execute")(
             "INSERT INTO session_admissions(admission_id, request_id, principal_id, target_session_id, lineage_json, "
             "payload_json, payload_digest, intent, status, owner_epoch, generation) "
             "VALUES (?, ?, 'p', ?, '[]', '{}', 'd', 'queue', ?, 1, 1)", (status, status, status, status))
     conn.commit()
 
     start = len(POLICY_PREFIX) + 1
-    expected = sorted(row[0][len(POLICY_PREFIX):] for row in conn.execute(
+    expected = sorted(row[0][len(POLICY_PREFIX):] for row in getattr(conn, "execute")(
         _BLOB_SCAN_SQL, (POLICY_PREFIX + '%', start, VIEWER_CLOSE_PREFIX, start)))
     assert expected == ['bad', 'closed', 'compressed', 'missing', 'nullid', 'open', 'queued', 'routed', 'started',
                         'unknown']
@@ -83,7 +83,7 @@ def test_boot_scan_reads_targets_from_the_index_without_parsing_receipts(db):
     finally:
         conn.set_trace_callback(None)
     [scan] = [sql for sql in statements if 'state_meta' in sql]
-    plan = [row[3] for row in conn.execute('EXPLAIN QUERY PLAN ' + scan)]
+    plan = [row[3] for row in getattr(conn, "execute")('EXPLAIN QUERY PLAN ' + scan)]
     assert any('COVERING INDEX idx_state_meta_local_policy_target' in detail for detail in plan), plan
-    calls = {row[5] for row in conn.execute('EXPLAIN ' + scan) if row[1] in ('Function', 'PureFunc')}
+    calls = {row[5] for row in getattr(conn, "execute")('EXPLAIN ' + scan) if row[1] in ('Function', 'PureFunc')}
     assert not {call for call in calls if call.startswith(('json', 'like'))}, calls

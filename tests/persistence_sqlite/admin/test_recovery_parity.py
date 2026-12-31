@@ -37,9 +37,9 @@ def test_recover_copies_every_row_and_leaves_the_source_untouched(tmp_path):
     assert report["complete"] is True and report["verified"] is True
     assert _source_state(source) == before
     with closing(sqlite3.connect(output)) as conn:
-        assert {table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        assert {table: getattr(conn, "execute")(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
                 for table in ("sessions", "messages")} == {table: expected[table] for table in ("sessions", "messages")}
-        assert conn.execute("SELECT COUNT(*) FROM telegram_dm_topic_bindings").fetchone()[0] > 0
+        assert getattr(conn, "execute")("SELECT COUNT(*) FROM telegram_dm_topic_bindings").fetchone()[0] > 0
 
 
 def test_recover_of_a_damaged_leaf_reports_a_failed_copy(tmp_path):

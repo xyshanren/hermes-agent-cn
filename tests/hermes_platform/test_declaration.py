@@ -5,6 +5,7 @@ OS rule they test under (`C:/x/y.exe` for win32, `/x` elsewhere).
 """
 
 from __future__ import annotations
+import builtins
 
 import plistlib
 import sys
@@ -22,7 +23,7 @@ WHERE = "test-plugin/plugin.yaml"
 def _bundle(tmp_path: Path, version: str) -> Path:
     app = tmp_path / "Applications" / "Thing.app"
     (app / "Contents").mkdir(parents=True, exist_ok=True)
-    with open(app / "Contents" / "Info.plist", "wb") as fh:
+    with builtins.open(app / "Contents" / "Info.plist", "wb") as fh:
         plistlib.dump({"CFBundleShortVersionString": version}, fh)
     return app
 

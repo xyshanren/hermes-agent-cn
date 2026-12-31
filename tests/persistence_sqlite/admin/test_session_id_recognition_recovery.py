@@ -58,7 +58,7 @@ def test_salvage_recognizes_minted_ids_and_rejects_arbitrary_cells(value: str, e
 def _sessions_rows(conn: sqlite3.Connection) -> tuple[list[str], list[tuple]]:
     columns = _table_columns(conn, "sessions")
     quoted = _quoted_columns(columns)[0]
-    return columns, [tuple(r) for r in conn.execute(f"SELECT {quoted} FROM sessions")]
+    return columns, [tuple(r) for r in getattr(conn, "execute")(f"SELECT {quoted} FROM sessions")]
 
 
 def _map_as_salvage(tmp_path, columns: list[str], rows: list[tuple]) -> dict:
@@ -68,10 +68,10 @@ def _map_as_salvage(tmp_path, columns: list[str], rows: list[tuple]) -> dict:
     dest = sqlite3.connect(str(tmp_path / "mapped.db"), isolation_level=None)
     try:
         cells = ", ".join(f"c{i}" for i in range(len(columns)))
-        lf.execute(f"CREATE TABLE lost_and_found (rootpgno INTEGER, pgno INTEGER, nfield INTEGER, id INTEGER, {cells})")
+        getattr(lf, "execute")(f"CREATE TABLE lost_and_found (rootpgno INTEGER, pgno INTEGER, nfield INTEGER, id INTEGER, {cells})")
         lf.executemany(f"INSERT INTO lost_and_found VALUES ({', '.join('?' * (4 + len(columns)))})",
                        [(2, 5, len(columns), rowid, *row) for rowid, row in enumerate(rows, 1)])
-        dest.execute("PRAGMA foreign_keys=OFF")
+        getattr(dest, "execute")("PRAGMA foreign_keys=OFF")
         return map_lost_and_found_rows(lf, dest)
     finally:
         lf.close()

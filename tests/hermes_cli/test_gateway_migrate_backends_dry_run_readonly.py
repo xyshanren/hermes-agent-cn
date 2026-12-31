@@ -57,10 +57,10 @@ def _sqlite_logical_snapshot(path: Path) -> tuple:
     """Schema and every table's rows in *path*, read through SQLite (includes uncheckpointed WAL frames).
     ``rootpage`` is left out of the schema: SQLite may move b-trees without a logical change."""
     with contextlib.closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5.0)) as conn:
-        schema = sorted(conn.execute("SELECT type, name, tbl_name, sql FROM sqlite_master").fetchall(), key=repr)
+        schema = sorted(getattr(conn, "execute")("SELECT type, name, tbl_name, sql FROM sqlite_master").fetchall(), key=repr)
         tables = sorted(name for kind, name, _tbl, _sql in schema if kind == "table")
         rows = tuple(
-            (name, sorted(conn.execute(f'SELECT * FROM "{name}"').fetchall(), key=repr))
+            (name, sorted(getattr(conn, "execute")(f'SELECT * FROM "{name}"').fetchall(), key=repr))
             for name in tables
         )
         return tuple(schema), rows

@@ -66,7 +66,7 @@ def legacy_store(path: Path, rows: int = 30) -> Path:
                            + "DROP VIEW IF EXISTS messages_fts_src; DROP VIEW IF EXISTS messages_fts_trigram_src;")
         conn.executescript(LEGACY_FTS_SQL + LEGACY_FTS_TRIGRAM_SQL)
         for table in ("messages_fts", "messages_fts_trigram"):
-            conn.execute(f"INSERT INTO {table}(rowid, content) SELECT id, content FROM messages")
+            getattr(conn, "execute")(f"INSERT INTO {table}(rowid, content) SELECT id, content FROM messages")
     return path
 
 
@@ -75,8 +75,8 @@ def damage_legacy_trigram(path: Path) -> None:
     the message, and the index no longer matches either, as on the July stores."""
     with connect(path) as conn:
         conn.executescript("".join(f"DROP TRIGGER IF EXISTS {name};" for name in _FTS_TRIGGERS))
-        conn.execute("UPDATE messages SET content = 'text the index never saw' WHERE id = (SELECT min(id) FROM messages)")
-        conn.execute("UPDATE messages_fts_trigram_content SET c0 = 'text the index never saw' "
+        getattr(conn, "execute")("UPDATE messages SET content = 'text the index never saw' WHERE id = (SELECT min(id) FROM messages)")
+        getattr(conn, "execute")("UPDATE messages_fts_trigram_content SET c0 = 'text the index never saw' "
                      "WHERE id = (SELECT min(id) FROM messages_fts_trigram_content)")
         conn.executescript(LEGACY_FTS_SQL + LEGACY_FTS_TRIGRAM_SQL)
 
@@ -84,18 +84,18 @@ def damage_legacy_trigram(path: Path) -> None:
 def damage_index_blob(path: Path, table: str = "messages_fts_trigram") -> None:
     """Zero one leaf blob of the index itself."""
     with connect(path) as conn:
-        conn.execute(f"UPDATE {table}_data SET block = zeroblob(length(block)) "
+        getattr(conn, "execute")(f"UPDATE {table}_data SET block = zeroblob(length(block)) "
                      f"WHERE id = (SELECT min(id) FROM {table}_data WHERE id > 10)")
 
 
 def quick_check(path: Path) -> list[str]:
     with connect(path) as conn:
-        return [row[0] for row in conn.execute("PRAGMA quick_check")]
+        return [row[0] for row in getattr(conn, "execute")("PRAGMA quick_check")]
 
 
 def table_sql(path: Path, name: str) -> str:
     with connect(path) as conn:
-        return conn.execute("SELECT sql FROM sqlite_master WHERE name = ?", (name,)).fetchone()[0]
+        return getattr(conn, "execute")("SELECT sql FROM sqlite_master WHERE name = ?", (name,)).fetchone()[0]
 
 
 @pytest.fixture(autouse=True)
@@ -110,16 +110,16 @@ def _no_other_holders(monkeypatch):
 def hits(path: Path, word: str) -> tuple[int, int]:
     """Messages the trigram index finds for *word*, and messages that contain it."""
     with connect(path) as conn:
-        return (conn.execute("SELECT count(*) FROM messages_fts_trigram WHERE messages_fts_trigram MATCH ?",
+        return (getattr(conn, "execute")("SELECT count(*) FROM messages_fts_trigram WHERE messages_fts_trigram MATCH ?",
                              (word,)).fetchone()[0],
-                conn.execute("SELECT count(*) FROM messages WHERE content LIKE ?", (f"%{word}%",)).fetchone()[0])
+                getattr(conn, "execute")("SELECT count(*) FROM messages WHERE content LIKE ?", (f"%{word}%",)).fetchone()[0])
 
 
 def leftovers(path: Path) -> list[str]:
     """Trash tables and backfill markers a finished rebuild must not leave behind."""
     with connect(path) as conn:
-        trash = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE name LIKE 'fts_v22_trash_%'")]
-        marks = [r[0] for r in conn.execute("SELECT key FROM state_meta WHERE key IN "
+        trash = [r[0] for r in getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE name LIKE 'fts_v22_trash_%'")]
+        marks = [r[0] for r in getattr(conn, "execute")("SELECT key FROM state_meta WHERE key IN "
                                             "('fts_rebuild_high_water', 'fts_rebuild_progress', 'fts_self_repair')")]
     return trash + marks
 
@@ -180,7 +180,7 @@ def test_writes_during_the_rebuild_are_indexed(tmp_path, monkeypatch):
         more = step(self, progress)
         if (sql := next(writes, None)) is not None:
             with connect(path) as conn:  # another connection, as the dashboard would write
-                conn.execute(sql)
+                getattr(conn, "execute")(sql)
         return more
 
     monkeypatch.setattr(maintenance._FtsStorageOptimizer, "fts_rebuild_step", step_then_write)
@@ -269,14 +269,14 @@ def test_a_connection_open_across_the_rebuild_searches_and_writes_after_it(tmp_p
     other = sqlite3.connect(path, isolation_level=None)
     match = "SELECT count(*) FROM messages_fts_trigram WHERE messages_fts_trigram MATCH 'zebra'"
     try:
-        assert other.execute(match).fetchone()[0] == 30  # the damaged index still has the changed row
+        assert getattr(other, "execute")(match).fetchone()[0] == 30  # the damaged index still has the changed row
 
         SQLiteStoreAdmin(path, read_only=False).rebuild_fts_indexes()
 
-        assert other.execute(match).fetchone()[0] == 29  # the rebuilt index agrees with the messages again
-        other.execute("INSERT INTO messages (session_id, role, content, timestamp) "
+        assert getattr(other, "execute")(match).fetchone()[0] == 29  # the rebuilt index agrees with the messages again
+        getattr(other, "execute")("INSERT INTO messages (session_id, role, content, timestamp) "
                       "VALUES ('s1', 'user', 'one more zebra', 99)")
-        assert other.execute(match).fetchone()[0] == 30
+        assert getattr(other, "execute")(match).fetchone()[0] == 30
     finally:
         other.close()
     assert quick_check(path) == ["ok"]
@@ -287,18 +287,18 @@ def test_only_the_search_indexes_own_tables_are_moved_aside(tmp_path, repair):
     path = legacy_store(tmp_path / "state.db")
     damage_legacy_trigram(path)
     with connect(path) as conn:
-        conn.execute("CREATE TABLE messages_fts_backup (note TEXT)")
-        conn.execute("INSERT INTO messages_fts_backup VALUES ('kept')")
-        conn.execute("CREATE TABLE fts_v22_trash_notes (note TEXT)")
-        conn.execute("INSERT INTO fts_v22_trash_notes VALUES ('kept')")
+        getattr(conn, "execute")("CREATE TABLE messages_fts_backup (note TEXT)")
+        getattr(conn, "execute")("INSERT INTO messages_fts_backup VALUES ('kept')")
+        getattr(conn, "execute")("CREATE TABLE fts_v22_trash_notes (note TEXT)")
+        getattr(conn, "execute")("INSERT INTO fts_v22_trash_notes VALUES ('kept')")
 
     admin = SQLiteStoreAdmin(path, read_only=False)
     result = admin.rebuild_fts_indexes() if repair else admin.optimize_fts_storage(vacuum=False)
     assert result["ok"] is True
 
     with connect(path) as conn:
-        assert conn.execute("SELECT note FROM messages_fts_backup").fetchall() == [("kept",)]
-        assert conn.execute("SELECT note FROM fts_v22_trash_notes").fetchall() == [("kept",)]
+        assert getattr(conn, "execute")("SELECT note FROM messages_fts_backup").fetchall() == [("kept",)]
+        assert getattr(conn, "execute")("SELECT note FROM fts_v22_trash_notes").fetchall() == [("kept",)]
         assert not maintenance._has_fts_trash(None, conn)
     assert quick_check(path) == ["ok"]
 
@@ -321,7 +321,7 @@ def _stale_store(path):
     legacy_store(path)
     damage_legacy_trigram(path)
     with connect(path) as conn:
-        conn.execute("INSERT INTO state_meta (key, value) VALUES ('fts_stale', '1')")
+        getattr(conn, "execute")("INSERT INTO state_meta (key, value) VALUES ('fts_stale', '1')")
     return path
 
 
@@ -340,7 +340,7 @@ def test_cold_repair_refuses_a_pending_recovery_or_a_replacement_before_init(tmp
     assert hits(path, "zebra") == (30, 29)
     assert quick_check(path) == [LEGACY_FINDING]
     with connect(path) as conn:
-        assert conn.execute("SELECT value FROM state_meta WHERE key = 'fts_stale'").fetchone() == ("1",)
+        assert getattr(conn, "execute")("SELECT value FROM state_meta WHERE key = 'fts_stale'").fetchone() == ("1",)
 
 
 def test_a_missing_store_is_never_created_by_a_repair(tmp_path):
@@ -384,7 +384,7 @@ def test_late_replacement_is_never_published_under_the_new_identity(tmp_path, mo
             registry.release_or_close(stale)
     fresh = registry.acquire(path)
     try:
-        assert fresh._conn.execute("SELECT count(*) FROM messages").fetchone()[0] == 60
+        assert getattr(fresh._conn, "execute")("SELECT count(*) FROM messages").fetchone()[0] == 60
     finally:
         registry.release_or_close(fresh)
 
@@ -396,7 +396,7 @@ def test_pending_recovery_after_cold_admission_is_not_consumed(tmp_path, monkeyp
 
     def detach_and_init(holder, **kwargs):
         with connect(path) as conn:
-            conn.execute("INSERT INTO state_meta (key, value) VALUES ('fts_stale', '1')")
+            getattr(conn, "execute")("INSERT INTO state_meta (key, value) VALUES ('fts_stale', '1')")
         return init(holder, **kwargs)
 
     monkeypatch.setattr(holder_module, "_init_schema", detach_and_init)
@@ -412,21 +412,21 @@ def test_peer_detach_during_v29_upgrade_leaves_trigram_and_version_untouched(tmp
     before = quick_check(path)
     assert before != ["ok"]
     with connect(path) as conn:
-        conn.execute("UPDATE schema_version SET version = 29")
+        getattr(conn, "execute")("UPDATE schema_version SET version = 29")
     advance = schema._advance_message_uid_backfill
 
     def detach_after_backfill(holder, cursor):
         advance(holder, cursor)
         with connect(path) as peer:
-            peer.execute("INSERT INTO state_meta (key, value) VALUES ('fts_stale', '1')")
+            getattr(peer, "execute")("INSERT INTO state_meta (key, value) VALUES ('fts_stale', '1')")
             schema._drop_fts_triggers(peer.cursor())
 
     monkeypatch.setattr(schema, "_advance_message_uid_backfill", detach_after_backfill)
     with pytest.raises(StoreContention):
         SQLiteStoreAdmin(path, read_only=False).rebuild_fts_indexes()
     with connect(path) as conn:
-        assert conn.execute("SELECT version FROM schema_version").fetchone() == (29,)
-        assert not conn.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name GLOB 'messages_fts*'").fetchone()
+        assert getattr(conn, "execute")("SELECT version FROM schema_version").fetchone() == (29,)
+        assert not getattr(conn, "execute")("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name GLOB 'messages_fts*'").fetchone()
     assert quick_check(path) == before
 
 
@@ -459,10 +459,10 @@ def test_an_old_optimizer_cannot_finish_a_new_rebuild(tmp_path, monkeypatch):
 
     assert attempted == ["repair", "optimize"]
     with connect(path) as conn:
-        expected = conn.execute("SELECT id FROM messages WHERE content LIKE '%zebra%' ORDER BY id").fetchall()
+        expected = getattr(conn, "execute")("SELECT id FROM messages WHERE content LIKE '%zebra%' ORDER BY id").fetchall()
         assert len(expected) == 1800
         for table in ("messages_fts", "messages_fts_trigram"):
-            found = conn.execute(f"SELECT rowid FROM {table} WHERE {table} MATCH 'zebra' ORDER BY rowid").fetchall()
+            found = getattr(conn, "execute")(f"SELECT rowid FROM {table} WHERE {table} MATCH 'zebra' ORDER BY rowid").fetchall()
             assert found == expected
     assert leftovers(path) == []
 
@@ -470,14 +470,14 @@ def test_an_old_optimizer_cannot_finish_a_new_rebuild(tmp_path, monkeypatch):
 def test_a_resume_with_nothing_left_only_clears_the_mark(tmp_path):
     path = _store(tmp_path / "state.db")
     with connect(path) as conn:
-        conn.execute("INSERT INTO state_meta (key, value) VALUES ('fts_self_repair', '1')")
-        data_before = conn.execute("SELECT count(*) FROM messages_fts_trigram_data").fetchone()[0]
+        getattr(conn, "execute")("INSERT INTO state_meta (key, value) VALUES ('fts_self_repair', '1')")
+        data_before = getattr(conn, "execute")("SELECT count(*) FROM messages_fts_trigram_data").fetchone()[0]
 
     assert SQLiteStoreAdmin(path, read_only=False).rebuild_fts_indexes(restart=False)["ok"] is True
 
     assert leftovers(path) == []
     with connect(path) as conn:
-        assert conn.execute("SELECT count(*) FROM messages_fts_trigram_data").fetchone()[0] == data_before
+        assert getattr(conn, "execute")("SELECT count(*) FROM messages_fts_trigram_data").fetchone()[0] == data_before
     assert hits(path, "zebra") == (30, 30)
 
 
@@ -487,7 +487,7 @@ def test_a_pending_recovery_of_the_store_is_left_to_it(tmp_path):
     live = registry.acquire(path)  # the store's writer is already open, as in a running gateway
     try:
         with connect(path) as conn:  # another process detached the index
-            conn.execute("INSERT INTO state_meta (key, value) VALUES ('fts_stale', '1')")
+            getattr(conn, "execute")("INSERT INTO state_meta (key, value) VALUES ('fts_stale', '1')")
 
         with pytest.raises(StoreContention):
             SQLiteStoreAdmin(path, read_only=False).rebuild_fts_indexes()

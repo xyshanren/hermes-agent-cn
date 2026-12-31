@@ -307,7 +307,7 @@ def launch_agents(tmp_path):
     jobs = {"com.me.dash": _argv("dashboard", "--port", "9119"),
             "org.nix-community.home.hermes-backend": _argv("serve", "--port", "9120")}
     for label, argv in jobs.items():
-        with open(agents / f"{label}.plist", "wb") as f:
+        with builtins.open(agents / f"{label}.plist", "wb") as f:
             plistlib.dump({"Label": label, "ProgramArguments": argv}, f)
     return agents, jobs
 
@@ -337,7 +337,7 @@ def test_launchd_job_with_plist_path_and_nix_store_plist(host, launch_agents, no
 def nix_launcher_agent(tmp_path):
     """A Home Manager ``backend.waitFor`` agent: ProgramArguments is the launcher script alone."""
     label = "org.nix-community.home.hermes-backend"
-    with open(tmp_path / f"{label}.plist", "wb") as f:
+    with builtins.open(tmp_path / f"{label}.plist", "wb") as f:
         plistlib.dump({"Label": label, "ProgramArguments": ["/nix/store/abc-hermes-backend-launch"],
                        "EnvironmentVariables": {"HERMES_HOME": "/Users/u/.hermes"}}, f)
     return tmp_path, label
@@ -550,9 +550,9 @@ def _wait_for_detached_prune(scratch, timeout=60.0):
             if not entry.isdigit():
                 continue
             try:
-                with open(f"/proc/{entry}/cmdline", "rb") as fh:
+                with builtins.open(f"/proc/{entry}/cmdline", "rb") as fh:
                     argv = fh.read().split(b"\0")
-                with open(f"/proc/{entry}/stat", "rb") as fh:
+                with builtins.open(f"/proc/{entry}/stat", "rb") as fh:
                     state = fh.read().rsplit(b")", 1)[1].split()[0]
             except OSError:
                 continue

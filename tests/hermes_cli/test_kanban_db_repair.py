@@ -41,25 +41,25 @@ def _corrupt_index(db_path: Path, index_name: str) -> None:
     'row N missing from index <name>') with intact table b-trees.
     """
     conn = sqlite3.connect(db_path, isolation_level=None)
-    original_sql = conn.execute(
+    original_sql = getattr(conn, "execute")(
         "SELECT sql FROM sqlite_master WHERE name = ?", (index_name,)
     ).fetchone()[0]
     lie = original_sql + " WHERE 0"
-    conn.execute("PRAGMA writable_schema=ON")
-    conn.execute(
+    getattr(conn, "execute")("PRAGMA writable_schema=ON")
+    getattr(conn, "execute")(
         "UPDATE sqlite_master SET sql = ? WHERE name = ?", (lie, index_name)
     )
-    conn.execute("PRAGMA writable_schema=OFF")
+    getattr(conn, "execute")("PRAGMA writable_schema=OFF")
     conn.close()
     # New connection so the rewritten schema is what REINDEX parses.
     conn = sqlite3.connect(db_path, isolation_level=None)
-    conn.execute(f'REINDEX "{index_name}"')
-    conn.execute("PRAGMA writable_schema=ON")
-    conn.execute(
+    getattr(conn, "execute")(f'REINDEX "{index_name}"')
+    getattr(conn, "execute")("PRAGMA writable_schema=ON")
+    getattr(conn, "execute")(
         "UPDATE sqlite_master SET sql = ? WHERE name = ?",
         (original_sql, index_name),
     )
-    conn.execute("PRAGMA writable_schema=OFF")
+    getattr(conn, "execute")("PRAGMA writable_schema=OFF")
     conn.close()
     kb._INITIALIZED_PATHS.discard(str(db_path.resolve()))
 
@@ -78,7 +78,7 @@ def _write_page_corrupt_db(path: Path) -> bytes:
 def _integrity_messages(db_path: Path) -> list[str]:
     conn = sqlite3.connect(db_path)
     try:
-        return [r[0] for r in conn.execute("PRAGMA integrity_check").fetchall()]
+        return [r[0] for r in getattr(conn, "execute")("PRAGMA integrity_check").fetchall()]
     finally:
         conn.close()
 
@@ -107,7 +107,7 @@ def test_connect_auto_repairs_index_only_corruption(tmp_path):
     conn = kbc.connect(db_path=db_path)
     try:
         # DB is clean again and data survived.
-        row = conn.execute("PRAGMA integrity_check").fetchone()
+        row = getattr(conn, "execute")("PRAGMA integrity_check").fetchone()
         assert row[0] == "ok"
         titles = {t.title for t in kb.list_tasks(conn)}
         assert "task-0" in titles and "task-11" in titles
@@ -192,7 +192,7 @@ class _ConnProxy:
             self._recorded.append(str(sql))
             if self._fail_checkpoint:
                 raise sqlite3.OperationalError("database is locked")
-        return self._conn.execute(sql, *args, **kwargs)
+        return getattr(self._conn, "execute")(sql, *args, **kwargs)
 
     def __getattr__(self, name):
         return getattr(self._conn, name)

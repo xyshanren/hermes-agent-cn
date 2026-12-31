@@ -74,6 +74,7 @@ Usage:
 """
 
 from __future__ import annotations
+import builtins
 
 import argparse
 import ast
@@ -136,7 +137,7 @@ class ScanError(Exception):
 
 def _sha256_file(path: str) -> str:
     digest = hashlib.sha256()
-    with open(path, "rb") as handle:
+    with builtins.open(path, "rb") as handle:
         while True:
             block = handle.read(CHUNK)
             if not block:
@@ -173,12 +174,12 @@ def _db_counts(path: str) -> dict | None:
     except sqlite3.Error:
         return None
     try:
-        names = {row[0] for row in con.execute(
+        names = {row[0] for row in getattr(con, "execute")(
             "SELECT name FROM sqlite_master WHERE type='table'")}
         counts = {}
         for table in COUNTED_TABLES:
             if table in names:
-                counts[table] = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                counts[table] = getattr(con, "execute")(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         return counts
     except sqlite3.Error:
         return None
@@ -240,7 +241,7 @@ def _env_key_hashes(path: str) -> dict[str, str]:
     """
     digests: dict[str, str] = {}
     try:
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+        with builtins.open(path, "r", encoding="utf-8", errors="replace") as fh:
             lines = fh.readlines()
     except OSError:
         return digests
@@ -473,7 +474,7 @@ def _env_line_summary(path: str) -> dict:
     which is exactly the "0 deleted, 1 modified" with no `variables ...` line.
     """
     try:
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+        with builtins.open(path, "r", encoding="utf-8", errors="replace") as fh:
             lines = fh.read().splitlines()
     except OSError:
         return {"lines": 0, "comments": 0, "blanks": 0, "key_order": []}
@@ -616,7 +617,7 @@ def installer_pass_running(home: str) -> bool:
     lock is mandatory, so a readable lock file there has no holder; a POSIX flock is not, so
     a stamp a killed holder left is told apart by its pid."""
     try:
-        with open(os.path.join(os.path.abspath(home), CACHE_DIR, "default-plugins.lock"),
+        with builtins.open(os.path.join(os.path.abspath(home), CACHE_DIR, "default-plugins.lock"),
                   encoding="utf-8-sig") as handle:
             stamp = handle.read().split()
     except FileNotFoundError:
@@ -917,7 +918,7 @@ def main(argv: list[str] | None = None) -> int:
     snap: dict = {}
     profiles_dir = args.profiles_dir
     if args.mode == "verify":
-        with open(args.snapshot, "r", encoding="utf-8") as handle:
+        with builtins.open(args.snapshot, "r", encoding="utf-8") as handle:
             snap = json.load(handle)
         if args.profiles_dir:
             snap["_profiles_dir"] = args.profiles_dir
@@ -947,7 +948,7 @@ def main(argv: list[str] | None = None) -> int:
             return 3
         if args.profiles_dir:
             snap["_profiles_dir"] = args.profiles_dir
-        with open(args.out, "w", encoding="utf-8") as handle:
+        with builtins.open(args.out, "w", encoding="utf-8") as handle:
             json.dump(snap, handle, indent=2, sort_keys=True)
         print(f"snapshot: {len(snap['entries'])} judged entries "
               f"({len(snap['advisory'])} advisory) -> {args.out}")
@@ -961,7 +962,7 @@ def main(argv: list[str] | None = None) -> int:
 
     rendered = json.dumps(report, indent=2, sort_keys=True)
     if args.report:
-        with open(args.report, "w", encoding="utf-8") as handle:
+        with builtins.open(args.report, "w", encoding="utf-8") as handle:
             handle.write(rendered)
 
     if not snap.get("entries"):

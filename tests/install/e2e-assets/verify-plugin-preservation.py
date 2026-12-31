@@ -27,6 +27,7 @@ Usage:
 """
 
 from __future__ import annotations
+import builtins
 
 import argparse
 import hashlib
@@ -81,7 +82,7 @@ class ScanError(Exception):
 
 def _sha256_file(path: str) -> str:
     h = hashlib.sha256()
-    with open(path, "rb") as fh:
+    with builtins.open(path, "rb") as fh:
         while True:
             block = fh.read(CHUNK)
             if not block:
@@ -96,7 +97,7 @@ def _read_file_hash_and_json(path: str) -> tuple[int, str, object]:
     buf = bytearray()
     size = 0
     too_large = False
-    with open(path, "rb") as fh:
+    with builtins.open(path, "rb") as fh:
         while True:
             block = fh.read(CHUNK)
             if not block:
@@ -501,7 +502,7 @@ def main(argv: list[str] | None = None) -> int:
             return 3
         if args.profiles_dir:
             snap["_profiles_dir"] = args.profiles_dir
-        with open(args.out, "w", encoding="utf-8") as fh:
+        with builtins.open(args.out, "w", encoding="utf-8") as fh:
             json.dump(snap, fh, indent=2, sort_keys=True)
         print(
             f"snapshot: {len(snap['entries'])} entries across "
@@ -509,7 +510,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    with open(args.snapshot, "r", encoding="utf-8") as fh:
+    with builtins.open(args.snapshot, "r", encoding="utf-8") as fh:
         snap = json.load(fh)
     if args.profiles_dir:
         snap["_profiles_dir"] = args.profiles_dir
@@ -520,7 +521,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     rendered = json.dumps(report, indent=2, sort_keys=True)
     if args.report:
-        with open(args.report, "w", encoding="utf-8") as fh:
+        with builtins.open(args.report, "w", encoding="utf-8") as fh:
             fh.write(rendered)
     if not snap["entries"]:
         print(

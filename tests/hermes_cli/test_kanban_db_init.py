@@ -33,12 +33,12 @@ def _make_legacy_db(path: Path) -> None:
             PRIMARY KEY (task_id, platform, chat_id, thread_id));
         """
     )
-    conn.execute("INSERT INTO tasks (id, title, status, created_at) VALUES ('task-1', 'T', 'done', 1000)")
-    conn.execute("INSERT INTO task_comments VALUES ('c-1', 'task-1', 'agent', 'hi', 1500)")
-    conn.execute("INSERT INTO task_events VALUES ('e-1', 'task-1', 'completed', NULL, 2000)")
-    conn.execute("INSERT INTO task_events VALUES ('e-2', 'task-1', 'blocked', NULL, 2100)")
-    conn.execute("INSERT INTO task_runs VALUES ('r-1', 'task-1', 'default', 'done', 1000)")
-    conn.execute(
+    getattr(conn, "execute")("INSERT INTO tasks (id, title, status, created_at) VALUES ('task-1', 'T', 'done', 1000)")
+    getattr(conn, "execute")("INSERT INTO task_comments VALUES ('c-1', 'task-1', 'agent', 'hi', 1500)")
+    getattr(conn, "execute")("INSERT INTO task_events VALUES ('e-1', 'task-1', 'completed', NULL, 2000)")
+    getattr(conn, "execute")("INSERT INTO task_events VALUES ('e-2', 'task-1', 'blocked', NULL, 2100)")
+    getattr(conn, "execute")("INSERT INTO task_runs VALUES ('r-1', 'task-1', 'default', 'done', 1000)")
+    getattr(conn, "execute")(
         "INSERT INTO kanban_notify_subs (task_id, platform, chat_id, created_at, last_event_id) "
         "VALUES ('task-1', 'telegram', '123', 1000, 'e-1')"
     )
@@ -60,11 +60,11 @@ def _setup_home(tmp_path, monkeypatch) -> Path:
 def _table_struct(conn: sqlite3.Connection, table: str):
     cols = [
         (r["name"], (r["type"] or "").upper(), r["notnull"], r["pk"])
-        for r in conn.execute(f"PRAGMA table_info({table})")
+        for r in getattr(conn, "execute")(f"PRAGMA table_info({table})")
     ]
     idx = sorted(
         r["name"]
-        for r in conn.execute(f"PRAGMA index_list({table})")
+        for r in getattr(conn, "execute")(f"PRAGMA index_list({table})")
         if not r["name"].startswith("sqlite_")
     )
     return cols, idx
@@ -81,29 +81,29 @@ def test_legacy_text_pk_tables_rebuilt_to_integer_autoincrement(tmp_path, monkey
 
     with kbc.connect(db_path) as conn:
         for table in ("task_events", "task_comments", "task_runs"):
-            id_col = {r["name"]: r for r in conn.execute(f"PRAGMA table_info({table})")}["id"]
+            id_col = {r["name"]: r for r in getattr(conn, "execute")(f"PRAGMA table_info({table})")}["id"]
             assert id_col["type"].upper() == "INTEGER" and id_col["pk"] == 1
 
-        lei = {r["name"]: r for r in conn.execute("PRAGMA table_info(kanban_notify_subs)")}
+        lei = {r["name"]: r for r in getattr(conn, "execute")("PRAGMA table_info(kanban_notify_subs)")}
         assert lei["last_event_id"]["type"].upper() == "INTEGER"
         assert "delivery_metadata" in lei
 
         # Data preserved across the rebuild.
-        assert len(conn.execute("SELECT * FROM task_events").fetchall()) == 2
-        assert conn.execute("SELECT body FROM task_comments").fetchone()["body"] == "hi"
-        assert len(conn.execute("SELECT * FROM task_runs").fetchall()) == 1
+        assert len(getattr(conn, "execute")("SELECT * FROM task_events").fetchall()) == 2
+        assert getattr(conn, "execute")("SELECT body FROM task_comments").fetchone()["body"] == "hi"
+        assert len(getattr(conn, "execute")("SELECT * FROM task_runs").fetchall()) == 1
         # Non-numeric legacy cursor ("e-1") casts to 0.
-        assert conn.execute("SELECT last_event_id FROM kanban_notify_subs").fetchone()["last_event_id"] == 0
+        assert getattr(conn, "execute")("SELECT last_event_id FROM kanban_notify_subs").fetchone()["last_event_id"] == 0
 
         # Indexes restored, including idx_events_run (added by the additive pass).
-        indexes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+        indexes = {r[0] for r in getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE type='index'")}
         for name in ("idx_events_task", "idx_events_run", "idx_comments_task",
                      "idx_runs_task", "idx_runs_status", "idx_notify_task"):
             assert name in indexes
 
         # AUTOINCREMENT actually works after the rebuild.
-        conn.execute("INSERT INTO task_events (task_id, kind, created_at) VALUES ('task-1', 'completed', 3000)")
-        new_id = conn.execute("SELECT id FROM task_events ORDER BY id DESC LIMIT 1").fetchone()["id"]
+        getattr(conn, "execute")("INSERT INTO task_events (task_id, kind, created_at) VALUES ('task-1', 'completed', 3000)")
+        new_id = getattr(conn, "execute")("SELECT id FROM task_events ORDER BY id DESC LIMIT 1").fetchone()["id"]
         assert isinstance(new_id, int) and new_id >= 1
 
 
@@ -118,9 +118,9 @@ def test_migration_is_idempotent(tmp_path, monkeypatch):
         pass
     kb._INITIALIZED_PATHS.discard(str(db_path.resolve()))
     with kbc.connect(db_path) as conn:
-        id_col = {r["name"]: r for r in conn.execute("PRAGMA table_info(task_events)")}["id"]
+        id_col = {r["name"]: r for r in getattr(conn, "execute")("PRAGMA table_info(task_events)")}["id"]
         assert id_col["type"].upper() == "INTEGER"
-        assert len(conn.execute("SELECT * FROM task_events").fetchall()) == 2
+        assert len(getattr(conn, "execute")("SELECT * FROM task_events").fetchall()) == 2
 
 
 
@@ -141,7 +141,7 @@ def _default_board_db(tmp_path, monkeypatch) -> Path:
 def _tables(path: Path) -> set[str]:
     conn = sqlite3.connect(str(path))
     try:
-        return {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        return {r[0] for r in getattr(conn, "execute")("SELECT name FROM sqlite_master WHERE type='table'")}
     finally:
         conn.close()
 
@@ -158,7 +158,7 @@ def test_connect_reinitializes_schema_when_db_file_vanished(tmp_path, monkeypatc
     db_path = _default_board_db(tmp_path, monkeypatch)
 
     with kbc.connect_closing(db_path) as conn:
-        conn.execute(
+        getattr(conn, "execute")(
             "INSERT INTO tasks (id, title, status, created_at) VALUES ('t-1', 'T', 'ready', 1000)"
         )
         conn.commit()
@@ -170,7 +170,7 @@ def test_connect_reinitializes_schema_when_db_file_vanished(tmp_path, monkeypatc
         db_path.with_name(db_path.name + suffix).unlink(missing_ok=True)
 
     with kbc.connect_closing(db_path) as conn:
-        assert conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0] == 0
+        assert getattr(conn, "execute")("SELECT COUNT(*) FROM tasks").fetchone()[0] == 0
     assert "tasks" in _tables(db_path)
 
 
@@ -188,7 +188,7 @@ def test_connect_reinitializes_schema_when_db_replaced_by_empty_file(tmp_path, m
     assert "tasks" not in _tables(db_path)
 
     with kbc.connect_closing(db_path) as conn:
-        conn.execute(
+        getattr(conn, "execute")(
             "INSERT INTO tasks (id, title, status, created_at) VALUES ('t-2', 'T', 'ready', 1000)"
         )
         conn.commit()

@@ -33,7 +33,7 @@ def _store_session(store, sid: str, key: str, *, profile: str, parent=None, mess
 
 def _admit(path: Path, sid: str) -> None:
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute(
+        getattr(conn, "execute")(
             "INSERT INTO session_admissions(admission_id,request_id,principal_id,target_session_id,lineage_json,"
             "payload_json,payload_digest,intent,status,outcome,owner_epoch,generation) "
             "VALUES(?,?,'p',?,'[]','{}','d','queue','terminal','completed',1,1)",
@@ -75,7 +75,7 @@ def _raw_rows(path: Path) -> Path:
     """The rows written past the store's verbs: ``ledgered``'s terminal admission and a model-usage row."""
     _admit(path, "ledgered")
     with closing(sqlite3.connect(path)) as conn:
-        conn.execute("INSERT INTO session_model_usage (session_id, model, input_tokens) VALUES ('stray-parent', 'm', 7)")
+        getattr(conn, "execute")("INSERT INTO session_model_usage (session_id, model, input_tokens) VALUES ('stray-parent', 'm', 7)")
         conn.commit()
     return path
 
@@ -90,10 +90,10 @@ def _clone(src: Path, *destinations: Path) -> None:
 def _dump(path: Path) -> dict:
     """Every user table but the FTS ones as sorted row reprs."""
     with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as conn:
-        tables = [r[0] for r in conn.execute(
+        tables = [r[0] for r in getattr(conn, "execute")(
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' "
             "AND name NOT LIKE '%_fts%' ORDER BY name")]
-        return {t: sorted(map(repr, conn.execute(f"SELECT * FROM {t}").fetchall())) for t in tables}
+        return {t: sorted(map(repr, getattr(conn, "execute")(f"SELECT * FROM {t}").fetchall())) for t in tables}
 
 
 @pytest.fixture

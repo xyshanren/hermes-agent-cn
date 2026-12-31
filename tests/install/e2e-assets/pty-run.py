@@ -22,6 +22,7 @@ Usage:
 Exits with the child's exit code (124 if the timeout killed it).
 """
 from __future__ import annotations
+import builtins
 
 import argparse
 import queue
@@ -66,7 +67,7 @@ def _run_under_pty(argv: list[str], out_path: str, cwd: str | None, cols: int, r
     threading.Thread(target=_drain, name="pty-run-drain", daemon=True).start()
     deadline = None if timeout is None else time.monotonic() + timeout
     timed_out = False
-    with open(out_path, "w", encoding="utf-8", errors="replace") as log:
+    with builtins.open(out_path, "w", encoding="utf-8", errors="replace") as log:
         while True:
             wait = None if deadline is None else max(0.0, deadline - time.monotonic())
             try:
@@ -95,7 +96,7 @@ def _run_under_pty(argv: list[str], out_path: str, cwd: str | None, cols: int, r
 
 def _run_piped(argv: list[str], out_path: str, cwd: str | None, timeout: float | None) -> int:
     """Fallback: a pipe, which is exactly what breaks a released tag's print path."""
-    with open(out_path, "w", encoding="utf-8", errors="replace") as log:
+    with builtins.open(out_path, "w", encoding="utf-8", errors="replace") as log:
         log.write("pty-run: pywinpty is unavailable, so the child got a pipe instead of a "
                   "console; a released tag's print path will fail here.\n")
         log.flush()

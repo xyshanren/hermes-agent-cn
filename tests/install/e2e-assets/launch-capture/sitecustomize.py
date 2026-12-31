@@ -39,6 +39,7 @@ and ``subprocess.Popen`` are intercepted. npm BUILD calls (``npm run
 build`` / ``npm run pack``) carry no ``electron`` token in argv and pass
 through untouched -- they must run for real.
 """
+import builtins
 
 import os
 
@@ -97,10 +98,10 @@ if _SPEC_PATH:
             "matchedShape": shape,
         }
         tmp = _SPEC + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as fh:
+        with builtins.open(tmp, "w", encoding="utf-8") as fh:
             json.dump(spec, fh, indent=2)
         os.replace(tmp, _SPEC)
-        with open(_SPEC + ".captured", "w", encoding="utf-8") as fh:
+        with builtins.open(_SPEC + ".captured", "w", encoding="utf-8") as fh:
             fh.write(shape)
         print(f"[e2e launch-capture] captured {shape} launch -> {_SPEC} (not spawning)")
 

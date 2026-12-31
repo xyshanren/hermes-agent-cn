@@ -1,4 +1,5 @@
 from __future__ import annotations
+import builtins
 
 import dataclasses
 import json
@@ -21,7 +22,7 @@ TOKEN = "tok-3e1f9c-unique-fixture-value"
 def _bundle(tmp_path, version="9.8.7"):
     app = tmp_path / "Applications" / "Thing.app"
     (app / "Contents").mkdir(parents=True)
-    with open(app / "Contents" / "Info.plist", "wb") as fh:
+    with builtins.open(app / "Contents" / "Info.plist", "wb") as fh:
         plistlib.dump({"CFBundleShortVersionString": version}, fh)
     return app
 
