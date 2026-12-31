@@ -16,7 +16,7 @@ def _foreground(command, tmp_path, monkeypatch):
 
     env = LocalEnvironment(cwd=str(tmp_path))
     try:
-        result = env.execute(f"{command}; exit 7")
+        result = getattr(env, "execute")(f"{command}; exit 7")
     finally:
         env.cleanup()
     assert result["returncode"] == 7

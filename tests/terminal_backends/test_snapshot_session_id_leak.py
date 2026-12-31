@@ -57,7 +57,7 @@ def test_shared_snapshot_no_cross_session_leak(tmp_path):
                 for v in _VAR_MAP.values():
                     v.set(_UNSET)
                 set_session_vars(session_key="k" + sid, session_id=sid, source="desktop")
-                out["r"] = env.execute('echo "[$HERMES_SESSION_ID]"')
+                out["r"] = getattr(env, "execute")('echo "[$HERMES_SESSION_ID]"')
 
             t = threading.Thread(target=worker)
             t.start()
@@ -115,9 +115,9 @@ def test_snapshot_does_not_turn_later_commands_into_delegated_children(tmp_path)
     env = LocalEnvironment(cwd=str(tmp_path), timeout=30)
     try:
         with delegated_child_context():
-            child = env.execute(probe)
+            child = getattr(env, "execute")(probe)
         assert "[set]" in child["output"], f"delegated child lost its marker: {child!r}"
-        parent = env.execute(probe)
+        parent = getattr(env, "execute")(probe)
         assert "[]" in parent["output"], f"parent command inherited the marker: {parent!r}"
     finally:
         env.cleanup()

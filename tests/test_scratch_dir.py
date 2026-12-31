@@ -1,4 +1,5 @@
 """Scratch dir contract: TMPDIR/TMP/TEMP follow HERMES_HOME/cache/scratch unless the user set them."""
+import builtins
 
 import contextlib
 import os
@@ -139,7 +140,7 @@ def test_a_launcher_that_replaces_itself_right_after_a_boot_pass_keeps_no_zombie
     launcher = ("import os, sys; from pathlib import Path; "
                 "from hermes_constants_scratch_detach import spawn_prune; "
                 "spawn_prune(Path(sys.argv[1])); os.execvp('sleep', ['sleep', '600'])")
-    with open(tmp_path / "launcher.err", "wb") as err:
+    with builtins.open(tmp_path / "launcher.err", "wb") as err:
         proc = subprocess.Popen([sys.executable, "-c", launcher, str(scratch)],
                                 cwd=Path(__file__).resolve().parents[1],
                                 env={**os.environ, "HERMES_HOME": str(tmp_path)},
@@ -595,7 +596,7 @@ def test_prune_log_keeps_record_of_non_utf8_name(tmp_path: Path) -> None:
     """A legal POSIX name that is not UTF-8 is written escaped, not dropped with its record."""
     scratch = get_scratch_dir(tmp_path, prune=False)
     raw = os.fsencode(scratch) + b"/old-\xff"
-    with open(raw, "wb") as out:
+    with builtins.open(raw, "wb") as out:
         out.write(b"x")
     ancient = time.time() - 30 * 3600
     os.utime(raw, (ancient, ancient))

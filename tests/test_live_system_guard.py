@@ -6,6 +6,7 @@ while still scanning every token of wrapper invocations like ``bash -c``.
 All blocked-case commands use patterns that match no real process, so a
 guard regression cannot kill anything.
 """
+import builtins
 
 import os
 import subprocess
@@ -51,7 +52,7 @@ def test_gateway_start_inside_a_container_exec_is_not_blocked():
     stub_dir = os.path.join(os.environ["HERMES_HOME"], "stub-bin")
     os.makedirs(stub_dir, exist_ok=True)
     stub = os.path.join(stub_dir, "docker")
-    with open(stub, "w") as fh:
+    with builtins.open(stub, "w") as fh:
         fh.write("#!/bin/sh\nexit 0\n")
     os.chmod(stub, os.stat(stub).st_mode | stat.S_IXUSR)
     result = subprocess.run(

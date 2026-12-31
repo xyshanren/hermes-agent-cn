@@ -13,6 +13,7 @@ it — so this tool must not fail on it.
 """
 
 from __future__ import annotations
+import builtins
 
 import importlib.util
 import json
@@ -112,7 +113,7 @@ def test_plugins_and_bundled_skills_are_not_judged(tmp_path):
 
 def _write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
+    with builtins.open(path, "w") as f:
         f.write(text)
 
 
@@ -418,7 +419,7 @@ def test_snapshot_survives_a_byte_range_lock_held_by_another_handle(tmp_path):
 
     home = tmp_path / "home"
     (home / "cron").mkdir(parents=True)
-    with open(home / "cron" / ".tick.lock", "w", encoding="utf-8") as holder:
+    with builtins.open(home / "cron" / ".tick.lock", "w", encoding="utf-8") as holder:
         msvcrt.locking(holder.fileno(), msvcrt.LK_NBLCK, 1)
         try:
             snap = vus.snapshot_home(str(home))

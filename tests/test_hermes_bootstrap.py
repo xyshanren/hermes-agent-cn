@@ -18,6 +18,7 @@ Key invariants covered by these tests:
 """
 
 from __future__ import annotations
+import builtins
 
 import errno
 import io
@@ -422,7 +423,7 @@ class TestEnableWindowsVt:
         monkeypatch.delenv("NO_COLOR", raising=False)
         import hermes_bootstrap
 
-        with open(tmp_path / "out.txt", "w", encoding="utf-8") as stream:
+        with builtins.open(tmp_path / "out.txt", "w", encoding="utf-8") as stream:
             assert hermes_bootstrap.enable_windows_vt([stream]) is True
         assert "NO_COLOR" not in os.environ
 

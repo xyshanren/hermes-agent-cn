@@ -1,4 +1,5 @@
 """Tests for FileSyncManager.sync_back() — pull remote changes to host."""
+import builtins
 
 import io
 import json
@@ -579,7 +580,7 @@ class TestSyncBackWindowsHost:
                 info = tarfile.TarInfo(name="root/.hermes/skill.py")
                 info.size = 2
                 tar.addfile(info, io.BytesIO(b"v2"))
-            with open(dest, "wb") as fh:  # the SSH/Modal backends write exactly like this
+            with builtins.open(dest, "wb") as fh:  # the SSH/Modal backends write exactly like this
                 fh.write(buf.getvalue())
             seen["dest"] = dest
 

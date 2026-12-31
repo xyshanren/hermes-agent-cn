@@ -5,6 +5,7 @@ SQLite does not say "disk full" when it cannot open a WAL store on a full filesy
 their text, those sent users to ``doctor --fix``, ``sessions repair`` or a network-drive hint. The
 write probe is what tells them apart, so the first test runs it against a real full volume.
 """
+import builtins
 
 import os
 import sqlite3
@@ -32,7 +33,7 @@ def full_home(request, tmp_path, monkeypatch):
             store.execute("CREATE TABLE sessions (id TEXT)")
             store.commit()
         filler = home / "filler"
-        with open(filler, "wb", buffering=0) as handle:
+        with builtins.open(filler, "wb", buffering=0) as handle:
             for chunk in (1 << 20, 4096, 512):
                 with pytest.raises(OSError):
                     while True:

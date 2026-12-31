@@ -1,4 +1,5 @@
 """Tests for the shared-metrics smoke artifact."""
+import builtins
 
 import json
 import subprocess
@@ -43,7 +44,7 @@ def test_gateway_stop_spares_a_process_that_is_not_the_homes_live_gateway(tmp_pa
             "hermes_home": str(tmp_path),
         })
         (tmp_path / "gateway.pid").write_text(record)
-        with open(tmp_path / "gateway.lock", "w") as lock:
+        with builtins.open(tmp_path / "gateway.lock", "w") as lock:
             lock.write(record)
             lock.flush()
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)

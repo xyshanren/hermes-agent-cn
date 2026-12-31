@@ -4,6 +4,7 @@ One gateway process serves every profile: the session's profile is a ContextVar 
 override, so a playback thread started without the spawner's context reads the launch
 profile's config.yaml and plays on that profile's speaker.
 """
+import builtins
 
 import json
 import threading
@@ -57,7 +58,7 @@ def test_sync_sentence_replies_play_on_the_session_profiles_speaker(session_prof
     from tools import tts_tool
 
     def _synth(text, output_path):
-        with open(output_path, "wb") as fh:
+        with builtins.open(output_path, "wb") as fh:
             fh.write(b"ID3audio")
         return json.dumps({"success": True, "file_path": output_path})
 

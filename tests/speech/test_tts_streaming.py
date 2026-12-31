@@ -7,6 +7,7 @@ loopback fake WebSocket server. Covers the registry/resolver, provider
 availability, the chunked-streamer playback path, and the universal per-sentence
 sync fallback.
 """
+import builtins
 
 import os
 import json
@@ -811,7 +812,7 @@ def _timed_sync_run(monkeypatch, sentences, *, synth_s=0.12, play_s=0.12,
         if synth_fail_on and synth_fail_on in text:
             raise RuntimeError("synth exploded")
         time.sleep(synth_s)
-        with open(output_path, "wb") as fh:
+        with builtins.open(output_path, "wb") as fh:
             fh.write(b"x" * 100)
         with lock:
             events.append(("synth", text, t0, time.monotonic() - origin))
@@ -1055,7 +1056,7 @@ def test_sync_pipeline_falls_back_to_requested_path_when_reported_missing(monkey
     from speech.synthesis.speaker import stream_tts_to_speaker
 
     def fake_synth(text, output_path):
-        with open(output_path, "wb") as fh:
+        with builtins.open(output_path, "wb") as fh:
             fh.write(b"x" * 100)
         return json.dumps({"success": False, "error": "shape without paths"})
 

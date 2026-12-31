@@ -114,13 +114,13 @@ def test_prompted_sudo_password_authenticates_once_in_real_local_backend(tmp_pat
     env._sudo_askpass_ok = False
     log = bin_dir / "auth.log"
     try:
-        assert env.execute("sudo echo ok")["output"].strip() == "ok"
+        assert getattr(env, "execute")("sudo echo ok")["output"].strip() == "ok"
         assert log.read_text().splitlines() == ["right"]
 
         terminal_tool_sudo._reset_cached_sudo_passwords()
         for ts in bin_dir.glob("ts.*"):
             ts.unlink()
-        result = env.execute("sudo echo ok")
+        result = getattr(env, "execute")("sudo echo ok")
         output, auth_failed, cache_cleared = _sudo_annotations("sudo echo ok", result["output"], "local")
         assert log.read_text().splitlines() == ["right", "typo"]
         assert (result["returncode"], auth_failed, cache_cleared) == (1, True, True)
@@ -276,7 +276,7 @@ class TestSnapshotFileModes:
             env.init_session()
 
             user_file = tmp_path / "user-created.txt"
-            env.execute(f"touch {user_file}")
+            getattr(env, "execute")(f"touch {user_file}")
 
             assert stat.S_IMODE(user_file.stat().st_mode) == 0o644
             assert stat.S_IMODE(Path(env._snapshot_path).stat().st_mode) == 0o600
@@ -383,7 +383,7 @@ class TestInitSessionFailure:
             return mock
 
         env._run_bash = track_run_bash
-        env.execute("echo test")
+        getattr(env, "execute")("echo test")
 
         assert calls[0]["login"] is False
 

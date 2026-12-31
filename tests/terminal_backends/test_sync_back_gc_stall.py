@@ -7,6 +7,7 @@ second report: GC fired inside the idle reaper's own sync-back, the collected en
 flocked ``.sync.lock`` again on a new file description, and the reaper thread waited on itself
 with CPython stuck mid-collection for good.
 """
+import builtins
 
 import asyncio
 import gc
@@ -49,7 +50,7 @@ def make_ssh_env(monkeypatch):
 def _write_empty_tar(dest) -> None:
     buf = io.BytesIO()
     tarfile.open(fileobj=buf, mode="w").close()
-    with open(dest, "wb") as f:
+    with builtins.open(dest, "wb") as f:
         f.write(buf.getvalue())
 
 

@@ -4,6 +4,7 @@
 # HTTP server (http.server on 127.0.0.1), not a fabricated backend.
 
 from __future__ import annotations
+import builtins
 
 import hashlib
 import os
@@ -178,7 +179,7 @@ def test_finalize_uses_the_real_signed_transport_and_publishes_last(r2_server):
     with tempfile.TemporaryDirectory() as dir_path:
         legs, bytes_by_key = _inputs()
         for name, text in legs.items():
-            with open(os.path.join(dir_path, name), "w", encoding="utf-8") as handle:
+            with builtins.open(os.path.join(dir_path, name), "w", encoding="utf-8") as handle:
                 handle.write(text)
         for key, value in bytes_by_key.items():
             r2_server.store[key] = (value, '"e"')
@@ -207,7 +208,7 @@ def test_finalize_rejects_a_downgrade_over_the_live_feed(r2_server):
     with tempfile.TemporaryDirectory() as dir_path:
         legs, bytes_by_key = _inputs("0.27.0")
         for name, text in legs.items():
-            with open(os.path.join(dir_path, name), "w", encoding="utf-8") as handle:
+            with builtins.open(os.path.join(dir_path, name), "w", encoding="utf-8") as handle:
                 handle.write(text)
         for key, value in bytes_by_key.items():
             r2_server.store[key] = (value, '"e"')

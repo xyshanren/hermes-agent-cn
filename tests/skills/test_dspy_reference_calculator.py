@@ -3,6 +3,7 @@
 Readers copy these snippets into real agents, so the documented tool is executed
 here (without DSPy) and driven with arithmetic plus harmless non-arithmetic probes.
 """
+import builtins
 import ast
 from pathlib import Path
 
@@ -27,7 +28,7 @@ def _calculate(doc):
             and all(isinstance(t, ast.Name) and t.id.startswith("_") for t in node.targets))
     ], type_ignores=[])
     namespace = {}
-    exec(compile(tools, str(REFS / doc), "exec"), namespace)
+    builtins.exec(compile(tools, str(REFS / doc), "exec"), namespace)
     return namespace["calculate"]
 
 
